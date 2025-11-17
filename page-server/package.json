@@ -1,0 +1,13 @@
+{
+  "name": "page-edit-server",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "parse": "node parse-template.js",
+    "render": "node render-page.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

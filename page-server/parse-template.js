@@ -4,8 +4,13 @@ const path = require('path');
 const [_id] = process.argv.slice(2);
 const id = _id || "1763349278";
 
+const ORIGINAL_TMPL_DIR = path.resolve(__dirname, '../../sites/page-tmpl.ksjz.store', id);
+
 const TMPL_DIR = path.join(__dirname, id);
 const TMPL_CONFIG_PATH = path.join(TMPL_DIR, 'tmpl-config.json');
+
+// Copy original template files to working template directory
+fs.cpSync(ORIGINAL_TMPL_DIR, TMPL_DIR, {recursive: true});
 
 const getRandomString = () => Math.random().toString(36).substring(2);
 
@@ -30,7 +35,7 @@ fs.readdirSync(TMPL_DIR).forEach((file) => {
 
     fs.writeFileSync(htmlFilePath, updatedContent, "utf-8");
 
-    console.log(`Processed ${file}`);
+    console.log(`Processed ${htmlFilePath}`);
 });
 
 fs.writeFileSync(TMPL_CONFIG_PATH, JSON.stringify(tmplConfig, null, 2), "utf-8");
