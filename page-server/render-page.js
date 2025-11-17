@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require('path');
 
 const [_id] = process.argv.slice(2);
-const id = _id || "1763349278-xxx";
+const id = _id || "1763364817-xxx";
 
 const PAGE_CONFIG_PATH = path.join(__dirname, `${id}.json`);
 const PAGE_DIR = path.join(__dirname, id);
