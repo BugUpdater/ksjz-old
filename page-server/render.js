@@ -9,10 +9,10 @@ function renderPage(id) {
     fs.cpSync(TMPL_DIR, PAGE_DIR, { recursive: true });
 
     const tmplConfig = readJsonFile(TMPL_CONFIG_PATH) || {};
-    const pageConfig = readJsonFile(PAGE_CONFIG_PATH);
-    console.log('pageConfig:', pageConfig)
+    const pageConfig = readJsonFile(PAGE_CONFIG_PATH) || {};
 
-    if (pageConfig && pageConfig.tmplParseId === tmplConfig.parseId) {
+    if (pageConfig.tmplParseId === tmplConfig.parseId) {
+        console.log(`Use page config ${PAGE_CONFIG_PATH} (tmplParseId: ${tmplConfig.parseId}).`);
         fs.readdirSync(PAGE_DIR).forEach((file) => {
             if (!file.endsWith(".html")) {
                 return;
@@ -33,6 +33,8 @@ function renderPage(id) {
 
             console.log(`Rendered ${htmlFilePath}`);
         });
+    } else {
+        console.log(`No available page config for page ${id} (tmplParseId: ${tmplConfig.parseId}).`);
     }
 
     // After rendering, move the page directory to the site page directory
