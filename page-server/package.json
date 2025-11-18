@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "parse": "node parse-template.js",
-    "render": "node render-page.js"
+    "parse": "node main.js parse",
+    "render": "node main.js render"
   },
   "keywords": [],
   "author": "",
