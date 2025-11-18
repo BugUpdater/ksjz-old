@@ -1,6 +1,13 @@
 const fs = require("fs");
 const path = require('path');
 
+/** 模板站点根目录 */
+const TMPL_SITE_ROOT = path.resolve(__dirname, '../../sites/page-tmpl.ksjz.store');
+/** 页面站点根目录 */
+const PAGE_SITE_ROOT = path.resolve(__dirname, '../../sites/page.ksjz.store');
+/** 服务器数据根目录 */
+const SERVER_DATA_ROOT = path.resolve(__dirname, '../page-server-data');
+
 /**
  * 生成随机字符串
  */
@@ -16,30 +23,30 @@ function pathResolve(info) {
 
     const p = {
         /** 原始模板目录 */
-        ORIGINAL_TMPL_DIR: '',
+        originalTmplDir: '',
         /** 解析后的模板目录 (标记节点、注入脚本) */
-        TMPL_DIR: '',
+        tmplDir: '',
         /** 模板配置路径 */
-        TMPL_CONFIG_PATH: '',
+        tmplConfigPath: '',
 
         /** 页面配置路径 */
-        PAGE_CONFIG_PATH: '',
-        /** 页面临时目录 (渲染后再移至 SITE_PAGE_DIR，防止渲染过程中页面不可访问) */
-        PAGE_DIR: '',
+        pageConfigPath: '',
+        /** 页面临时目录 (渲染后再移至 sitePageDir 防止渲染过程中页面不可访问) */
+        pageDir: '',
         /** 页面站点目录 */
-        SITE_PAGE_DIR: '',
+        sitePageDir: '',
     };
 
     // tmpl
-    p.ORIGINAL_TMPL_DIR = path.resolve(__dirname, '../../sites/page-tmpl.ksjz.store', tmplId);
-    p.TMPL_DIR = path.join(__dirname, tmplId);
-    p.TMPL_CONFIG_PATH = path.join(p.TMPL_DIR, 'tmpl-config.json');
+    p.originalTmplDir = path.resolve(TMPL_SITE_ROOT, tmplId);
+    p.tmplDir = path.join(SERVER_DATA_ROOT, tmplId);
+    p.tmplConfigPath = path.join(p.tmplDir, 'tmpl-config.json');
 
     // page
     if (pageId) {
-        p.PAGE_CONFIG_PATH = path.join(__dirname, `${pageId}.json`);
-        p.PAGE_DIR = path.join(__dirname, pageId);
-        p.SITE_PAGE_DIR = path.resolve(__dirname, '../../sites/page.ksjz.store', pageId);
+        p.pageConfigPath = path.join(SERVER_DATA_ROOT, `${pageId}.json`);
+        p.pageDir = path.join(SERVER_DATA_ROOT, pageId);
+        p.sitePageDir = path.resolve(PAGE_SITE_ROOT, pageId);
     }
 
     return p;

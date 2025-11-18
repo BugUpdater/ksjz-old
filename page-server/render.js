@@ -3,22 +3,22 @@ const path = require('path');
 const { pathResolve, readJsonFile } = require('./utils');
 
 function renderPage(id) {
-    const { TMPL_DIR, TMPL_CONFIG_PATH, PAGE_CONFIG_PATH, PAGE_DIR, SITE_PAGE_DIR } = pathResolve({ pageId: id });
+    const { tmplDir, tmplConfigPath, pageConfigPath, pageDir, sitePageDir } = pathResolve({ pageId: id });
 
     // Copy template files to page directory
-    fs.cpSync(TMPL_DIR, PAGE_DIR, { recursive: true });
+    fs.cpSync(tmplDir, pageDir, { recursive: true });
 
-    const tmplConfig = readJsonFile(TMPL_CONFIG_PATH) || {};
-    const pageConfig = readJsonFile(PAGE_CONFIG_PATH) || {};
+    const tmplConfig = readJsonFile(tmplConfigPath) || {};
+    const pageConfig = readJsonFile(pageConfigPath) || {};
 
     if (pageConfig.tmplParseId === tmplConfig.parseId) {
-        console.log(`Use page config ${PAGE_CONFIG_PATH} (tmplParseId: ${tmplConfig.parseId}).`);
-        fs.readdirSync(PAGE_DIR).forEach((file) => {
+        console.log(`Use page config ${pageConfigPath} (tmplParseId: ${tmplConfig.parseId}).`);
+        fs.readdirSync(pageDir).forEach((file) => {
             if (!file.endsWith(".html")) {
                 return;
             }
 
-            const htmlFilePath = path.join(PAGE_DIR, file);
+            const htmlFilePath = path.join(pageDir, file);
 
             const content = fs.readFileSync(htmlFilePath, "utf-8");
             const updatedContent = content.replace(/(<img\b[^>]+data-tmpl-el-id="([^"]+)" )\bsrc="[^"]+"/g, (match, prefix, elementId) => {
@@ -38,11 +38,11 @@ function renderPage(id) {
     }
 
     // After rendering, move the page directory to the site page directory
-    if (fs.existsSync(SITE_PAGE_DIR)) {
-        fs.rmSync(SITE_PAGE_DIR, { recursive: true, force: true });
+    if (fs.existsSync(sitePageDir)) {
+        fs.rmSync(sitePageDir, { recursive: true, force: true });
     }
-    fs.renameSync(PAGE_DIR, SITE_PAGE_DIR);
-    console.log(`Moved rendered page to site directory: ${SITE_PAGE_DIR}`);
+    fs.renameSync(pageDir, sitePageDir);
+    console.log(`Moved rendered page to site directory: ${sitePageDir}`);
 }
 
 module.exports = {
