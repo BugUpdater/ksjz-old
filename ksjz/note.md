@@ -21,4 +21,25 @@ npm create vite@latest my-vue-app -- --template react-ts
 pnpm add -D sass-embedded
 ```
 
+安装以上包后，css modules 也同时支持了:
+(Vite项目中，CSS Modules是默认启用的，所以无需额外的配置)
+
+```tsx
+// App.tsx
+
+// import './App.scss'
+import styles from './App.module.scss'
+
+function App() {
+  return (
+    <div className={styles.container}>
+    text content
+    </div>
+  )
+}
+
+export default App
+```
+
+
 `sass-embedded` 包比 `sass` 包速度更快，参考: <https://github.com/vitejs/vite/issues/6734>

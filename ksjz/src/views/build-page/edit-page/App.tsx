@@ -1,15 +1,16 @@
 import viteLogo from '/vite.svg'
-// import './App.css'
+
+import styles from './App.module.scss'
 
 function App() {
   return (
     <>
-      <div>
+      <div className={styles.container}>
         <a href="https://vite.dev" target="_blank">
           <img src={viteLogo} className="logo" alt="Vite logo" />
         </a>
       </div>
-      <h1>编辑页面</h1>
+      <h1 className={styles.test}>编辑页面</h1>
     </>
   )
 }
