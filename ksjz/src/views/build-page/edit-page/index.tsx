@@ -11,7 +11,7 @@ import App from './App.tsx'
 const isEditMode = window.location.hostname.startsWith('edit-page-') || window.location.pathname.startsWith('/edit-page')
 
 if (isEditMode) {
-  createRoot(document.getElementById('ksjz-edit-page-popup')!).render(
+  createRoot(document.getElementById('ksjz-edit-page-root')!).render(
     <StrictMode>
       <App />
     </StrictMode>,
