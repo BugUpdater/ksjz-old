@@ -1,20 +1,24 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import '@ant-design/v5-patch-for-react-19';
+import { Splitter } from 'antd';
 
-import App from './App.tsx'
+import EditPanel from './EditPanel';
+import styles from './index.module.scss'
 
-/**
- * 编辑模式
- * - edit-page-xxx.ksjz.store
- * - /edit-page
- */
-const isEditMode = window.location.hostname.startsWith('edit-page-') || window.location.pathname.startsWith('/edit-page')
+const pageUrl = /^page-([^.]+)/.exec(window.location.hostname)?.[1] ?? 'http://localhost:5173/test-edit-page/'
 
-if (isEditMode) {
-  createRoot(document.getElementById('ksjz-edit-page-root')!).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
+function EditPage() {
+  return (
+    <div className={styles.container}>
+      <Splitter>
+        <Splitter.Panel>
+          <iframe className={styles.iframe} src={pageUrl} />
+        </Splitter.Panel>
+
+        <Splitter.Panel collapsible defaultSize={400} min={400} max={'80%'}>
+          <EditPanel data="666" />
+        </Splitter.Panel>
+      </Splitter>
+    </div>
   )
 }
+
+export default EditPage
