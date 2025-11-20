@@ -2,8 +2,11 @@ import { Splitter } from 'antd';
 
 import EditPanel from './EditPanel';
 import styles from './index.module.scss'
+import { getPageId } from "@build-page/utils/common"
+import { getPageUrl } from '@build-page/utils/url';
 
-const pageUrl = /^page-([^.]+)/.exec(window.location.hostname)?.[1] ?? 'http://localhost:5173/test-edit-page/'
+const pageId = getPageId()
+const pageUrl = process.env.NODE_ENV === 'production' ? getPageUrl(pageId) : '/test-edit-page/'
 
 function EditPage() {
   return (
@@ -14,7 +17,7 @@ function EditPage() {
         </Splitter.Panel>
 
         <Splitter.Panel collapsible defaultSize={400} min={400} max={'80%'}>
-          <EditPanel data="666" />
+          <EditPanel pageId={pageId} data="666" />
         </Splitter.Panel>
       </Splitter>
     </div>

@@ -13,6 +13,12 @@ export default defineConfig(({ mode }) => {
   return {
     base: process.env.NODE_ENV === 'production' ? viteEnv.VITE_CDN_PATH : '/',
     plugins: [react()],
+    resolve: {
+      alias: {
+        "@": resolve(__dirname, "./src"),
+        "@build-page": resolve(__dirname, "./src/views/build-page"),
+      },
+    },
     build: {
       rollupOptions: {
         input: {
