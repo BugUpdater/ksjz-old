@@ -1,4 +1,4 @@
-import styles from './EditPanel.module.scss'
+// import styles from './EditPanel.module.scss'
 
 interface EditPanelProps {
   data: string;
