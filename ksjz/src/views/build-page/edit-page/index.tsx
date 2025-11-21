@@ -12,6 +12,7 @@ const pageUrl = process.env.NODE_ENV === 'production' ? getPageUrl(pageId) : '/t
 const markTagIds = new Set()
 
 const handleIframeInit = (win: Window, doc: Document, visibleCb: (entry: IntersectionObserverEntry) => void) => {
+  console.log('win:', win)
   const options = {
     rootMargin: "0px",
     threshold: 0.8,
