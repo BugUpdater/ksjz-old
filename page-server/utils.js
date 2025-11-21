@@ -18,10 +18,10 @@ const getRandomString = () => Math.random().toString(36).substring(2);
  */
 function pathResolve(info) {
     const { tmplId: _tmplId, pageId } = info;
-    // tmplId 可以从 pageId 中解析出来
-    const tmplId = !_tmplId && pageId ? pageId.split('-')[0] : _tmplId;
 
     const p = {
+        /** 模板id */
+        tmplId: '',
         /** 原始模板目录 */
         originalTmplDir: '',
         /** 解析后的模板目录 (标记节点、注入脚本) */
@@ -29,6 +29,8 @@ function pathResolve(info) {
         /** 模板配置路径 */
         tmplConfigPath: '',
 
+        /** 页面id */
+        pageId: '',
         /** 页面配置路径 */
         pageConfigPath: '',
         /** 页面临时目录 (渲染后再移至 sitePageDir 防止渲染过程中页面不可访问) */
@@ -37,17 +39,33 @@ function pathResolve(info) {
         sitePageDir: '',
     };
 
-    // tmpl
-    p.originalTmplDir = path.resolve(TMPL_SITE_ROOT, tmplId);
-    p.tmplDir = path.join(SERVER_DATA_ROOT, tmplId);
-    p.tmplConfigPath = path.join(p.tmplDir, 'tmpl-config.json');
-
     // page
     if (pageId) {
+        p.pageId = pageId;
         p.pageConfigPath = path.join(SERVER_DATA_ROOT, `${pageId}.json`);
         p.pageDir = path.join(SERVER_DATA_ROOT, pageId);
         p.sitePageDir = path.resolve(PAGE_SITE_ROOT, pageId);
     }
+
+    // tmplId 可以从 pageConfig 中解析出来
+    const tmplId = (() => {
+        if (_tmplId) {
+            return _tmplId;
+        }
+        if (pageId) {
+            const config = readJsonFile(p.pageConfigPath) || {};
+            return config.tmplId || ''
+        }
+        return ''
+    })();
+
+    // tmpl
+    p.tmplId = tmplId;
+    p.originalTmplDir = path.resolve(TMPL_SITE_ROOT, tmplId);
+    p.tmplDir = path.join(SERVER_DATA_ROOT, tmplId);
+    p.tmplConfigPath = path.join(p.tmplDir, 'tmpl-config.json');
+
+    console.log('------>> p:', p)
 
     return p;
 }

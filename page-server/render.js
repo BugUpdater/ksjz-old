@@ -3,7 +3,7 @@ const path = require('path');
 const { pathResolve, readJsonFile } = require('./utils');
 
 function renderPage(id) {
-    const { tmplDir, tmplConfigPath, pageConfigPath, pageDir, sitePageDir } = pathResolve({ pageId: id });
+    const { tmplId, tmplDir, tmplConfigPath, pageConfigPath, pageDir, sitePageDir } = pathResolve({ pageId: id });
 
     // Copy template files to page directory
     fs.cpSync(tmplDir, pageDir, { recursive: true });
@@ -34,7 +34,13 @@ function renderPage(id) {
             console.log(`Rendered ${htmlFilePath}`);
         });
     } else {
-        console.log(`No available page config for page ${id} (tmplParseId: ${tmplConfig.parseId}).`);
+        console.log(`No available page config for page ${id} (tmplParseId: ${tmplConfig.parseId}).Init...`);
+        const initPageConfig = {
+            id,
+            tmplId,
+            tmplParseId: tmplConfig.parseId,
+        };
+        fs.writeFileSync(pageConfigPath, JSON.stringify(initPageConfig, null, 2), "utf-8");
     }
 
     // After rendering, move the page directory to the site page directory
