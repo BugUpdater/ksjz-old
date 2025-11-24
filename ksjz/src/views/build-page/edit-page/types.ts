@@ -1,7 +1,7 @@
 export interface ElementInfo {
     id: string;
     el: HTMLElement;
-
+    type: string;
 }
 
 export interface Modify {

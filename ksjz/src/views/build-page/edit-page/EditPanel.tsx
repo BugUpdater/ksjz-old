@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useMount } from "ahooks";
-import { Button, Tabs, type TabsProps } from "antd";
+import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload } from "antd";
 import { isDev } from "@build-page/utils/common"
 import { toAbsoluteUrl } from '@build-page/utils/url';
 
 import type { ElementInfo } from "./types";
-import { ToolTwoTone } from "@ant-design/icons";
+import { ArrowRightOutlined, PlusOutlined, ToolTwoTone } from "@ant-design/icons";
 import styles from './EditPanel.module.scss'
 
 const getElTop = (id: string, doc: Document = window.document) => {
@@ -24,17 +24,148 @@ const formatElementList = (visibleMap: Map<string, ElementInfo>, doc: Document |
   )
 }
 
+interface ImgCardProps extends EditPanelProps {
+  info: ElementInfo;
+}
+
+type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
+
+const ImgCard = (props: ImgCardProps) => {
+  const { pageUrl, info } = props;
+  const { id, el } = info;
+  const url = toAbsoluteUrl(el.getAttribute('src') || '', pageUrl);
+
+  const [fileList, setFileList] = useState<UploadFile[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewImage, setPreviewImage] = useState('');
+
+  const handleUpload = () => {
+    console.log('handleUpload fileList:', fileList)
+    const formData = new FormData();
+    fileList.forEach((file) => {
+      formData.append('files[]', file as FileType);
+    });
+    setUploading(true);
+    // You can use any AJAX library you like
+    fetch('https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload', {
+      method: 'POST',
+      body: formData,
+    })
+      .then((res) => res.json())
+      .then(() => {
+        // setFileList([]);
+        message.success('保存成功');
+      })
+      .catch(() => {
+        message.error('保存失败');
+      })
+      .finally(() => {
+        setUploading(false);
+      });
+  };
+
+  const handlePreview = async (file: UploadFile) => {
+    if (!file.url && !file.preview) {
+      file.preview = URL.createObjectURL(file.originFileObj as FileType);
+    }
+
+    setPreviewImage(file.url || (file.preview as string));
+    setPreviewOpen(true);
+  };
+
+  const handleChange: UploadProps['onChange'] = ({ fileList: newFileList }) =>
+    setFileList(newFileList);
+
+  const uploadProps: UploadProps = {
+    listType: 'picture-card',
+    onRemove: (file) => {
+      const index = fileList.indexOf(file);
+      const newFileList = fileList.slice();
+      newFileList.splice(index, 1);
+      setFileList(newFileList);
+    },
+    beforeUpload: (file) => {
+      setFileList([...fileList, file]);
+      return false;
+    },
+    onPreview: handlePreview,
+    onChange: handleChange,
+    fileList,
+    // maxCount: 1,
+  };
+
+  const uploadButton = (
+    <button style={{ border: 0, background: 'none' }} type="button">
+      <PlusOutlined />
+      <div style={{ marginTop: 8 }}>上传</div>
+    </button>
+  );
+
+  return (
+    <Card
+      className={styles.card}
+      // hoverable
+      size="small"
+      title="图片"
+      extra={(
+        <Button
+          type="primary"
+          onClick={handleUpload}
+          disabled={fileList.length === 0}
+          loading={uploading}
+        >
+          保存
+        </Button>
+      )}
+    >
+      <div className={styles.imgContainer}>
+        <Image
+          className={styles.tmplImg}
+          // width={200}
+          alt={`image(${id})`}
+          src={url}
+        />
+      </div>
+
+      <ArrowRightOutlined />
+
+
+      <Upload className={styles.imgUpload} {...uploadProps}>
+        {fileList.length >= 1 ? null : uploadButton}
+      </Upload>
+      {previewImage && (
+        <Image
+          wrapperStyle={{ display: 'none' }}
+          preview={{
+            visible: previewOpen,
+            onVisibleChange: (visible) => setPreviewOpen(visible),
+            afterOpenChange: (visible) => !visible && setPreviewImage(''),
+          }}
+          src={previewImage}
+        />
+      )}
+    </Card>
+  )
+}
+
 const VisiblePanel = (props: EditPanelProps) => {
-  const { pageUrl, iframeDoc, visibleMap } = props;
+  const { iframeDoc, visibleMap } = props;
   const visibleElements = formatElementList(visibleMap, iframeDoc.current)
 
   return (
     <div>
-      {visibleElements.map(info => (
-        <div key={info.id}>
-          <img width={200} src={toAbsoluteUrl(info.el.getAttribute('src') || '', pageUrl)} />
-        </div>
-      ))}
+      {visibleElements.map(info => {
+        const { type, id } = info;
+
+        // 图片节点
+        if (type === 'img') {
+          return (
+            <ImgCard key={id} {...props} info={info} />
+          )
+        }
+        return null
+      })}
     </div>
   )
 }
@@ -88,12 +219,12 @@ function EditPanel(props: EditPanelProps) {
     <div className={styles.editPanel}>
       <div className={styles.header}>
         <ToolTwoTone />
-        <div data-page-id={pageId}>编辑面板</div>
+        <div data-page-id={pageId} className={styles.title}>编辑面板</div>
       </div>
 
       <Tabs
-        type="card"
-        items={items} defaultActiveKey={'visible'}
+        items={items}
+        defaultActiveKey={'visible'}
       />
 
       {isDev && (

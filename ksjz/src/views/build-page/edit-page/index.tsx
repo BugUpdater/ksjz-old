@@ -67,12 +67,14 @@ function EditPage() {
     const { isIntersecting, target: _target, intersectionRatio } = entry
     const target = _target as HTMLElement
     const { tmplElId = '' } = target.dataset
+    const [type] = tmplElId.split('-')
 
     if (isIntersecting && intersectionRatio >= appearThreshold) {
       // into
       visibleMap.set(tmplElId, {
         id: tmplElId,
         el: target,
+        type,
       })
       setVisibleElements(new Map(visibleMap))
     } else if ((!isIntersecting || intersectionRatio <= disappearThreshold) && visibleMap.get(tmplElId)) {

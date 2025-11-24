@@ -17,4 +17,47 @@
     display: flex;
     align-items: center;
     padding-bottom: 8px;
+
+    :global(.anticon) {
+        margin-right: 8px;
+    }
+
+    .title {
+        font-size: 16px;
+        font-weight: 600;
+    }
+}
+
+.card {
+    margin-bottom: 12px;
+
+    :global(.ant-card-head-title) {
+        font-weight: 400;
+    }
+
+    :global .ant-card-body {
+        display: flex;
+        align-items: center;
+
+        >.anticon {
+            margin: 0 24px;
+        }
+    }
+}
+
+.tmplImg {
+    width: 100px !important;
+    height: 100px !important;
+    object-fit: contain;
+}
+
+.imgContainer {
+    border: 1px solid #f0f0f0;
+    border-radius: 8px;
+    overflow: hidden;
+    width: fit-content;
+}
+
+.imgUpload :global(.ant-upload) button {
+    cursor: pointer;
 }
