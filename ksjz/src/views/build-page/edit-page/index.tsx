@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Splitter } from 'antd';
+import { useMount } from 'ahooks';
 
 import EditPanel from './EditPanel';
 import styles from './index.module.scss'
 import { getPageId, isDev } from "@build-page/utils/common"
 import { getPageUrl } from '@build-page/utils/url';
-import type { ElementInfo } from './types';
+import type { ElementInfo, ElementModifys, PageConfig, TmplConfig } from './types';
 
 const pageId = getPageId()
 const pageUrl = process.env.NODE_ENV === 'production' ? getPageUrl(pageId) : '/test-edit-page/'
@@ -58,10 +59,18 @@ const handleIframeInit = (win: Window, doc: Document, visibleCb: (entry: Interse
 
 function EditPage() {
   const pageIframe = useRef<HTMLIFrameElement>(null)
+  const [tmplConfig, setTmplConfig] = useState<TmplConfig>({
+    id: '',
+    parseId: '',
+  })
+  const [pageConfig, setPageConfig] = useState<PageConfig>({
+    id: '',
+    tmplId: '',
+    tmplParseId: '',
+  })
   const iframeWin = useRef<Window>(null)
   const iframeDoc = useRef<Document>(null)
   const [visibleMap, setVisibleElements] = useState<Map<string, ElementInfo>>(new Map())
-
 
   const listenElementVisible = (entry: IntersectionObserverEntry) => {
     const { isIntersecting, target: _target, intersectionRatio } = entry
@@ -109,6 +118,63 @@ function EditPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useMount(() => {
+    setTmplConfig(({
+      "id": "rsw5x",
+      "parseId": "bvcri22sqz8",
+      "img-i98zsi8m5jk": {
+        "type": "img",
+        "src": "assets/img/logo.png"
+      },
+      "img-721e46xytv5": {
+        "type": "img",
+        "src": "assets/img/hero-carousel/hero-carousel-1.jpg"
+      },
+      "img-srthl357b1q": {
+        "type": "img",
+        "src": "assets/img/hero-carousel/hero-carousel-2.jpg"
+      },
+      "img-5ynqxurzto": {
+        "type": "img",
+        "src": "assets/img/hero-carousel/hero-carousel-3.jpg"
+      },
+      "img-f4lfrei75b4": {
+        "type": "img",
+        "src": "assets/img/features-bg.jpg"
+      },
+    }))
+    setPageConfig(({
+      "id": "qf9v6",
+      "tmplId": "rsw5x",
+      "tmplParseId": "bvcri22sqz8",
+      "img-f4lfrei75b4": {
+        "type": "img",
+        "src": "https://img.freepik.com/free-vector/colorful-bird-illustration-gradient_343694-1741.jpg"
+      },
+    }))
+  })
+
+  const handleModify = (id: string, modifys: ElementModifys) => {
+    console.log('接收到修改请求 modifys:', id, modifys)
+    setPageConfig(prev => {
+      const newConfig = { ...prev }
+      const elConfig = (newConfig[id] || {}) as Record<string, string | number>
+
+      Object.entries(modifys).forEach(([prop, modify]) => {
+        const { type } = modify
+        if (type === 'set') {
+          elConfig[prop] = modify.value
+        } else if (type === 'remove') {
+          delete elConfig[prop]
+        }
+      })
+
+      newConfig[id] = elConfig
+
+      return newConfig
+    })
+  }
+
   return (
     <div className={styles.container}>
       <Splitter>
@@ -120,9 +186,12 @@ function EditPage() {
           <EditPanel
             pageId={pageId}
             pageUrl={pageUrl}
+            tmplConfig={tmplConfig}
+            pageConfig={pageConfig}
             iframeWin={iframeWin}
             iframeDoc={iframeDoc}
             visibleMap={visibleMap}
+            onModify={handleModify}
           />
         </Splitter.Panel>
       </Splitter>

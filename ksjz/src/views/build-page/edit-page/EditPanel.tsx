@@ -4,7 +4,7 @@ import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetPro
 import { isDev } from "@build-page/utils/common"
 import { toAbsoluteUrl } from '@build-page/utils/url';
 
-import type { ElementInfo } from "./types";
+import type { ElementInfo, ElementModifys, PageConfig, TmplConfig } from "./types";
 import { ArrowRightOutlined, PlusOutlined, ToolTwoTone } from "@ant-design/icons";
 import styles from './EditPanel.module.scss'
 
@@ -31,11 +31,20 @@ interface ImgCardProps extends EditPanelProps {
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
 
 const ImgCard = (props: ImgCardProps) => {
-  const { pageUrl, info } = props;
+  const { pageUrl, tmplConfig, pageConfig, info } = props;
   const { id, el } = info;
-  const url = toAbsoluteUrl(el.getAttribute('src') || '', pageUrl);
 
-  const [fileList, setFileList] = useState<UploadFile[]>([]);
+  const { src: tmplImgSrc = '' } = (tmplConfig[id] || {}) as Record<string, string | number>;
+  const tmplImgUrl = toAbsoluteUrl(String(tmplImgSrc), pageUrl);
+  const { src: pageImgSrc = '' } = (pageConfig[id] || {}) as Record<string, string | number>;
+  const pageImgUrl = pageImgSrc ? toAbsoluteUrl(String(pageImgSrc), pageUrl) : '';
+
+  const [fileList, setFileList] = useState<UploadFile[]>(pageImgUrl ? [{
+    uid: '-1',
+    name: 'image.png',
+    status: 'done',
+    url: pageImgUrl,
+  }] : []);
   const [uploading, setUploading] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
@@ -66,16 +75,36 @@ const ImgCard = (props: ImgCardProps) => {
   };
 
   const handlePreview = async (file: UploadFile) => {
-    if (!file.url && !file.preview) {
-      file.preview = URL.createObjectURL(file.originFileObj as FileType);
-    }
-
+    // if (!file.url && !file.preview) {
+    //   file.preview = URL.createObjectURL(file.originFileObj as FileType);
+    // }
     setPreviewImage(file.url || (file.preview as string));
     setPreviewOpen(true);
   };
 
-  const handleChange: UploadProps['onChange'] = ({ fileList: newFileList }) =>
+  const handleChange: UploadProps['onChange'] = ({ fileList: newFileList }) => {
+    if (newFileList.length) {
+      const [file] = newFileList;
+      const localUrl = URL.createObjectURL(file.originFileObj as FileType);
+      file.preview = localUrl;
+      file.url = localUrl;
+      el.setAttribute('src', localUrl);
+      props.onModify?.(id, {
+        src: {
+          type: 'set',
+          value: localUrl,
+        }
+      })
+    } else {
+      el.setAttribute('src', String(tmplImgSrc));
+      props.onModify?.(id, {
+        src: {
+          type: 'remove',
+        }
+      })
+    }
     setFileList(newFileList);
+  };
 
   const uploadProps: UploadProps = {
     listType: 'picture-card',
@@ -92,7 +121,7 @@ const ImgCard = (props: ImgCardProps) => {
     onPreview: handlePreview,
     onChange: handleChange,
     fileList,
-    // maxCount: 1,
+    maxCount: 1,
   };
 
   const uploadButton = (
@@ -111,6 +140,7 @@ const ImgCard = (props: ImgCardProps) => {
       extra={(
         <Button
           type="primary"
+          size="small"
           onClick={handleUpload}
           disabled={fileList.length === 0}
           loading={uploading}
@@ -124,7 +154,7 @@ const ImgCard = (props: ImgCardProps) => {
           className={styles.tmplImg}
           // width={200}
           alt={`image(${id})`}
-          src={url}
+          src={tmplImgUrl}
         />
       </div>
 
@@ -173,13 +203,16 @@ const VisiblePanel = (props: EditPanelProps) => {
 interface EditPanelProps {
   pageId: string;
   pageUrl: string;
+  tmplConfig: TmplConfig;
+  pageConfig: PageConfig;
   iframeWin: React.RefObject<Window | null>;
   iframeDoc: React.RefObject<Document | null>;
   visibleMap: Map<string, ElementInfo>;
+  onModify?: (id: string, modifys: ElementModifys) => void;
 }
 
 function EditPanel(props: EditPanelProps) {
-  const { pageId, iframeWin, iframeDoc, visibleMap } = props;
+  const { pageId, tmplConfig, pageConfig, iframeWin, iframeDoc, visibleMap } = props;
   const [fixedList, setFixedList] = useState<ElementInfo[]>([])
 
   useMount(() => {
@@ -209,6 +242,8 @@ function EditPanel(props: EditPanelProps) {
 
   function test() {
     console.log('visibleMap:', visibleMap)
+    console.log('tmplConfig:', tmplConfig)
+    console.log('pageConfig:', pageConfig)
   }
 
   if (!iframeWin.current || !iframeDoc.current) {
