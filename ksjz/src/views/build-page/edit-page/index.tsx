@@ -114,7 +114,7 @@ function EditPage() {
           <iframe ref={pageIframe} className={styles.iframe} src={pageUrl} />
         </Splitter.Panel>
 
-        <Splitter.Panel collapsible defaultSize={400} min={400} max={'80%'}>
+        <Splitter.Panel collapsible defaultSize={500} min={500} max={'80%'}>
           <EditPanel
             pageId={pageId}
             pageUrl={pageUrl}
