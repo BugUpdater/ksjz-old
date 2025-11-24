@@ -1,21 +1,30 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Button, Splitter } from 'antd';
+import { Splitter } from 'antd';
 
 import EditPanel from './EditPanel';
 import styles from './index.module.scss'
 import { getPageId, isDev } from "@build-page/utils/common"
 import { getPageUrl } from '@build-page/utils/url';
+import type { ElementInfo } from './types';
 
 const pageId = getPageId()
 const pageUrl = process.env.NODE_ENV === 'production' ? getPageUrl(pageId) : '/test-edit-page/'
 
 const markTagIds = new Set()
 
+// 元素可见性阈值 (露出40%即认为可见)
+const appearThreshold = 0.4
+// 元素不可见性阈值 (完全隐藏即认为不可见)
+const disappearThreshold = 0
+
 const handleIframeInit = (win: Window, doc: Document, visibleCb: (entry: IntersectionObserverEntry) => void) => {
-  console.log('win:', win)
-  const options = {
+  if (!win || !doc) {
+    return
+  }
+
+  const options: IntersectionObserverInit = {
     rootMargin: "0px",
-    threshold: 0.8,
+    threshold: [appearThreshold, disappearThreshold],
   };
 
   const intersectionCallback: IntersectionObserverCallback = (entries) => {
@@ -25,7 +34,6 @@ const handleIframeInit = (win: Window, doc: Document, visibleCb: (entry: Interse
   const observer = new IntersectionObserver(intersectionCallback, options);
 
   const els = doc.querySelectorAll<HTMLElement>('[data-tmpl-el-id]') || []
-  console.log('els.length:', els.length)
 
   els.forEach(el => {
     observer.observe(el)
@@ -48,35 +56,26 @@ const handleIframeInit = (win: Window, doc: Document, visibleCb: (entry: Interse
   return observer
 }
 
-interface ElementInfo {
-  id: string;
-  el: HTMLElement;
-  boundingClientRect: DOMRectReadOnly
-}
-
 function EditPage() {
   const pageIframe = useRef<HTMLIFrameElement>(null)
   const iframeWin = useRef<Window>(null)
   const iframeDoc = useRef<Document>(null)
   const [visibleMap, setVisibleElements] = useState<Map<string, ElementInfo>>(new Map())
-  const visibleElements = [...visibleMap.values()].sort(
-    (info1, info2) => info1.boundingClientRect.top - info2.boundingClientRect.top
-  )
+
 
   const listenElementVisible = (entry: IntersectionObserverEntry) => {
-    const { isIntersecting, target: _target, boundingClientRect } = entry
+    const { isIntersecting, target: _target, intersectionRatio } = entry
     const target = _target as HTMLElement
     const { tmplElId = '' } = target.dataset
 
-    if (isIntersecting) {
+    if (isIntersecting && intersectionRatio >= appearThreshold) {
       // into
       visibleMap.set(tmplElId, {
         id: tmplElId,
         el: target,
-        boundingClientRect,
       })
       setVisibleElements(new Map(visibleMap))
-    } else {
+    } else if ((!isIntersecting || intersectionRatio <= disappearThreshold) && visibleMap.get(tmplElId)) {
       // out
       visibleMap.delete(tmplElId)
       setVisibleElements(new Map(visibleMap))
@@ -96,7 +95,7 @@ function EditPage() {
         const { contentDocument: doc } = iframeEl
         iframeDoc.current = doc
 
-        observer = handleIframeInit(win, doc!, listenElementVisible)
+        observer = handleIframeInit(win, doc!, listenElementVisible) || null
       })
     }
 
@@ -108,12 +107,6 @@ function EditPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function test() {
-    console.log('visibleMap:', visibleMap)
-  }
-
-  console.log('pageUrl:', pageUrl)
-
   return (
     <div className={styles.container}>
       <Splitter>
@@ -122,19 +115,13 @@ function EditPage() {
         </Splitter.Panel>
 
         <Splitter.Panel collapsible defaultSize={400} min={400} max={'80%'}>
-          {isDev && (
-            <Button onClick={test}>
-              visibleMap.size: {visibleMap.size}
-            </Button>
-          )}
-
-          {visibleElements.map(info => (
-            <div key={info.id}>
-              <img width={200} src={new URL(info.el.getAttribute('src') || '', pageUrl.startsWith('http') ? pageUrl : new URL(pageUrl, location.href).toString()).toString()} />
-            </div>
-          ))}
-
-          <EditPanel pageId={pageId} data="666" />
+          <EditPanel
+            pageId={pageId}
+            pageUrl={pageUrl}
+            iframeWin={iframeWin}
+            iframeDoc={iframeDoc}
+            visibleMap={visibleMap}
+          />
         </Splitter.Panel>
       </Splitter>
     </div>

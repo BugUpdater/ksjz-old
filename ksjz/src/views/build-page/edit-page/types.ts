@@ -1,3 +1,9 @@
+export interface ElementInfo {
+    id: string;
+    el: HTMLElement;
+
+}
+
 export interface Modify {
     type: 'set' | 'remove';
     value: string | number;
