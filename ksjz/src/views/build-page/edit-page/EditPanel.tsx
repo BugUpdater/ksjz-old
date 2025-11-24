@@ -97,7 +97,7 @@ function EditPanel(props: EditPanelProps) {
       />
 
       {isDev && (
-        <Button onClick={test} style={{ position: 'fixed', bottom: 100, right: 50, zIndex: 1000 }}>
+        <Button onClick={test} className={styles.testBtn}>
           visibleMap.size: {visibleMap.size}
         </Button>
       )}
