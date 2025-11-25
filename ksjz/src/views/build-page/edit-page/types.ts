@@ -1,6 +1,6 @@
-export interface ElementInfo {
+export interface ElementInfo<T = HTMLElement> {
     id: string;
-    el: HTMLElement;
+    el: T;
     type: string;
 }
 

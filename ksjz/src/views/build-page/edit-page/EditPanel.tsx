@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useMount } from "ahooks";
-import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload } from "antd";
+import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space } from "antd";
 import { isDev } from "@build-page/utils/common"
 import { toAbsoluteUrl } from '@build-page/utils/url';
+import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
+import { simplifyRatio } from '@build-page/utils/math';
 
 import type { ElementInfo, ElementModifys, PageConfig, TmplConfig } from "./types";
-import { ArrowRightOutlined, PlusOutlined, ToolTwoTone } from "@ant-design/icons";
+import { ArrowRightOutlined, ExclamationCircleOutlined, PlusOutlined, ToolTwoTone } from "@ant-design/icons";
 import styles from './EditPanel.module.scss'
 
 const getElTop = (id: string, doc: Document = window.document) => {
@@ -25,7 +27,7 @@ const formatElementList = (visibleMap: Map<string, ElementInfo>, doc: Document |
 }
 
 interface ImgCardProps extends EditPanelProps {
-  info: ElementInfo;
+  info: ElementInfo<HTMLImageElement>;
 }
 
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
@@ -48,6 +50,21 @@ const ImgCard = (props: ImgCardProps) => {
   const [uploading, setUploading] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
+
+  // 宽高尺寸
+  const [{ width: tmplWidth, height: tmplHeight }, setTmplDimensions] = useState({ width: 0, height: 0 });
+  const [{ width: imgWidth, height: imgHeight }, setImgDimensions] = useState({ width: 0, height: 0 });
+
+  // 宽高比例
+  const tmplRatio = simplifyRatio(tmplWidth, tmplHeight);
+  const imgRatio = simplifyRatio(imgWidth, imgHeight);
+
+  useMount(async () => {
+    if (pageImgUrl) {
+      const dimensions = await getImageDimensions(pageImgUrl)
+      setImgDimensions(dimensions);
+    }
+  });
 
   const handleUpload = () => {
     console.log('handleUpload fileList:', fileList)
@@ -82,12 +99,17 @@ const ImgCard = (props: ImgCardProps) => {
     setPreviewOpen(true);
   };
 
-  const handleChange: UploadProps['onChange'] = ({ fileList: newFileList }) => {
+  const handleChange: UploadProps['onChange'] = async ({ fileList: newFileList }) => {
     if (newFileList.length) {
       const [file] = newFileList;
+
       const localUrl = URL.createObjectURL(file.originFileObj as FileType);
       file.preview = localUrl;
       file.url = localUrl;
+
+      const dimensions = await getImageDimensions(localUrl)
+      setImgDimensions(dimensions);
+
       el.setAttribute('src', localUrl);
       props.onModify?.(id, {
         src: {
@@ -96,6 +118,8 @@ const ImgCard = (props: ImgCardProps) => {
         }
       })
     } else {
+      setImgDimensions({ width: 0, height: 0 });
+
       el.setAttribute('src', String(tmplImgSrc));
       props.onModify?.(id, {
         src: {
@@ -131,10 +155,34 @@ const ImgCard = (props: ImgCardProps) => {
     </button>
   );
 
+  const handleTmplImgLoad: React.ReactEventHandler<HTMLImageElement> = (e) => {
+    const imgEl = e.target as HTMLImageElement;
+    setTmplDimensions({ width: imgEl.naturalWidth || 0, height: imgEl.naturalHeight || 0 });
+  }
+
+  const renderDesc = (width: number, height: number, ratio: readonly [number, number]) => {
+    if (width === 0 || height === 0) {
+      return null
+    }
+    return (
+      <>
+        <div
+          className={styles.desc}
+        >
+          尺寸 {width} x {height}
+        </div>
+        <div
+          className={styles.desc}
+        >
+          比例 {ratio.join(' : ')}
+        </div>
+      </>
+    )
+  }
+
   return (
     <Card
       className={styles.card}
-      // hoverable
       size="small"
       title="图片"
       extra={(
@@ -149,32 +197,54 @@ const ImgCard = (props: ImgCardProps) => {
         </Button>
       )}
     >
-      <div className={styles.imgContainer}>
-        <Image
-          className={styles.tmplImg}
-          // width={200}
-          alt={`image(${id})`}
-          src={tmplImgUrl}
-        />
+      <Space className={styles.hint}>
+        <ExclamationCircleOutlined />
+        <span className={styles.hintText}>
+          选择图片时，尽量与模板图片
+          <span className={styles.bold}>尺寸</span>
+          或
+          <span className={styles.bold}>比例</span>
+          保持一致，以达到最佳效果
+        </span>
+      </Space>
+
+      <div className={styles.imgCardContent}>
+        <div className={styles.tmplImgInfo}>
+          <div className={styles.imgContainer}>
+            <Image
+              className={styles.tmplImg}
+              alt={`image(${id})`}
+              src={tmplImgUrl}
+              fallback={DEFAULT_IMG}
+              onLoad={handleTmplImgLoad}
+            />
+          </div>
+
+          {renderDesc(tmplWidth, tmplHeight, tmplRatio)}
+        </div>
+
+        <ArrowRightOutlined />
+
+        <div className={styles.pageImgInfo}>
+          <Upload className={styles.imgUpload} {...uploadProps}>
+            {fileList.length >= 1 ? null : uploadButton}
+          </Upload>
+          {previewImage && (
+            <Image
+              wrapperStyle={{ display: 'none' }}
+              preview={{
+                visible: previewOpen,
+                onVisibleChange: (visible) => setPreviewOpen(visible),
+                afterOpenChange: (visible) => !visible && setPreviewImage(''),
+              }}
+              src={previewImage}
+              fallback={DEFAULT_IMG}
+            />
+          )}
+
+          {renderDesc(imgWidth, imgHeight, imgRatio)}
+        </div>
       </div>
-
-      <ArrowRightOutlined />
-
-
-      <Upload className={styles.imgUpload} {...uploadProps}>
-        {fileList.length >= 1 ? null : uploadButton}
-      </Upload>
-      {previewImage && (
-        <Image
-          wrapperStyle={{ display: 'none' }}
-          preview={{
-            visible: previewOpen,
-            onVisibleChange: (visible) => setPreviewOpen(visible),
-            afterOpenChange: (visible) => !visible && setPreviewImage(''),
-          }}
-          src={previewImage}
-        />
-      )}
     </Card>
   )
 }
@@ -191,7 +261,7 @@ const VisiblePanel = (props: EditPanelProps) => {
         // 图片节点
         if (type === 'img') {
           return (
-            <ImgCard key={id} {...props} info={info} />
+            <ImgCard key={id} {...props} info={info as ElementInfo<HTMLImageElement>} />
           )
         }
         return null
