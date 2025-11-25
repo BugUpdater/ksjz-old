@@ -2,6 +2,7 @@ export interface ElementInfo<T = HTMLElement> {
     id: string;
     el: T;
     type: string;
+    enterTime: number;
 }
 
 export interface TmplConfig {

@@ -73,21 +73,28 @@ function EditPage() {
   const [visibleMap, setVisibleElements] = useState<Map<string, ElementInfo>>(new Map())
 
   const listenElementVisible = (entry: IntersectionObserverEntry) => {
-    const { isIntersecting, target: _target, intersectionRatio } = entry
+    const { isIntersecting, target: _target, intersectionRatio, rootBounds } = entry
     const target = _target as HTMLElement
     const { tmplElId = '' } = target.dataset
     const [type] = tmplElId.split('-')
 
-    if (isIntersecting && intersectionRatio >= appearThreshold) {
+    if (isIntersecting && intersectionRatio >= appearThreshold && !visibleMap.has(tmplElId)) {
       // into
       visibleMap.set(tmplElId, {
         id: tmplElId,
         el: target,
         type,
+        enterTime: Date.now(),
       })
       setVisibleElements(new Map(visibleMap))
     } else if ((!isIntersecting || intersectionRatio <= disappearThreshold) && visibleMap.get(tmplElId)) {
       // out
+      // const { width, height } = rootBounds || {}
+      // const isHiddenByCSS = width === 0 || height === 0
+      // // 被css隐藏的不处理，处理 Swiper 这种场景
+      // if (isHiddenByCSS) {
+      //   return
+      // }
       visibleMap.delete(tmplElId)
       setVisibleElements(new Map(visibleMap))
     }

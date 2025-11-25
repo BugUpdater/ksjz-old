@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMount } from "ahooks";
 import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space } from "antd";
 import { isDev } from "@build-page/utils/common"
@@ -10,18 +10,15 @@ import type { ElementInfo, ElementModifys, PageConfig, TmplConfig } from "./type
 import { ArrowRightOutlined, ExclamationCircleOutlined, PlusOutlined, ToolTwoTone } from "@ant-design/icons";
 import styles from './EditPanel.module.scss'
 
-const getElTop = (id: string, doc: Document = window.document) => {
-  return doc.querySelector(`[data-tmpl-el-id="${id}"]`)?.getBoundingClientRect().top || Infinity
-}
-
-const formatElementList = (visibleMap: Map<string, ElementInfo>, doc: Document | null) => {
+const formatElementList = (visibleMap: Map<string, ElementInfo>) => {
   const list = [...visibleMap.values()]
   return list.sort(
-    ({ id: id1 }, { id: id2 }) => {
-      if (!doc) {
-        return 0
+    ({ el: el1, enterTime: en1 }, { el: el2, enterTime: en2 }) => {
+      const topDiff = el1.getBoundingClientRect().top - el2.getBoundingClientRect().top
+      if (topDiff !== 0) {
+        return topDiff
       }
-      return getElTop(id1, doc) - getElTop(id2, doc)
+      return en1 - en2
     }
   )
 }
@@ -250,8 +247,8 @@ const ImgCard = (props: ImgCardProps) => {
 }
 
 const VisiblePanel = (props: EditPanelProps) => {
-  const { iframeDoc, visibleMap } = props;
-  const visibleElements = formatElementList(visibleMap, iframeDoc.current)
+  const { visibleMap } = props;
+  const visibleElements = useMemo(() => formatElementList(visibleMap), [visibleMap])
 
   return (
     <div>
