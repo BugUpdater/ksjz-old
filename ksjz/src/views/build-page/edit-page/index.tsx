@@ -72,6 +72,11 @@ function EditPage() {
   const iframeDoc = useRef<Document>(null)
   const [visibleMap, setVisibleElements] = useState<Map<string, ElementInfo>>(new Map())
 
+  const deleteVisibleElement = (tmplElId: string) => {
+    visibleMap.delete(tmplElId)
+    setVisibleElements(new Map(visibleMap))
+  }
+
   const listenElementVisible = (entry: IntersectionObserverEntry) => {
     const { isIntersecting, target: _target, intersectionRatio, rootBounds } = entry
     const target = _target as HTMLElement
@@ -92,12 +97,11 @@ function EditPage() {
       const { width, height } = rootBounds || {}
       const isHiddenByCSS = width === 0 || height === 0
       console.log('isHiddenByCSS:', isHiddenByCSS, target)
-      // // 被css隐藏的不处理，处理 Swiper 这种场景
+      // // 被css隐藏的不处理，处理 Swiper 这种场景 --> 注释掉，这种方式不好判断什么时候移除元素，采用hover卡片判断是否操作中状态来处理
       // if (isHiddenByCSS) {
       //   return
       // }
-      visibleMap.delete(tmplElId)
-      setVisibleElements(new Map(visibleMap))
+      deleteVisibleElement(tmplElId)
     }
   }
 
@@ -200,6 +204,7 @@ function EditPage() {
             iframeDoc={iframeDoc}
             visibleMap={visibleMap}
             onModify={handleModify}
+            onDeleteVisibleElement={deleteVisibleElement}
           />
         </Splitter.Panel>
       </Splitter>

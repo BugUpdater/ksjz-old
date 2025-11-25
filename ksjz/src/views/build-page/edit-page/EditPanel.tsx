@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMount } from "ahooks";
 import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space } from "antd";
 import { isDev } from "@build-page/utils/common"
@@ -158,6 +158,23 @@ const ImgCard = (props: ImgCardProps) => {
     setTmplDimensions({ width: imgEl.naturalWidth || 0, height: imgEl.naturalHeight || 0 });
   }
 
+  const deleteOperatingTimer = useRef<NodeJS.Timeout | null>(null);
+
+  const handleMouseEnter: React.MouseEventHandler<HTMLDivElement> = () => {
+    deleteOperatingTimer.current && clearTimeout(deleteOperatingTimer.current);
+
+    // eslint-disable-next-line react-hooks/immutability
+    el.dataset.operating = 'true';
+    console.log('ImgCard mouse in id:', id)
+  }
+
+  const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
+    deleteOperatingTimer.current = setTimeout(() => {
+      console.log('ImgCard mouse out id:', id)
+      delete el.dataset.operating;
+    }, 3000);
+  }
+
   const renderDesc = (width: number, height: number, ratio: readonly [number, number]) => {
     if (width === 0 || height === 0) {
       return null
@@ -194,6 +211,8 @@ const ImgCard = (props: ImgCardProps) => {
           保存
         </Button>
       )}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       <Space className={styles.hint}>
         <ExclamationCircleOutlined />
@@ -277,6 +296,7 @@ interface EditPanelProps {
   iframeDoc: React.RefObject<Document | null>;
   visibleMap: Map<string, ElementInfo>;
   onModify?: (id: string, modifys: ElementModifys) => void;
+  onDeleteVisibleElement?: (tmplElId: string) => void
 }
 
 function EditPanel(props: EditPanelProps) {
