@@ -5,8 +5,11 @@ export function getPageUrl(id: string) {
 export function toAbsoluteUrl(url: string, baseUrl?: string): string {
     !url && (url = '')
 
-    if (url.startsWith('http') || url.startsWith('//')) {
+    if (url.startsWith('http')) {
         return url
+    }
+    if (url.startsWith('//')) {
+        return `${window.location.protocol}${url}`
     }
     return new URL(url, baseUrl ? toAbsoluteUrl(baseUrl) : window.location.href).toString()
 }
