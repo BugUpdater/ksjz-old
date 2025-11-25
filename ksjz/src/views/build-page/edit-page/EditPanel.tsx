@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useMount } from "ahooks";
 import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space } from "antd";
 import { isDev } from "@build-page/utils/common"
@@ -18,7 +18,8 @@ const formatElementList = (visibleMap: Map<string, ElementInfo>) => {
       if (topDiff !== 0) {
         return topDiff
       }
-      return en1 - en2
+      // 同一位置，优先展示最新进入的 (Swiper 轮播场景，当前图片总在最前面)
+      return en2 - en1
     }
   )
 }
@@ -248,7 +249,7 @@ const ImgCard = (props: ImgCardProps) => {
 
 const VisiblePanel = (props: EditPanelProps) => {
   const { visibleMap } = props;
-  const visibleElements = useMemo(() => formatElementList(visibleMap), [visibleMap])
+  const visibleElements = formatElementList(visibleMap)
 
   return (
     <div>
