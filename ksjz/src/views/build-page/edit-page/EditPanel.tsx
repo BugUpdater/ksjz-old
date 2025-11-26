@@ -18,8 +18,7 @@ const formatElementList = (visibleMap: Map<string, ElementInfo>) => {
       if (topDiff !== 0) {
         return topDiff
       }
-      // 同一位置，优先展示最新进入的 (Swiper 轮播场景，当前图片总在最前面)
-      return en2 - en1
+      return en1 - en2
     }
   )
 }
@@ -163,15 +162,18 @@ const ImgCard = (props: ImgCardProps) => {
   const handleMouseEnter: React.MouseEventHandler<HTMLDivElement> = () => {
     deleteOperatingTimer.current && clearTimeout(deleteOperatingTimer.current);
 
+    // 标记操作中，锁定元素，防止元素被移除
     // eslint-disable-next-line react-hooks/immutability
     el.dataset.operating = 'true';
     console.log('ImgCard mouse in id:', id)
   }
 
   const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
+    // 3秒延迟取消操作中标记，通知父组件操作完成，由父组件决定是否移除元素(如果元素再次进入可见区域则不移除)
     deleteOperatingTimer.current = setTimeout(() => {
       console.log('ImgCard mouse out id:', id)
       delete el.dataset.operating;
+      props.onOperateComplete?.(id);
     }, 3000);
   }
 
@@ -296,7 +298,7 @@ interface EditPanelProps {
   iframeDoc: React.RefObject<Document | null>;
   visibleMap: Map<string, ElementInfo>;
   onModify?: (id: string, modifys: ElementModifys) => void;
-  onDeleteVisibleElement?: (tmplElId: string) => void
+  onOperateComplete?: (tmplElId: string) => void
 }
 
 function EditPanel(props: EditPanelProps) {

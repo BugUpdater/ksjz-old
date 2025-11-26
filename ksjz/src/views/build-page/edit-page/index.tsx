@@ -78,29 +78,58 @@ function EditPage() {
   }
 
   const listenElementVisible = (entry: IntersectionObserverEntry) => {
-    const { isIntersecting, target: _target, intersectionRatio, rootBounds } = entry
-    const target = _target as HTMLElement
-    const { tmplElId = '' } = target.dataset
+    const { isIntersecting, target, intersectionRatio, rootBounds } = entry
+    const el = target as HTMLElement
+    const { tmplElId = '' } = el.dataset
     const [type] = tmplElId.split('-')
 
-    if (isIntersecting && intersectionRatio >= appearThreshold && !visibleMap.has(tmplElId)) {
-      // into
+    // into
+    if (isIntersecting && intersectionRatio >= appearThreshold) {
+      // 待移除元素再次进入可见区域，取消待移除标记
+      if (visibleMap.has(tmplElId)) {
+        visibleMap.get(tmplElId)!.waitDeleteAfterOperate = false
+        setVisibleElements(new Map(visibleMap))
+        return
+      }
+
       visibleMap.set(tmplElId, {
         id: tmplElId,
-        el: target,
+        el,
         type,
         enterTime: Date.now(),
       })
       setVisibleElements(new Map(visibleMap))
-    } else if ((!isIntersecting || intersectionRatio <= disappearThreshold) && visibleMap.get(tmplElId)) {
-      // out
+      return
+    }
+
+    // out
+    if ((!isIntersecting || intersectionRatio <= disappearThreshold) && visibleMap.has(tmplElId)) {
+
+      // 被css隐藏的不处理，处理 Swiper 这种场景
       const { width, height } = rootBounds || {}
       const isHiddenByCSS = width === 0 || height === 0
-      console.log('isHiddenByCSS:', isHiddenByCSS, target)
-      // // 被css隐藏的不处理，处理 Swiper 这种场景 --> 注释掉，这种方式不好判断什么时候移除元素，采用hover卡片判断是否操作中状态来处理
+      isHiddenByCSS && console.log('isHiddenByCSS:', el)
+      // --> 注释掉，这种方式不好判断什么时候移除元素，采用hover卡片判断是否操作中状态来处理
       // if (isHiddenByCSS) {
       //   return
       // }
+
+      // 操作中不移除，添加待移除标记
+      if (el.dataset.operating) {
+        console.log('元素正在操作中，暂不移除 visibleMap 元素:', tmplElId, el)
+        visibleMap.get(tmplElId)!.waitDeleteAfterOperate = true
+        return
+      }
+
+      deleteVisibleElement(tmplElId)
+    }
+  }
+
+  // 之前因为操作中没有移除，操作完成后再移除
+  const handleOperateComplete = (tmplElId: string) => {
+    const info = visibleMap.get(tmplElId)
+    if (info && info.waitDeleteAfterOperate) {
+      console.log('操作完成，移除 visibleMap 元素:', tmplElId, info.el)
       deleteVisibleElement(tmplElId)
     }
   }
@@ -204,7 +233,7 @@ function EditPage() {
             iframeDoc={iframeDoc}
             visibleMap={visibleMap}
             onModify={handleModify}
-            onDeleteVisibleElement={deleteVisibleElement}
+            onOperateComplete={handleOperateComplete}
           />
         </Splitter.Panel>
       </Splitter>

@@ -3,6 +3,7 @@ export interface ElementInfo<T = HTMLElement> {
     el: T;
     type: string;
     enterTime: number;
+    waitDeleteAfterOperate?: boolean;
 }
 
 export interface TmplConfig {
