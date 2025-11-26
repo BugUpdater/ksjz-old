@@ -6,7 +6,7 @@ import { toAbsoluteUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
 
-import type { ElementInfo, ElementModifys, PageConfig, TmplConfig } from "./types";
+import type { ElementInfo, ElementModifys, PageConfig, PageModifys, TmplConfig } from "./types";
 import { ArrowRightOutlined, ExclamationCircleOutlined, PlusOutlined, ToolTwoTone } from "@ant-design/icons";
 import styles from './EditPanel.module.scss'
 
@@ -33,7 +33,7 @@ interface ImgCardProps extends EditPanelProps {
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
 
 const ImgCard = (props: ImgCardProps) => {
-  const { pageUrl, tmplConfig, pageConfig, info, visibleMap } = props;
+  const { pageUrl, tmplConfig, pageConfig, pageModifys, info, visibleMap } = props;
   const { id, el } = info;
 
   const { src: tmplImgSrc = '' } = (tmplConfig[id] || {}) as Record<string, string | number>;
@@ -208,6 +208,7 @@ const ImgCard = (props: ImgCardProps) => {
   return (
     <Card
       className={styles.card}
+      data-tmpl-el-id={id}
       size="small"
       title="图片"
       extra={(
@@ -215,7 +216,7 @@ const ImgCard = (props: ImgCardProps) => {
           type="primary"
           size="small"
           onClick={handleUpload}
-          disabled={fileList.length === 0}
+          disabled={!pageModifys[id]}
           loading={uploading}
         >
           保存
@@ -302,6 +303,7 @@ interface EditPanelProps {
   pageUrl: string;
   tmplConfig: TmplConfig;
   pageConfig: PageConfig;
+  pageModifys: PageModifys;
   iframeWin: React.RefObject<Window | null>;
   iframeDoc: React.RefObject<Document | null>;
   visibleMap: Map<string, ElementInfo>;
@@ -310,7 +312,7 @@ interface EditPanelProps {
 }
 
 function EditPanel(props: EditPanelProps) {
-  const { pageId, tmplConfig, pageConfig, iframeWin, iframeDoc, visibleMap } = props;
+  const { pageId, tmplConfig, pageConfig, pageModifys, iframeWin, iframeDoc, visibleMap } = props;
   const [fixedList, setFixedList] = useState<ElementInfo[]>([])
 
   useMount(() => {
@@ -342,6 +344,7 @@ function EditPanel(props: EditPanelProps) {
     console.log('visibleMap:', visibleMap)
     console.log('tmplConfig:', tmplConfig)
     console.log('pageConfig:', pageConfig)
+    console.log('pageModifys:', pageModifys)
   }
 
   if (!iframeWin.current || !iframeDoc.current) {

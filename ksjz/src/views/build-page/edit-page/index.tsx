@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Splitter } from 'antd';
 import { useMount } from 'ahooks';
+import { cloneDeep } from 'lodash-es';
 
 import EditPanel from './EditPanel';
 import styles from './index.module.scss'
 import { getPageId, isDev } from "@build-page/utils/common"
 import { getPageUrl } from '@build-page/utils/url';
-import type { ElementInfo, ElementModifys, PageConfig, TmplConfig } from './types';
+import type { ElementInfo, ElementModifys, PageConfig, PageModifys, TmplConfig } from './types';
 
 const pageId = getPageId()
 const pageUrl = process.env.NODE_ENV === 'production' ? getPageUrl(pageId) : '/test-edit-page/'
@@ -63,11 +64,19 @@ function EditPage() {
     id: '',
     parseId: '',
   })
+  // 已保存的页面配置，用于对比修改
+  const savedPageConfig = useRef<PageConfig>({
+    id: '',
+    tmplId: '',
+    tmplParseId: '',
+  })
+  // 本地实时修改的页面配置
   const [pageConfig, setPageConfig] = useState<PageConfig>({
     id: '',
     tmplId: '',
     tmplParseId: '',
   })
+  const [pageModifys, setPageModifys] = useState<PageModifys>({})
   const iframeWin = useRef<Window>(null)
   const iframeDoc = useRef<Document>(null)
   const [visibleMap, setVisibleElements] = useState<Map<string, ElementInfo>>(new Map())
@@ -199,7 +208,7 @@ function EditPage() {
         "src": "assets/img/features-bg.jpg"
       },
     }))
-    setPageConfig(({
+    const pageConfig = {
       "id": "qf9v6",
       "tmplId": "rsw5x",
       "tmplParseId": "bvcri22sqz8",
@@ -207,7 +216,9 @@ function EditPage() {
         "type": "img",
         "src": "https://img.freepik.com/free-vector/colorful-bird-illustration-gradient_343694-1741.jpg"
       },
-    }))
+    }
+    savedPageConfig.current = pageConfig;
+    setPageConfig(cloneDeep(pageConfig));
   })
 
   const handleModify = (id: string, modifys: ElementModifys) => {
@@ -229,6 +240,36 @@ function EditPage() {
 
       return newConfig
     })
+
+    // 保存修改记录，对同个元素同个属性的修改会覆盖旧值(set 和 remove 操作互斥)
+    setPageModifys(prev => {
+      const newModifys = { ...prev }
+      const newValue = {
+        ...(newModifys[id] || {}),
+        ...modifys,
+      }
+
+      const savedConfig = (savedPageConfig.current[id] || {}) as Record<string, string | number>
+      console.log('savedConfig:', savedConfig)
+      Object.keys(newValue).forEach(prop => {
+        const modify = newValue[prop]
+        const { type } = modify
+        if (type === 'set') {
+          // 修改后值与已保存值相同，移除该修改记录
+          if (modify.value === savedConfig[prop]) {
+            delete newValue[prop]
+          }
+        } else if (type === 'remove') {
+          // 删除的属性在已保存配置中不存在，移除该修改记录
+          if (!(prop in savedConfig)) {
+            delete newValue[prop]
+          }
+        }
+      })
+
+      newModifys[id] = Object.keys(newValue).length ? newValue : undefined!
+      return newModifys
+    })
   }
 
   return (
@@ -244,6 +285,7 @@ function EditPage() {
             pageUrl={pageUrl}
             tmplConfig={tmplConfig}
             pageConfig={pageConfig}
+            pageModifys={pageModifys}
             iframeWin={iframeWin}
             iframeDoc={iframeDoc}
             visibleMap={visibleMap}
