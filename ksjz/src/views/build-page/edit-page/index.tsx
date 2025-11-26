@@ -77,19 +77,8 @@ function EditPage() {
     setVisibleElements(new Map(visibleMap))
   }
 
-  const updateElementInfo = (tmplElId: string, info: Partial<ElementInfo>) => {
-    const existing = visibleMap.get(tmplElId)
-    if (existing) {
-      visibleMap.set(tmplElId, {
-        ...existing,
-        ...info,
-      })
-      setVisibleElements(new Map(visibleMap))
-    }
-  }
-
   const listenElementVisible = (entry: IntersectionObserverEntry) => {
-    const { isIntersecting, target, intersectionRatio, rootBounds } = entry
+    const { isIntersecting, target, intersectionRatio } = entry
     const el = target as HTMLElement
     const { tmplElId = '' } = el.dataset
     const [type] = tmplElId.split('-')
@@ -98,7 +87,8 @@ function EditPage() {
     if (isIntersecting && intersectionRatio >= appearThreshold) {
       // 待移除元素再次进入可见区域，取消待移除标记
       if (visibleMap.has(tmplElId)) {
-        updateElementInfo(tmplElId, { waitDeleteAfterOperate: false })
+        visibleMap.get(tmplElId)!.waitDeleteAfterOperate = false
+        // 不要 setVisibleElements(new Map(visibleMap)) 触发重新渲染后组件的visibleMap不是同一个引用，导致操作中状态丢失
         return
       }
 
@@ -116,7 +106,7 @@ function EditPage() {
     if ((!isIntersecting || intersectionRatio <= disappearThreshold) && visibleMap.has(tmplElId)) {
       // --> 注释掉，这种方式不好判断什么时候移除元素，采用hover卡片判断是否操作中状态来处理
       // 被css隐藏的不处理，处理 Swiper 这种场景
-      // const { width, height } = rootBounds || {}
+      // const { width, height } = entry.rootBounds || {}
       // const isHiddenByCSS = width === 0 || height === 0
       // if (isHiddenByCSS) {
       //   return
@@ -125,7 +115,8 @@ function EditPage() {
       // 操作中不移除，添加待移除标记
       if (visibleMap.get(tmplElId)!.operating) {
         console.log('元素正在操作中，暂不移除 visibleMap 元素:', tmplElId, el)
-        updateElementInfo(tmplElId, { waitDeleteAfterOperate: true })
+        visibleMap.get(tmplElId)!.waitDeleteAfterOperate = true
+        // 不要 setVisibleElements(new Map(visibleMap)) 触发重新渲染后组件的visibleMap不是同一个引用，导致操作中状态丢失
         return
       }
 

@@ -164,7 +164,10 @@ const ImgCard = (props: ImgCardProps) => {
 
   const handleMouseEnter: React.MouseEventHandler<HTMLDivElement> = () => {
     console.log('ImgCard mouse in id:', id)
-    deleteOperatingTimer.current && clearTimeout(deleteOperatingTimer.current);
+    if (deleteOperatingTimer.current) {
+      clearTimeout(deleteOperatingTimer.current);
+      deleteOperatingTimer.current = null;
+    }
 
     // 标记操作中，锁定元素，防止元素被移除
     visibleMap.get(id)!.operating = true;
@@ -173,6 +176,7 @@ const ImgCard = (props: ImgCardProps) => {
 
   const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
     // 3秒延迟取消操作中标记，通知父组件操作完成，由父组件决定是否移除元素(如果元素再次进入可见区域则不移除)
+    deleteOperatingTimer.current && clearTimeout(deleteOperatingTimer.current);
     deleteOperatingTimer.current = setTimeout(() => {
       console.log('ImgCard mouse out id:', id)
       visibleMap.get(id)!.operating = false;
