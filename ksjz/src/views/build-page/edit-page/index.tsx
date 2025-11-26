@@ -114,12 +114,10 @@ function EditPage() {
 
     // out
     if ((!isIntersecting || intersectionRatio <= disappearThreshold) && visibleMap.has(tmplElId)) {
-
-      // 被css隐藏的不处理，处理 Swiper 这种场景
-      const { width, height } = rootBounds || {}
-      const isHiddenByCSS = width === 0 || height === 0
-      isHiddenByCSS && console.log('isHiddenByCSS:', el)
       // --> 注释掉，这种方式不好判断什么时候移除元素，采用hover卡片判断是否操作中状态来处理
+      // 被css隐藏的不处理，处理 Swiper 这种场景
+      // const { width, height } = rootBounds || {}
+      // const isHiddenByCSS = width === 0 || height === 0
       // if (isHiddenByCSS) {
       //   return
       // }
@@ -244,7 +242,6 @@ function EditPage() {
             visibleMap={visibleMap}
             onModify={handleModify}
             onOperateComplete={handleOperateComplete}
-            onUpdateElementInfo={updateElementInfo}
           />
         </Splitter.Panel>
       </Splitter>

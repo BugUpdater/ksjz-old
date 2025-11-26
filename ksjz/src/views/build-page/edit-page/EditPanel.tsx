@@ -33,7 +33,7 @@ interface ImgCardProps extends EditPanelProps {
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
 
 const ImgCard = (props: ImgCardProps) => {
-  const { pageUrl, tmplConfig, pageConfig, info } = props;
+  const { pageUrl, tmplConfig, pageConfig, info, visibleMap } = props;
   const { id, el } = info;
 
   const { src: tmplImgSrc = '' } = (tmplConfig[id] || {}) as Record<string, string | number>;
@@ -167,20 +167,16 @@ const ImgCard = (props: ImgCardProps) => {
     deleteOperatingTimer.current && clearTimeout(deleteOperatingTimer.current);
 
     // 标记操作中，锁定元素，防止元素被移除
-    props.onUpdateElementInfo?.(id, {
-      operating: true,
-      elTopWhenOperate: el.getBoundingClientRect().top,
-    });
+    visibleMap.get(id)!.operating = true;
+    visibleMap.get(id)!.elTopWhenOperate = el.getBoundingClientRect().top;
   }
 
   const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
     // 3秒延迟取消操作中标记，通知父组件操作完成，由父组件决定是否移除元素(如果元素再次进入可见区域则不移除)
     deleteOperatingTimer.current = setTimeout(() => {
       console.log('ImgCard mouse out id:', id)
-      props.onUpdateElementInfo?.(id, {
-        operating: false,
-        elTopWhenOperate: undefined,
-      });
+      visibleMap.get(id)!.operating = false;
+      visibleMap.get(id)!.elTopWhenOperate = undefined;
       props.onOperateComplete?.(id);
     }, 3000);
   }
@@ -307,7 +303,6 @@ interface EditPanelProps {
   visibleMap: Map<string, ElementInfo>;
   onModify?: (id: string, modifys: ElementModifys) => void;
   onOperateComplete?: (tmplElId: string) => void
-  onUpdateElementInfo?: (tmplElId: string, info: Partial<ElementInfo<HTMLElement>>) => void
 }
 
 function EditPanel(props: EditPanelProps) {
