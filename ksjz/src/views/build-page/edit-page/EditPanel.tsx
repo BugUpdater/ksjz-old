@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useMount } from "ahooks";
-import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space } from "antd";
+import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space, Empty, Spin } from "antd";
 import { isDev } from "@build-page/utils/common"
 import { toAbsoluteUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
@@ -281,6 +281,10 @@ const VisiblePanel = (props: EditPanelProps) => {
   const { visibleMap } = props;
   const visibleElements = formatElementList(visibleMap)
 
+  if (!visibleElements.length) {
+    return <Empty styles={{ image: { marginTop: 64 } }} />
+  }
+
   return (
     <div>
       {visibleElements.map(info => {
@@ -348,7 +352,7 @@ function EditPanel(props: EditPanelProps) {
   }
 
   if (!iframeWin.current || !iframeDoc.current) {
-    return null
+    return <Spin tip="页面解析中..."><div style={{ padding: 200 }} /></Spin>
   }
 
   return (
