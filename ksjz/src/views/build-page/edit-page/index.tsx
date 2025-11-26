@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Splitter } from 'antd';
 import { useMount } from 'ahooks';
 
@@ -132,6 +132,22 @@ function EditPage() {
       deleteVisibleElement(tmplElId)
     }
   }
+
+  // 实测发现有 operating 为 false 且 waitDeleteAfterOperate 为 true 的元素没有成功移除
+  // 原因不明，增加定时器定时检查
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const deadElements = [...visibleMap.values()].filter(info => !info.operating && info.waitDeleteAfterOperate)
+      deadElements.forEach(info => {
+        deleteVisibleElement(info.id)
+      })
+    }, 500)
+
+    return () => {
+      clearInterval(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useLayoutEffect(() => {
     let observer: IntersectionObserver | null = null
