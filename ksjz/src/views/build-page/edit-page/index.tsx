@@ -77,6 +77,17 @@ function EditPage() {
     setVisibleElements(new Map(visibleMap))
   }
 
+  const updateElementInfo = (tmplElId: string, info: Partial<ElementInfo>) => {
+    const existing = visibleMap.get(tmplElId)
+    if (existing) {
+      visibleMap.set(tmplElId, {
+        ...existing,
+        ...info,
+      })
+      setVisibleElements(new Map(visibleMap))
+    }
+  }
+
   const listenElementVisible = (entry: IntersectionObserverEntry) => {
     const { isIntersecting, target, intersectionRatio, rootBounds } = entry
     const el = target as HTMLElement
@@ -87,8 +98,7 @@ function EditPage() {
     if (isIntersecting && intersectionRatio >= appearThreshold) {
       // 待移除元素再次进入可见区域，取消待移除标记
       if (visibleMap.has(tmplElId)) {
-        visibleMap.get(tmplElId)!.waitDeleteAfterOperate = false
-        setVisibleElements(new Map(visibleMap))
+        updateElementInfo(tmplElId, { waitDeleteAfterOperate: false })
         return
       }
 
@@ -115,9 +125,9 @@ function EditPage() {
       // }
 
       // 操作中不移除，添加待移除标记
-      if (el.dataset.operating) {
+      if (visibleMap.get(tmplElId)!.operating) {
         console.log('元素正在操作中，暂不移除 visibleMap 元素:', tmplElId, el)
-        visibleMap.get(tmplElId)!.waitDeleteAfterOperate = true
+        updateElementInfo(tmplElId, { waitDeleteAfterOperate: true })
         return
       }
 
@@ -234,6 +244,7 @@ function EditPage() {
             visibleMap={visibleMap}
             onModify={handleModify}
             onOperateComplete={handleOperateComplete}
+            onUpdateElementInfo={updateElementInfo}
           />
         </Splitter.Panel>
       </Splitter>

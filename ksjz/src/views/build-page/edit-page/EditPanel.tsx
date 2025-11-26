@@ -13,11 +13,14 @@ import styles from './EditPanel.module.scss'
 const formatElementList = (visibleMap: Map<string, ElementInfo>) => {
   const list = [...visibleMap.values()]
   return list.sort(
-    ({ el: el1, enterTime: en1 }, { el: el2, enterTime: en2 }) => {
-      const topDiff = el1.getBoundingClientRect().top - el2.getBoundingClientRect().top
-      if (topDiff !== 0) {
-        return topDiff
+    ({ el: el1, elTopWhenOperate: opTop1, enterTime: en1 }, { el: el2, elTopWhenOperate: opTop2, enterTime: en2 }) => {
+      // 优先按照操作时的元素位置排序，防止元素位置跳动
+      const top1 = opTop1 !== undefined ? opTop1 : el1.getBoundingClientRect().top
+      const top2 = opTop2 !== undefined ? opTop2 : el2.getBoundingClientRect().top
+      if (top1 !== top2) {
+        return top1 - top2
       }
+
       return en1 - en2
     }
   )
@@ -160,19 +163,24 @@ const ImgCard = (props: ImgCardProps) => {
   const deleteOperatingTimer = useRef<NodeJS.Timeout | null>(null);
 
   const handleMouseEnter: React.MouseEventHandler<HTMLDivElement> = () => {
+    console.log('ImgCard mouse in id:', id)
     deleteOperatingTimer.current && clearTimeout(deleteOperatingTimer.current);
 
     // 标记操作中，锁定元素，防止元素被移除
-    // eslint-disable-next-line react-hooks/immutability
-    el.dataset.operating = 'true';
-    console.log('ImgCard mouse in id:', id)
+    props.onUpdateElementInfo?.(id, {
+      operating: true,
+      elTopWhenOperate: el.getBoundingClientRect().top,
+    });
   }
 
   const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
     // 3秒延迟取消操作中标记，通知父组件操作完成，由父组件决定是否移除元素(如果元素再次进入可见区域则不移除)
     deleteOperatingTimer.current = setTimeout(() => {
       console.log('ImgCard mouse out id:', id)
-      delete el.dataset.operating;
+      props.onUpdateElementInfo?.(id, {
+        operating: false,
+        elTopWhenOperate: undefined,
+      });
       props.onOperateComplete?.(id);
     }, 3000);
   }
@@ -299,6 +307,7 @@ interface EditPanelProps {
   visibleMap: Map<string, ElementInfo>;
   onModify?: (id: string, modifys: ElementModifys) => void;
   onOperateComplete?: (tmplElId: string) => void
+  onUpdateElementInfo?: (tmplElId: string, info: Partial<ElementInfo<HTMLElement>>) => void
 }
 
 function EditPanel(props: EditPanelProps) {
