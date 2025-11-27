@@ -77,7 +77,7 @@ app.post('/file/upload', upload.single('file'), (req, res) => {
     if (!req.file) {
       return res.status(400).json({
         success: false,
-        message: '没有已上传的文件'
+        message: '没有文件数据'
       });
     }
 
@@ -107,7 +107,7 @@ app.post('/file/upload-multiple', upload.array('files', 10), (req, res) => {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({
         success: false,
-        message: '没有已上传的文件'
+        message: '没有文件数据'
       });
     }
 
