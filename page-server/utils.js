@@ -8,10 +8,13 @@ const PAGE_SITE_ROOT = path.resolve(__dirname, '../../sites/page.ksjz.store');
 /** 服务器数据根目录 */
 const SERVER_DATA_ROOT = path.resolve(__dirname, '../page-server-data');
 
+/** 文件上传根目录(子目录以用户id分类存放) */
+const UPLOAD_ROOT = path.join(SERVER_DATA_ROOT, 'uploads');
+
 /**
  * 生成随机字符串
  */
-const getRandomString = () => Math.random().toString(36).substring(2);
+const getRandomString = (length = 5) => Math.random().toString(36).substring(2).slice(0, 5);
 
 /**
  * 路径解析
@@ -85,6 +88,10 @@ function readJsonFile(filePath) {
 }
 
 module.exports = {
+    TMPL_SITE_ROOT,
+    PAGE_SITE_ROOT,
+    SERVER_DATA_ROOT,
+    UPLOAD_ROOT,
     getRandomString,
     pathResolve,
     readJsonFile,
