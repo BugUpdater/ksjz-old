@@ -11,7 +11,7 @@ const PAGE_SITE_ROOT = path.resolve(__dirname, '../../sites/page.ksjz.store');
 const SERVER_DATA_ROOT = path.resolve(__dirname, '../page-server-data');
 
 /** 文件上传根目录(子目录以用户id分类存放) */
-const UPLOAD_ROOT = path.join(SERVER_DATA_ROOT, 'uploads');
+const UPLOAD_ROOT = path.join(SERVER_DATA_ROOT, 'uploads/page');
 
 /**
  * 生成随机字符串
