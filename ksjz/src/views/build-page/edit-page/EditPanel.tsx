@@ -77,14 +77,14 @@ const ImgCard = (props: ImgCardProps) => {
     console.log('handleUpload fileList:', fileList)
     const formData = new FormData();
     // fileList.forEach((file) => {
-    //   formData.append('files[]', file.originFileObj as FileType);
+    //   formData.append('files[]', localImageData.get(file.url!)!);
     // });
     const [file] = fileList
-    formData.append('file', (file.originFileObj as FileType) || localImageData.get(file.url!));
+    formData.append('file', localImageData.get(file.url!)!);
 
     setUploading(true);
     // You can use any AJAX library you like
-    fetch('/api/file/upload', {
+    fetch('/api/page/file/upload', {
       method: 'POST',
       body: formData,
     })
@@ -96,7 +96,11 @@ const ImgCard = (props: ImgCardProps) => {
         return data;
       })
       .then((data) => {
-        console.log('data.file.path:', data.file.path);
+        console.log('data.file.url:', data.file.url);
+        const url = data.file.url;
+        file.url = url
+        const modifys = pageModifys[id];
+        modifys.src.value = url;
         message.success('保存成功');
       })
       .catch((e) => {
@@ -132,6 +136,7 @@ const ImgCard = (props: ImgCardProps) => {
 
       const localUrl = URL.createObjectURL(file as FileType);
       localUrlRef.current = localUrl;
+      // file 数据如果页面滚动后卡片卸载了会丢失，需要保存到 localImageData
       localImageData.set(localUrl, file as FileType);
 
       const dimensions = await getImageDimensions(localUrl);

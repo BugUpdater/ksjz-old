@@ -30,9 +30,10 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         '/api/': {
-          target: 'http://localhost:8888',
+          // target: 'http://localhost:8888',
+          // rewrite: path => path.replace(/^\/api/, ''),
+          target: 'http://ksjz.store',
           changeOrigin: true,
-          rewrite: path => path.replace(/^\/api/, ''),
           secure: false,
           ws: true,
           // configure: (proxy, options) => {
