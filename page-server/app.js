@@ -6,7 +6,7 @@ const fs = require('fs');
 const util = require('node:util');
 const exec = util.promisify(require('node:child_process').exec);
 
-const { UPLOAD_ROOT } = require('./utils');
+const { UPLOAD_ROOT, TEST_USER_ID } = require('./utils');
 
 const app = express();
 const port = process.env.PORT || 8888;
@@ -34,9 +34,7 @@ const createUserUploadDir = (userId) => {
 // Configure multer storage
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    // todo: get userId from token
-    const userId = 'tobqp';
-    console.log('userId:', userId);
+    const userId = TEST_USER_ID;
     const uploadDir = createUserUploadDir(userId)
     cb(null, uploadDir);
   },

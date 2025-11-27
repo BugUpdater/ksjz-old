@@ -95,4 +95,6 @@ module.exports = {
     getRandomString,
     pathResolve,
     readJsonFile,
+    // todo: get userId from token
+    TEST_USER_ID: 'tobqp',
 };
