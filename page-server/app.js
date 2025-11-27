@@ -2,11 +2,8 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-// const { exec } = require('node:child_process');
-const util = require('node:util');
-const exec = util.promisify(require('node:child_process').exec);
 
-const { UPLOAD_ROOT, TEST_USER_ID } = require('./utils');
+const { API_PREFIX, UPLOAD_ROOT, TEST_USER_ID } = require('./utils');
 
 const app = express();
 const port = process.env.PORT || 8888;
@@ -72,7 +69,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Single file upload endpoint
-app.post('/file/upload', upload.single('file'), (req, res) => {
+app.post(`${API_PREFIX}/file/upload`, upload.single('file'), (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({
@@ -102,7 +99,7 @@ app.post('/file/upload', upload.single('file'), (req, res) => {
 });
 
 // Multiple files upload endpoint
-app.post('/file/upload-multiple', upload.array('files', 10), (req, res) => {
+app.post(`${API_PREFIX}/file/upload-multiple`, upload.array('files', 10), (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({
@@ -152,47 +149,6 @@ app.use((err, req, res, next) => {
     success: false,
     message: err.message || '服务器内部错误'
   });
-});
-
-const getGitDir = (status) => {
-  return path.join(__dirname, '..', 'hack-dl-files', status, 'dl-files');
-};
-
-app.get('/hackDlFilesLatestCommit', async (req, res) => {
-  res.setHeader('Content-Type', 'application/json');
-
-  try {
-    const { stdout, stderr } = await exec(
-      `git ls-remote https://github.com/BugUpdater/dl-files.git HEAD | awk '{print $1}'`
-    );
-    console.log('git ls-remote stdout:', stdout);
-    console.error('git ls-remote stderr:', stderr);
-
-    const hash = stdout.trim();
-    res.send({ success: true, hash });
-  } catch (error) {
-    console.error(`git ls-remote error: ${error}`);
-    res.send({ success: false });
-  }
-});
-
-app.get('/hackDlChangeToStatus', async (req, res) => {
-  const { status } = req.query;
-  const gitDir = getGitDir(status);
-  res.setHeader('Content-Type', 'application/json');
-
-  let success = false;
-  try {
-    const { stdout, stderr } = await exec('git push -f', { cwd: gitDir });
-    success = true;
-    console.log('git push stdout:', stdout);
-    console.error('git push stderr:', stderr);
-  } catch (error) {
-    success = false;
-    console.error(`git push error: ${error}`);
-  }
-
-  res.send({ targetStatus: status, gitDir, success });
 });
 
 app.listen(port, () => {

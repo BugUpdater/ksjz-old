@@ -1,6 +1,8 @@
 const fs = require("fs");
 const path = require('path');
 
+const API_PREFIX = '/page';
+
 /** 模板站点根目录 */
 const TMPL_SITE_ROOT = path.resolve(__dirname, '../../sites/page-tmpl.ksjz.store');
 /** 页面站点根目录 */
@@ -88,6 +90,7 @@ function readJsonFile(filePath) {
 }
 
 module.exports = {
+    API_PREFIX,
     TMPL_SITE_ROOT,
     PAGE_SITE_ROOT,
     SERVER_DATA_ROOT,
