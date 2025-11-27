@@ -76,22 +76,31 @@ const ImgCard = (props: ImgCardProps) => {
   const handleUpload = () => {
     console.log('handleUpload fileList:', fileList)
     const formData = new FormData();
-    fileList.forEach((file) => {
-      formData.append('files[]', file as FileType);
-    });
+    // fileList.forEach((file) => {
+    //   formData.append('files[]', file.originFileObj as FileType);
+    // });
+    const [file] = fileList
+    formData.append('file', (file.originFileObj as FileType) || localImageData.get(file.url!));
+
     setUploading(true);
     // You can use any AJAX library you like
-    fetch('https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload', {
+    fetch('/api/file/upload', {
       method: 'POST',
       body: formData,
     })
       .then((res) => res.json())
-      .then(() => {
-        // setFileList([]);
+      .then((data) => {
+        if (!data.success) {
+          throw new Error(data.message);
+        }
+        return data;
+      })
+      .then((data) => {
+        console.log('data.file.path:', data.file.path);
         message.success('保存成功');
       })
-      .catch(() => {
-        message.error('保存失败');
+      .catch((e) => {
+        message.error(e.message || '保存失败');
       })
       .finally(() => {
         setUploading(false);
