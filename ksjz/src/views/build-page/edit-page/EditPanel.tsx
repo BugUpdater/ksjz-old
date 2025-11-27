@@ -101,6 +101,14 @@ const ImgCard = (props: ImgCardProps) => {
         file.url = url
         const modifys = pageModifys[id];
         modifys.src.value = url;
+
+        el.setAttribute('src', url);
+        props.onModify?.(id, {
+          src: {
+            type: 'set',
+            value: url,
+          }
+        })
         message.success('保存成功');
       })
       .catch((e) => {
