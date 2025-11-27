@@ -21,7 +21,7 @@ if (!fs.existsSync(UPLOAD_ROOT)) {
 }
 
 const createUserUploadDir = (userId) => {
-  const uploadDir = path.join(UPLOAD_ROOT, userId);
+  const uploadDir = path.join(UPLOAD_ROOT, 'page', userId);
   if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
   }
@@ -68,6 +68,11 @@ const upload = multer({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+const getPublicUrl = (serverPath) => {
+  const publicPath = path.relative(UPLOAD_ROOT, serverPath)
+  return `http://cdn.ksjz.store/${publicPath}`
+}
+
 // Single file upload endpoint
 app.post(`${API_PREFIX}/file/upload`, upload.single('file'), (req, res) => {
   try {
@@ -86,7 +91,9 @@ app.post(`${API_PREFIX}/file/upload`, upload.single('file'), (req, res) => {
         originalname: req.file.originalname,
         mimetype: req.file.mimetype,
         size: req.file.size,
-        path: req.file.path
+        // req.file.path 是 服务器路径，避免暴露
+        // path: req.file.path,
+        url: getPublicUrl(req.file.path),
       }
     });
   } catch (err) {
@@ -113,7 +120,9 @@ app.post(`${API_PREFIX}/file/upload-multiple`, upload.array('files', 10), (req, 
       originalname: file.originalname,
       mimetype: file.mimetype,
       size: file.size,
-      path: file.path
+      // file.path 是 服务器路径，避免暴露
+      // path: file.path,
+      url: getPublicUrl(file.path),
     }));
 
     res.status(200).json({
