@@ -27,6 +27,10 @@ export interface SetModify {
 }
 export interface RemoveModify {
     type: 'remove';
+    /**
+     * 与已保存配置对比后得到的实际移除值(非当前操作移除的值，当前移除值可能是上一次的草稿)
+     */
+    value?: string | number;
 }
 
 export type Modify = SetModify | RemoveModify;

@@ -250,7 +250,6 @@ function EditPage() {
       }
 
       const savedConfig = (savedPageConfig.current[id] || {}) as Record<string, string | number>
-      console.log('savedConfig:', savedConfig)
       Object.keys(newValue).forEach(prop => {
         const modify = newValue[prop]
         const { type } = modify
@@ -263,6 +262,9 @@ function EditPage() {
           // 删除的属性在已保存配置中不存在，移除该修改记录
           if (!(prop in savedConfig)) {
             delete newValue[prop]
+          } else {
+            // 拿到实际移除的已生效url
+            modify.value = savedConfig[prop]
           }
         }
       })

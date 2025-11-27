@@ -10,3 +10,10 @@ export function getPageId(url: string = window.location.href) {
     const idFromQuery = urlObj.searchParams.get('id')
     return idFromDomain || idFromQuery || ''
 }
+
+export function getMapKeyByValue<K, V>(map: Map<K, V>, searchValue: V) {
+    for (const [key, value] of map) {
+        if (value === searchValue)
+            return key;
+    }
+}

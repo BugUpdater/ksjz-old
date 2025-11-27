@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useMount } from "ahooks";
+import { useMount, useUnmount } from "ahooks";
 import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space, Empty, Spin } from "antd";
 import { isDev } from "@build-page/utils/common"
 import { toAbsoluteUrl } from '@build-page/utils/url';
@@ -26,6 +26,12 @@ const formatElementList = (visibleMap: Map<string, ElementInfo>) => {
   )
 }
 
+/**
+ * 本地图片数据缓存
+ * @note <本地blob:链接, File>
+ */
+const localImageData = new Map<string, File>();
+
 interface ImgCardProps extends EditPanelProps {
   info: ElementInfo<HTMLImageElement>;
 }
@@ -50,6 +56,7 @@ const ImgCard = (props: ImgCardProps) => {
   const [uploading, setUploading] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
+  const localUrlRef = useRef('')
 
   // 宽高尺寸
   const [{ width: tmplWidth, height: tmplHeight }, setTmplDimensions] = useState({ width: 0, height: 0 });
@@ -99,15 +106,26 @@ const ImgCard = (props: ImgCardProps) => {
     setPreviewOpen(true);
   };
 
-  const handleChange: UploadProps['onChange'] = async ({ fileList: newFileList }) => {
+  const handleChange: UploadProps['onChange'] = ({ fileList: newFileList }) => {
     if (newFileList.length) {
       const [file] = newFileList;
+      // 设置本地预览url
+      file.preview = localUrlRef.current;
+      file.url = localUrlRef.current;
+    }
+    setFileList(newFileList);
+  };
 
-      const localUrl = URL.createObjectURL(file.originFileObj as FileType);
-      file.preview = localUrl;
-      file.url = localUrl;
+  const uploadProps: UploadProps = {
+    listType: 'picture-card',
+    beforeUpload: async (file) => {
+      setFileList([...fileList, file]);
 
-      const dimensions = await getImageDimensions(localUrl)
+      const localUrl = URL.createObjectURL(file as FileType);
+      localUrlRef.current = localUrl;
+      localImageData.set(localUrl, file as FileType);
+
+      const dimensions = await getImageDimensions(localUrl);
       setImgDimensions(dimensions);
 
       el.setAttribute('src', localUrl);
@@ -117,7 +135,19 @@ const ImgCard = (props: ImgCardProps) => {
           value: localUrl,
         }
       })
-    } else {
+
+      return false;
+    },
+    onRemove: (file) => {
+      const index = fileList.indexOf(file);
+      const newFileList = fileList.slice();
+      newFileList.splice(index, 1);
+      setFileList(newFileList);
+
+      if (file.url?.startsWith('blob:')) {
+        localImageData.delete(file.url);
+        URL.revokeObjectURL(file.url)
+      }
       setImgDimensions({ width: 0, height: 0 });
 
       el.setAttribute('src', String(tmplImgSrc));
@@ -126,21 +156,6 @@ const ImgCard = (props: ImgCardProps) => {
           type: 'remove',
         }
       })
-    }
-    setFileList(newFileList);
-  };
-
-  const uploadProps: UploadProps = {
-    listType: 'picture-card',
-    onRemove: (file) => {
-      const index = fileList.indexOf(file);
-      const newFileList = fileList.slice();
-      newFileList.splice(index, 1);
-      setFileList(newFileList);
-    },
-    beforeUpload: (file) => {
-      setFileList([...fileList, file]);
-      return false;
     },
     onPreview: handlePreview,
     onChange: handleChange,
@@ -326,6 +341,14 @@ function EditPanel(props: EditPanelProps) {
     }, 1000);
   })
 
+  // revokeObjectURL
+  useUnmount(() => {
+    for (const [key] of localImageData) {
+      URL.revokeObjectURL(key)
+    }
+    localImageData.clear()
+  })
+
   const items: TabsProps['items'] = [
     {
       key: 'visible',
@@ -349,10 +372,11 @@ function EditPanel(props: EditPanelProps) {
     console.log('tmplConfig:', tmplConfig)
     console.log('pageConfig:', pageConfig)
     console.log('pageModifys:', pageModifys)
+    console.log('localImageData:', localImageData)
   }
 
   if (!iframeWin.current || !iframeDoc.current) {
-    return <Spin tip="页面解析中..."><div style={{ padding: 200 }} /></Spin>
+    return <Spin tip="页面解析中"><div style={{ padding: 200 }} /></Spin>
   }
 
   return (
