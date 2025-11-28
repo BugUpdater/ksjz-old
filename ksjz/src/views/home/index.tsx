@@ -6,7 +6,7 @@ import { isDev, devEditPagePath } from "@build-page/utils/common"
 function Home() {
   return (
     <div>
-      <h1>Home</h1>
+      <h1>快速建站</h1>
 
       {isDev && <Link to={devEditPagePath}>edit-page</Link>}
     </div>
