@@ -1,5 +1,5 @@
 // @ts-nocheck
-
+import { useMount } from 'ahooks';
 import './SiteBackgroud.css'
 
 const init = () => {
@@ -8,7 +8,7 @@ const init = () => {
         this.x = x;
         this.y = y;
         this.r = Math.floor(Math.random() * 2) + 1;
-        var alpha = (Math.floor(Math.random() * 10) + 1) / 10 / 2;
+        const alpha = (Math.floor(Math.random() * 10) + 1) / 10 / 2;
         this.color = "rgba(255,255,255," + alpha + ")";
     }
 
@@ -33,7 +33,7 @@ const init = () => {
     }
 
 
-    function Dot(id, x, y, r) {
+    function Dot(id, x, y) {
         this.id = id;
         this.x = x;
         this.y = y;
@@ -59,9 +59,9 @@ const init = () => {
 
     Dot.prototype.link = function () {
         if (this.id == 0) return;
-        var previousDot1 = getPreviousDot(this.id, 1);
-        var previousDot2 = getPreviousDot(this.id, 2);
-        var previousDot3 = getPreviousDot(this.id, 3);
+        const previousDot1 = getPreviousDot(this.id, 1);
+        const previousDot2 = getPreviousDot(this.id, 2);
+        const previousDot3 = getPreviousDot(this.id, 3);
         if (!previousDot1) return;
         ctx.strokeStyle = this.linkColor;
         ctx.moveTo(previousDot1.x, previousDot1.y);
@@ -99,20 +99,19 @@ const init = () => {
         delete dots[this.id];
     }
 
-
-    var canvas = document.getElementById('canvas'),
-        ctx = canvas.getContext('2d'),
-        WIDTH,
-        HEIGHT,
-        mouseMoving = false,
-        mouseMoveChecker,
-        mouseX,
-        mouseY,
-        stars = [],
-        initStarsPopulation = 80,
-        dots = [],
-        dotsMinDist = 2,
-        maxDistFromCursor = 50;
+    const canvas = document.getElementById('backgroud-canvas');
+    const ctx = canvas.getContext('2d');
+    let WIDTH;
+    let HEIGHT;
+    let mouseMoving = false;
+    let mouseMoveChecker;
+    let mouseX;
+    let mouseY;
+    const stars = [];
+    const initStarsPopulation = 80;
+    const dots = [];
+    const dotsMinDist = 2;
+    const maxDistFromCursor = 50;
 
     setCanvasSize();
     init();
@@ -128,7 +127,7 @@ const init = () => {
     function init() {
         ctx.strokeStyle = "white";
         ctx.shadowColor = "white";
-        for (var i = 0; i < initStarsPopulation; i++) {
+        for (let i = 0; i < initStarsPopulation; i++) {
             stars[i] = new Star(i, Math.floor(Math.random() * WIDTH), Math.floor(Math.random() * HEIGHT));
             //stars[i].draw();
         }
@@ -139,10 +138,10 @@ const init = () => {
     function animate() {
         ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
-        for (var i in stars) {
+        for (const i in stars) {
             stars[i].move();
         }
-        for (var i in dots) {
+        for (const i in dots) {
             dots[i].move();
         }
         drawIfMouseMoving();
@@ -169,18 +168,18 @@ const init = () => {
             return;
         }
 
-        var previousDot = getPreviousDot(dots.length, 1);
-        var prevX = previousDot.x;
-        var prevY = previousDot.y;
+        const previousDot = getPreviousDot(dots.length, 1);
+        const prevX = previousDot.x;
+        const prevY = previousDot.y;
 
-        var diffX = Math.abs(prevX - mouseX);
-        var diffY = Math.abs(prevY - mouseY);
+        const diffX = Math.abs(prevX - mouseX);
+        const diffY = Math.abs(prevY - mouseY);
 
         if (diffX < dotsMinDist || diffY < dotsMinDist) return;
 
-        var xVariation = Math.random() > .5 ? -1 : 1;
+        let xVariation = Math.random() > .5 ? -1 : 1;
         xVariation = xVariation * Math.floor(Math.random() * maxDistFromCursor) + 1;
-        var yVariation = Math.random() > .5 ? -1 : 1;
+        let yVariation = Math.random() > .5 ? -1 : 1;
         yVariation = yVariation * Math.floor(Math.random() * maxDistFromCursor) + 1;
         dots[dots.length] = new Dot(dots.length, mouseX + xVariation, mouseY + yVariation);
         dots[dots.length - 1].draw();
@@ -194,11 +193,13 @@ const init = () => {
 }
 
 function SiteBackgroud() {
+    useMount(() => init)
+
     return (
         <>
-            <div className="landscape"></div>
-            <div className="filter"></div>
-            <canvas id="canvas"></canvas>
+            <div className="backgroud-landscape"></div>
+            <div className="backgroud-filter"></div>
+            <canvas id="backgroud-canvas"></canvas>
         </>
     )
 }
