@@ -9,6 +9,7 @@ import { simplifyRatio } from '@build-page/utils/math';
 import type { ElementInfo, ElementModifys, PageConfig, PageModifys, TmplConfig } from "./types";
 import { ArrowRightOutlined, ExclamationCircleOutlined, PlusOutlined, ToolTwoTone } from "@ant-design/icons";
 import styles from './EditPanel.module.scss'
+import { uploadFile } from "@/services/build-page";
 
 const formatElementList = (visibleMap: Map<string, ElementInfo>) => {
   const list = [...visibleMap.values()]
@@ -73,7 +74,14 @@ const ImgCard = (props: ImgCardProps) => {
     }
   });
 
-  const handleUpload = () => {
+  const handleUpload = async () => {
+    const [file] = fileList
+    const { success, data } = await uploadFile(localImageData.get(file.url!)!)
+    if (success && data) {
+      console.log('data:', data)
+    }
+  }
+  const handleUpload0 = () => {
     console.log('handleUpload fileList:', fileList)
     const formData = new FormData();
     // fileList.forEach((file) => {
@@ -118,6 +126,7 @@ const ImgCard = (props: ImgCardProps) => {
         setUploading(false);
       });
   };
+  console.log('handleUpload0:', handleUpload0)
 
   const handlePreview = async (file: UploadFile) => {
     // if (!file.url && !file.preview) {
