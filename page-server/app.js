@@ -86,7 +86,7 @@ app.post(`${API_PREFIX}/file/upload`, upload.single('file'), (req, res) => {
     res.status(200).json({
       success: true,
       message: '文件上传成功',
-      file: {
+      data: {
         filename: req.file.filename,
         originalname: req.file.originalname,
         mimetype: req.file.mimetype,
@@ -128,7 +128,7 @@ app.post(`${API_PREFIX}/file/upload-multiple`, upload.array('files', 10), (req, 
     res.status(200).json({
       success: true,
       message: `${req.files.length} 个文件成功上传`,
-      files: filesInfo
+      data: filesInfo
     });
   } catch (err) {
     res.status(500).json({
