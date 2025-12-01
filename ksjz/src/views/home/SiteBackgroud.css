@@ -1,5 +1,5 @@
-html,
-body {
+html.home-backgroud,
+body.home-backgroud {
     margin: 0;
     overflow: hidden;
     width: 100%;
@@ -42,7 +42,7 @@ body {
     /*background-image:url(https://openclipart.org/image/2400px/svg_to_png/250847/Trees-Landscape-Silhouette.png);
 	*/
     /* background-image: url('http://www.jq22.com/css/img/xkbg.png'); */
-    background-image: url('./xkbg.png');
+    background-image: url('/xkbg.png');
     background-size: 1000px 250px;
     background-repeat: repeat-x;
     background-position: center bottom;

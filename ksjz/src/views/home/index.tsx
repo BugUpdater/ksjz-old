@@ -1,14 +1,35 @@
-import { Link } from "react-router"
+import { Link, useNavigate } from "react-router"
+import { useMount } from "ahooks"
 import { isDev, devEditPagePath } from "@build-page/utils/common"
+import SiteBackgroud from "@/views/home/SiteBackgroud"
+import { Button } from "antd"
 
-// import './Home.css'
+import styles from './index.module.css'
 
 function Home() {
+  const navigate = useNavigate();
+
+  function jumpToEditPage(): void {
+    navigate('/build-page/edit-page?id=qf9v6')
+  }
+
+  useMount(() => {
+    navigate('/build-page/edit-page?id=qf9v6')
+  })
+
   return (
     <div>
-      <h1>快速建站</h1>
+      <SiteBackgroud />
 
-      {isDev && <Link to={devEditPagePath}>edit-page</Link>}
+      <div className={styles.homeContainer}>
+        <Button size="large" onClick={jumpToEditPage}>快速建站</Button>
+
+        {isDev && (
+          <div>
+            <Link to={devEditPagePath}>edit-page</Link>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

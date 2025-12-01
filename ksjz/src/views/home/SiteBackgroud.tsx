@@ -1,8 +1,8 @@
 // @ts-nocheck
-import { useMount } from 'ahooks';
+import { useEffect, useLayoutEffect } from 'react';
 import './SiteBackgroud.css'
 
-const init = () => {
+const initBackground = () => {
     function Star(id, x, y) {
         this.id = id;
         this.x = x;
@@ -100,6 +100,7 @@ const init = () => {
     }
 
     const canvas = document.getElementById('backgroud-canvas');
+    if (!canvas) { return; }
     const ctx = canvas.getContext('2d');
     let WIDTH;
     let HEIGHT;
@@ -193,7 +194,20 @@ const init = () => {
 }
 
 function SiteBackgroud() {
-    useMount(() => init)
+    useLayoutEffect(initBackground)
+
+    // html body css
+    useEffect(() => {
+        const className = 'home-backgroud'
+        document.body.classList.add(className)
+        document.documentElement.classList.add(className)
+
+        return () => {
+            document.body.classList.remove(className)
+            document.documentElement.classList.remove(className)
+        }
+    }, [])
+
 
     return (
         <>
