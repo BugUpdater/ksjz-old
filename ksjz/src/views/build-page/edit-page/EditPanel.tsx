@@ -69,7 +69,7 @@ const ImgCard = (props: ImgCardProps) => {
 
   useMount(async () => {
     if (pageImgUrl) {
-      const dimensions = await getImageDimensions(pageImgUrl)
+      const dimensions = await getImageDimensions(pageImgUrl);
       setImgDimensions(dimensions);
     }
   });

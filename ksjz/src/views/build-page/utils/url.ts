@@ -1,5 +1,9 @@
 export function getPageUrl(id: string) {
-    return `//page-${id}.ksjz.store`
+    return `${window.location.protocol}//page-${id}.ksjz.store`
+}
+
+export function getTemplateUrl(id: string) {
+    return `${window.location.protocol}//page-tmpl-${id}.ksjz.store`
 }
 
 export function toAbsoluteUrl(url: string, baseUrl?: string): string {

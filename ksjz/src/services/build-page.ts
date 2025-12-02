@@ -2,11 +2,12 @@ import axios, { AxiosError } from 'axios';
 import { message } from 'antd';
 import { apiClient, type ApiResponse } from "@/utils/axios";
 
-export async function getWithParams(params: { a: string }) {
-    const response = await apiClient.get<ApiResponse<number>>('/posts', {
-        params
-    });
-    response.data.data
+export interface Template {
+    id: string
+}
+
+export async function getTemplateList() {
+    const response = await apiClient.get<ApiResponse<Template[]>>('/api/page-server/template/list');
     return response.data;
 }
 
@@ -31,7 +32,7 @@ export async function uploadFile(file: File) {
         // formData.append('file', blob, 'example.txt');
         formData.append('file', file);
 
-        const response = await axios.post<ApiResponse<UploadedFile>>('/api/page/file/upload', formData, {
+        const response = await axios.post<ApiResponse<UploadedFile>>('/api/page-server/file/upload', formData, {
             headers: {
                 'Content-Type': 'multipart/form-data'
             }

@@ -9,6 +9,8 @@ import Register from "./views/auth/Register.tsx";
 import Home from "./views/home/index.tsx";
 import About from "./views/about";
 import BuildPage from "./views/build-page/index.tsx";
+import MyPage from "./views/build-page/MyPage.tsx";
+import PageTemplate from "./views/build-page/PageTemplate.tsx";
 import EditPage from "./views/build-page/edit-page/index.tsx";
 
 const router = createBrowserRouter([
@@ -26,14 +28,24 @@ const router = createBrowserRouter([
           { path: "register", Component: Register },
         ],
       },
+
+      // 建站子目录
+      {
+        path: "build-page",
+        Component: BuildPage,
+        children: [
+          { index: true, Component: MyPage },
+          { path: "template", Component: PageTemplate },
+          // edit-page 全屏展示，不用公共的 导航layout
+          // { path: "edit-page", Component: EditPage },
+        ],
+      },
     ],
   },
+
   {
-    path: "/build-page",
-    children: [
-      { index: true, Component: BuildPage },
-      { path: "edit-page", Component: EditPage },
-    ],
+    path: "/build-page/edit-page",
+    Component: EditPage,
   },
 ]);
 

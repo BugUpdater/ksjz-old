@@ -4,7 +4,7 @@ import { isDev, devEditPagePath } from "@build-page/utils/common"
 import SiteBackgroud from "@/views/home/SiteBackgroud"
 import { Button } from "antd"
 
-import styles from './index.module.css'
+import styles from './index.module.scss'
 
 function Home() {
   const navigate = useNavigate();
