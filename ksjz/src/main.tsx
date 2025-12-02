@@ -8,6 +8,8 @@ import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
 
 import { router } from './routes';
+
+import 'normalize.css';
 import './index.css'
 
 dayjs.locale('zh-cn');
