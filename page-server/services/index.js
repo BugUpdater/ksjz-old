@@ -1,5 +1,7 @@
 const express = require('express');
 const { setUpFileServices } = require('./file');
+const { setUpTemplateServices } = require('./template');
+const { setUpPageServices } = require('./page');
 
 // JSDoc ref: https://stackoverflow.com/questions/27266857/how-to-annotate-express-middlewares-with-jsdoc
 
@@ -9,6 +11,10 @@ const { setUpFileServices } = require('./file');
 function setUpServices(app) {
     // file
     setUpFileServices(app);
+    // template
+    setUpTemplateServices(app);
+    // page
+    setUpPageServices(app);
 }
 
 module.exports = {

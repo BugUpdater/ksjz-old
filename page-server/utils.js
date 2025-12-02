@@ -1,9 +1,11 @@
 const fs = require("fs");
 const path = require('path');
 
-const API_PREFIX = '/page';
+const API_PREFIX = '/page-server';
 
-/** 模板站点根目录 */
+/** 模板导入站点根目录 (源模板) */
+const TMPL_IMPORT_SITE_ROOT = path.resolve(__dirname, '../../sites/page-tmpl-import.ksjz.store');
+/** 模板站点根目录 (已解析的模板) */
 const TMPL_SITE_ROOT = path.resolve(__dirname, '../../sites/page-tmpl.ksjz.store');
 /** 页面站点根目录 */
 const PAGE_SITE_ROOT = path.resolve(__dirname, '../../sites/page.ksjz.store');
@@ -11,7 +13,7 @@ const PAGE_SITE_ROOT = path.resolve(__dirname, '../../sites/page.ksjz.store');
 const SERVER_DATA_ROOT = path.resolve(__dirname, '../page-server-data');
 
 /** 文件上传根目录(子目录以用户id分类存放) */
-const UPLOAD_ROOT = path.join(SERVER_DATA_ROOT, 'uploads');
+const UPLOAD_ROOT = path.resolve(__dirname, '../uploads');
 
 /**
  * 生成随机字符串
@@ -66,8 +68,8 @@ function pathResolve(info) {
 
     // tmpl
     p.tmplId = tmplId;
-    p.originalTmplDir = path.resolve(TMPL_SITE_ROOT, tmplId);
-    p.tmplDir = path.join(SERVER_DATA_ROOT, tmplId);
+    p.originalTmplDir = path.resolve(TMPL_IMPORT_SITE_ROOT, tmplId);
+    p.tmplDir = path.join(TMPL_SITE_ROOT, tmplId);
     p.tmplConfigPath = path.join(p.tmplDir, 'tmpl-config.json');
 
     console.log('------>> p:', p)
