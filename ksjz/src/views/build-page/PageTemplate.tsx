@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CopyOutlined, EyeOutlined, HeartOutlined, PlusOutlined } from '@ant-design/icons';
-import { Card, message, Space, Tooltip } from 'antd';
-import { useMount } from "ahooks";
+import { Card, Empty, message, Space, Spin, Tooltip } from 'antd';
+import { useBoolean, useMount } from "ahooks";
 import { getTemplateList, type Template } from "@/services/build-page";
 import { getTemplateUrl } from "@build-page/utils/url"
 import { makeStopPropagation } from "@build-page/utils/common"
@@ -69,11 +69,22 @@ const TemplateCard: React.FC<Template> = ({ id }) => {
 
 function PageTemplate() {
   const [templateList, setTemplateList] = useState<Template[]>([])
+  const [loading, { setTrue: makeLoading, setFalse: cancelLoading }] = useBoolean(true)
 
   useMount(async () => {
+    makeLoading();
     const { success, data } = await getTemplateList();
     success && setTemplateList(data || []);
+    cancelLoading();
   })
+
+  if (loading) {
+    return <Spin size="large" />
+  }
+
+  if (!templateList.length) {
+    return <Empty styles={{ image: { marginTop: 48 } }} />
+  }
 
   return (
     <div>
