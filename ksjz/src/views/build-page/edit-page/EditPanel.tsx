@@ -76,57 +76,32 @@ const ImgCard = (props: ImgCardProps) => {
 
   const handleUpload = async () => {
     const [file] = fileList
-    const { success, data } = await uploadFile(localImageData.get(file.url!)!)
-    if (success && data) {
-      console.log('data:', data)
+    if (!file) {
+      return;
     }
-  }
-  const handleUpload0 = () => {
-    console.log('handleUpload fileList:', fileList)
-    const formData = new FormData();
-    // fileList.forEach((file) => {
-    //   formData.append('files[]', localImageData.get(file.url!)!);
-    // });
-    const [file] = fileList
-    formData.append('file', localImageData.get(file.url!)!);
 
     setUploading(true);
-    // You can use any AJAX library you like
-    fetch('/api/page/file/upload', {
-      method: 'POST',
-      body: formData,
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.success) {
-          throw new Error(data.message);
-        }
-        return data;
-      })
-      .then((data) => {
-        console.log('data.file.url:', data.file.url);
-        const url = data.file.url;
-        file.url = url
-        const modifys = pageModifys[id];
-        modifys.src.value = url;
+    const { success, data } = await uploadFile(localImageData.get(file.url!)!)
+    if (success && data) {
+      console.log('uploadFile file url:', data.url);
+      const url = data.url;
 
-        el.setAttribute('src', url);
-        props.onModify?.(id, {
-          src: {
-            type: 'set',
-            value: url,
-          }
-        })
-        message.success('保存成功');
-      })
-      .catch((e) => {
-        message.error(e.message || '保存失败');
-      })
-      .finally(() => {
-        setUploading(false);
+      setFileList(fileList => {
+        fileList[0].url = url;
+        return fileList;
       });
-  };
-  console.log('handleUpload0:', handleUpload0)
+
+      el.setAttribute('src', url);
+      props.onModify?.(id, {
+        src: {
+          type: 'set',
+          value: url,
+        }
+      })
+      message.success('保存成功');
+    }
+    setUploading(false);
+  }
 
   const handlePreview = async (file: UploadFile) => {
     // if (!file.url && !file.preview) {
