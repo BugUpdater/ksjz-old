@@ -1,6 +1,8 @@
 const express = require('express');
 const fs = require("fs");
 const path = require('path');
+const { pick } = require('lodash');
+
 const { API_PREFIX, getRandomString, pathResolve, readJsonFile, TEST_USER_ID, PAGE_CONFIG_ROOT } = require('../utils');
 
 function initPageConfig(tmplId, pageId, userId) {
@@ -97,7 +99,8 @@ function setUpPageServices(app) {
                 })
                 .map(file => {
                     const filePath = path.join(PAGE_CONFIG_ROOT, file);
-                    return readJsonFile(filePath);
+                    const config = readJsonFile(filePath);
+                    return pick(config, 'id', 'tmplId', 'tmplParseId', 'userId');
                 })
                 .filter(config => {
                     return config && config.userId === TEST_USER_ID;
@@ -116,6 +119,34 @@ function setUpPageServices(app) {
             });
         }
     });
+
+    // curl http://localhost:8888/page-server/page/config\?id\=ly37r
+    app.get(`${API_PREFIX}/page/config`, (req, res) => {
+        try {
+            const id = req.query.id;
+            if (!id) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少id',
+                });
+            }
+
+            const { pageConfigPath } = pathResolve({ pageId: id });
+            const config = readJsonFile(pageConfigPath);
+
+            res.status(200).json({
+                success: true,
+                message: '查询页面配置成功',
+                data: config,
+            });
+        } catch (err) {
+            res.status(500).json({
+                success: false,
+                message: '查询页面配置出错',
+                error: err.message
+            });
+        }
+    })
 
     // curl -X POST http://localhost:8888/page-server/page/new -H "Content-Type: application/json" -d '{"templateId": "rsw5x"}'
     app.post(`${API_PREFIX}/page/new`, (req, res) => {

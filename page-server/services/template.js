@@ -141,13 +141,13 @@ function setUpTemplateServices(app) {
 
             res.status(200).json({
                 success: true,
-                message: '查询模板列表成功',
+                message: '查询模板配置成功',
                 data: config,
             });
         } catch (err) {
             res.status(500).json({
                 success: false,
-                message: '查询模板列表出错',
+                message: '查询模板配置出错',
                 error: err.message
             });
         }
