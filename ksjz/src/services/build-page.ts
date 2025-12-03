@@ -4,6 +4,7 @@ import { apiClient, type ApiResponse } from "@/utils/axios";
 
 export interface Template {
     id: string
+    parseId: string
 }
 
 export async function getTemplateList() {
@@ -11,8 +12,20 @@ export async function getTemplateList() {
     return response.data;
 }
 
-export async function postRequest(data: { d: number }) {
-    const response = await apiClient.post<ApiResponse<number>>('/posts', data);
+export interface Page {
+    id: string
+    tmplId: string
+    tmplParseId: string
+    userId: string
+}
+
+export async function getPageList() {
+    const response = await apiClient.get<ApiResponse<Page[]>>('/api/page-server/page/list');
+    return response.data;
+}
+
+export async function deletePage(id: string) {
+    const response = await apiClient.post<ApiResponse>('/api/page-server/page/delete', { id });
     return response.data;
 }
 

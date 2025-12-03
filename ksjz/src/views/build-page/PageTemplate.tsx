@@ -10,7 +10,11 @@ import styles from './PageTemplate.module.scss'
 
 const { Meta } = Card;
 
-const TemplateCard: React.FC<Template> = ({ id }) => {
+interface TemplateCardProps extends Template {
+  onRefresh(): void;
+}
+
+const TemplateCard: React.FC<TemplateCardProps> = ({ id, onRefresh }) => {
   const url = getTemplateUrl(id);
   const navigateToTemplate = makeStopPropagation(() => {
     window.open(url);
@@ -27,12 +31,14 @@ const TemplateCard: React.FC<Template> = ({ id }) => {
 
   const handleCollect = makeStopPropagation(() => {
     message.info('开发中...');
+    // onRefresh?.();
+    onRefresh;
   });
 
   return (
     <Card
+      className={styles.card}
       hoverable
-      style={{ width: 300 }}
       cover={
         <img
           draggable={false}
@@ -41,11 +47,10 @@ const TemplateCard: React.FC<Template> = ({ id }) => {
         />
       }
       actions={[
-        <Tooltip key="preview" title="预览">
+        <Tooltip key="view" title="查看">
           <EyeOutlined onClick={navigateToTemplate} />
         </Tooltip>,
         <Tooltip key="create" title="新建页面">
-          {/* <PlusCircleOutlined onClick={handleCreatePage} /> */}
           <PlusOutlined onClick={handleCreatePage} />
         </Tooltip>,
         <Tooltip key="collect" title="收藏">
@@ -55,10 +60,10 @@ const TemplateCard: React.FC<Template> = ({ id }) => {
       onClick={navigateToTemplate}
     >
       <Meta
-        title={`页面ID: ${id}`}
+        title={`模板ID: ${id}`}
         description={
           <Space>
-            <a className={styles.tmplLink} onClick={navigateToTemplate}>{url}</a>
+            <a className={styles.link} onClick={navigateToTemplate}>{url}</a>
             <CopyOutlined className={styles.copyBtn} onClick={handleCopy} />
           </Space>
         }
@@ -71,12 +76,14 @@ function PageTemplate() {
   const [templateList, setTemplateList] = useState<Template[]>([])
   const [loading, { setTrue: makeLoading, setFalse: cancelLoading }] = useBoolean(true)
 
-  useMount(async () => {
+  const fetchList = async () => {
     makeLoading();
     const { success, data } = await getTemplateList();
     success && setTemplateList(data || []);
     cancelLoading();
-  })
+  }
+
+  useMount(fetchList)
 
   if (loading) {
     return <Spin size="large" />
@@ -87,9 +94,9 @@ function PageTemplate() {
   }
 
   return (
-    <div>
+    <div className={styles.listContainer}>
       {templateList.map(tmpl => (
-        <TemplateCard key={tmpl.id} {...tmpl} />
+        <TemplateCard key={tmpl.id} {...tmpl} onRefresh={fetchList} />
       ))}
     </div>
   )

@@ -14,7 +14,7 @@ function Home() {
   }
 
   useMount(() => {
-    navigate('/build-page/edit-page?id=qf9v6')
+    isDev && navigate('/build-page/edit-page?id=qf9v6')
   })
 
   return (
@@ -22,7 +22,9 @@ function Home() {
       <SiteBackgroud />
 
       <div className={styles.homeContainer}>
-        <Button size="large" onClick={jumpToEditPage}>快速建站</Button>
+        {isDev && (
+          <Button size="large" onClick={jumpToEditPage}>快速建站</Button>
+        )}
 
         {isDev && (
           <div>

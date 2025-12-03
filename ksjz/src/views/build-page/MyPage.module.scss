@@ -1,0 +1,18 @@
+.listContainer {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+}
+
+.card {
+    width: 300px;
+    margin: 0 12px 12px;
+}
+
+.copyBtn {
+    color: #69b1ff;
+}
+
+.link {
+    color: rgba(0, 0, 0, 0.45);
+}

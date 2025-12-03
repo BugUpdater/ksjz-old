@@ -1,9 +1,122 @@
-// import './MyPage.css'
+import React, { useState } from 'react';
+import { CopyOutlined, DeleteOutlined, EditOutlined, ExclamationCircleFilled, EyeOutlined } from '@ant-design/icons';
+import { Card, Empty, message, Modal, Space, Spin, Tooltip } from 'antd';
+import { useBoolean, useMount } from "ahooks";
+import { getPageList, type Page, deletePage } from "@/services/build-page";
+import { getPageUrl, getEditPageUrl } from "@build-page/utils/url"
+import { makeStopPropagation } from "@build-page/utils/common"
+
+import styles from './MyPage.module.scss'
+
+const { Meta } = Card;
+const { confirm } = Modal;
+
+interface PageCardProps extends Page {
+  onRefresh(): void;
+}
+
+const PageCard: React.FC<PageCardProps> = ({ id, onRefresh }) => {
+  const url = getPageUrl(id);
+  const editUrl = getEditPageUrl(id);
+
+  const navigateToPage = makeStopPropagation(() => {
+    window.open(url);
+  });
+
+  const handleCopy = makeStopPropagation(async () => {
+    await navigator.clipboard.writeText(url);
+    message.success('链接复制成功');
+  });
+
+  const handleEditPage = makeStopPropagation(() => {
+    window.open(editUrl);
+  });
+
+  const confirmDelete = async () => {
+    const { success } = await deletePage(id);
+    if (success) {
+      onRefresh?.()
+      message.success('删除成功')
+    } else {
+      message.warning('删除失败')
+    }
+  }
+
+  const handleDelete = makeStopPropagation(() => {
+    confirm({
+      title: '确认删除页面?',
+      icon: <ExclamationCircleFilled />,
+      content: `页面ID: ${id}`,
+      okText: '确认',
+      okType: 'danger',
+      cancelText: '取消',
+      onOk: confirmDelete,
+    });
+  });
+
+  return (
+    <Card
+      className={styles.card}
+      hoverable
+      cover={
+        <img
+          draggable={false}
+          alt="example"
+          src="https://gw.alipayobjects.com/zos/rmsportal/JiqGstEfoWAOHiTxclqi.png"
+        />
+      }
+      actions={[
+        <Tooltip key="view" title="查看">
+          <EyeOutlined onClick={navigateToPage} />
+        </Tooltip>,
+        <Tooltip key="edit" title="编辑">
+          <EditOutlined onClick={handleEditPage} />
+        </Tooltip>,
+        <Tooltip key="delete" title="删除">
+          <DeleteOutlined onClick={handleDelete} />
+        </Tooltip>,
+      ]}
+      onClick={navigateToPage}
+    >
+      <Meta
+        title={`页面ID: ${id}`}
+        description={
+          <Space>
+            <a className={styles.link} onClick={navigateToPage}>{url}</a>
+            <CopyOutlined className={styles.copyBtn} onClick={handleCopy} />
+          </Space>
+        }
+      />
+    </Card>
+  )
+};
 
 function MyPage() {
+  const [pageList, setPageList] = useState<Page[]>([])
+  const [loading, { setTrue: makeLoading, setFalse: cancelLoading }] = useBoolean(true)
+
+  const fetchList = async () => {
+    makeLoading();
+    const { success, data } = await getPageList();
+    success && setPageList(data || []);
+    cancelLoading();
+  }
+
+  useMount(fetchList)
+
+  if (loading) {
+    return <Spin size="large" />
+  }
+
+  if (!pageList.length) {
+    return <Empty styles={{ image: { marginTop: 48 } }} />
+  }
+
   return (
-    <div>
-      <h1>MyPage</h1>
+    <div className={styles.listContainer}>
+      {pageList.map(page => (
+        <PageCard key={page.id} {...page} onRefresh={fetchList} />
+      ))}
     </div>
   )
 }
