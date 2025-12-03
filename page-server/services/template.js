@@ -1,8 +1,9 @@
 const express = require('express');
 const fs = require("fs");
 const path = require('path');
+const { pick } = require('lodash');
 
-const { API_PREFIX, pathResolve, getRandomString, TMPL_SITE_ROOT } = require('../utils');
+const { API_PREFIX, pathResolve, getRandomString, readJsonFile, TMPL_SITE_ROOT } = require('../utils');
 
 function parseTemplate(id) {
     const { originalTmplDir, tmplDir, tmplConfigPath, siteTmplDir } = pathResolve({ tmplId: id });
@@ -104,14 +105,44 @@ function setUpTemplateServices(app) {
                     const isBackup = /_bk_\d+$/.test(file)
                     return isDir && !isBackup
                 })
-                .map(id => ({
-                    id,
-                }));
+                .map(id => {
+                    const { siteTmplConfigPath } = pathResolve({ tmplId: id });
+                    const config = readJsonFile(siteTmplConfigPath);
+                    return pick(config, 'id', 'parseId');
+                });
 
             res.status(200).json({
                 success: true,
                 message: '查询模板列表成功',
                 data: tmpls,
+            });
+        } catch (err) {
+            res.status(500).json({
+                success: false,
+                message: '查询模板列表出错',
+                error: err.message
+            });
+        }
+    })
+
+    // curl http://localhost:8888/page-server/template/config\?id\=rsw5x
+    app.get(`${API_PREFIX}/template/config`, (req, res) => {
+        try {
+            const id = req.query.id;
+            if (!id) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少id',
+                });
+            }
+
+            const { siteTmplConfigPath } = pathResolve({ tmplId: id });
+            const config = readJsonFile(siteTmplConfigPath);
+
+            res.status(200).json({
+                success: true,
+                message: '查询模板列表成功',
+                data: config,
             });
         } catch (err) {
             res.status(500).json({
