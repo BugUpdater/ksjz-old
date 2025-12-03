@@ -24,6 +24,11 @@ export async function getPageList() {
     return response.data;
 }
 
+export async function createPage(templateId: string) {
+    const response = await apiClient.post<ApiResponse<{ id: string }>>('/api/page-server/page/new', { templateId });
+    return response.data;
+}
+
 export async function deletePage(id: string) {
     const response = await apiClient.post<ApiResponse>('/api/page-server/page/delete', { id });
     return response.data;

@@ -1,21 +1,25 @@
 import React, { useState } from 'react';
 import { CopyOutlined, EyeOutlined, HeartOutlined, PlusOutlined } from '@ant-design/icons';
-import { Card, Empty, message, Space, Spin, Tooltip } from 'antd';
+import { Card, Empty, message, Modal, Space, Spin, Tooltip } from 'antd';
 import { useBoolean, useMount } from "ahooks";
-import { getTemplateList, type Template } from "@/services/build-page";
-import { getTemplateUrl } from "@build-page/utils/url"
-import { makeStopPropagation } from "@build-page/utils/common"
+import { createPage, getTemplateList, type Template } from "@/services/build-page";
+import { getEditPageUrl, getTemplateUrl } from "@build-page/utils/url"
+import { delay, makeStopPropagation } from "@build-page/utils/common"
 
 import styles from './PageTemplate.module.scss'
 
 const { Meta } = Card;
+const { confirm } = Modal;
 
 interface TemplateCardProps extends Template {
   onRefresh(): void;
 }
 
 const TemplateCard: React.FC<TemplateCardProps> = ({ id, onRefresh }) => {
+  const [createTips, setCreateTips] = useState('')
+
   const url = getTemplateUrl(id);
+
   const navigateToTemplate = makeStopPropagation(() => {
     window.open(url);
   });
@@ -25,8 +29,32 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ id, onRefresh }) => {
     message.success('链接复制成功');
   });
 
+  const confirmCreatePage = async () => {
+    setCreateTips('复制模板中...');
+    const { success, data } = await createPage(id);
+    if (success && data?.id) {
+      // 添加 delay 以充分展示提示信息
+      await delay(1000);
+      setCreateTips('页面已准备完毕！稍后将打开编辑页面...');
+      await delay(2000);
+
+      const editUrl = getEditPageUrl(data.id);
+      window.open(editUrl);
+    }
+
+    setCreateTips('');
+  };
+
   const handleCreatePage = makeStopPropagation(() => {
-    message.info('开发中...');
+    confirm({
+      title: `确认用该模板新建页面?`,
+      content: `模板ID: ${id}`,
+      okText: '确认',
+      cancelText: '取消',
+      onOk: () => {
+        confirmCreatePage();
+      },
+    });
   });
 
   const handleCollect = makeStopPropagation(() => {
@@ -68,6 +96,8 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ id, onRefresh }) => {
           </Space>
         }
       />
+
+      <Spin spinning={!!createTips} tip={createTips} size="large" fullscreen />
     </Card>
   )
 };
@@ -86,7 +116,7 @@ function PageTemplate() {
   useMount(fetchList)
 
   if (loading) {
-    return <Spin size="large" />
+    return <Spin size="large" delay={500} />
   }
 
   if (!templateList.length) {

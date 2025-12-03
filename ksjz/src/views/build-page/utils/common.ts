@@ -28,3 +28,7 @@ export function makeStopPropagation<T = HTMLElement>(handler: React.MouseEventHa
     }
     return wrappedHandler;
 }
+
+export function delay(ms: number) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}

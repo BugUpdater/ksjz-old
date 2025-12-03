@@ -105,7 +105,7 @@ function MyPage() {
   useMount(fetchList)
 
   if (loading) {
-    return <Spin size="large" />
+    return <Spin size="large" delay={500} />
   }
 
   if (!pageList.length) {
