@@ -45,7 +45,8 @@ function renderPage(id) {
 
     // After rendering, move the page directory to the site page directory
     if (fs.existsSync(sitePageDir)) {
-        fs.rmSync(sitePageDir, { recursive: true, force: true });
+        // fs.rmSync(sitePageDir, { recursive: true, force: true });
+        fs.renameSync(sitePageDir, `${sitePageDir}_bk_${Date.now()}`);
     }
     fs.renameSync(pageDir, sitePageDir);
     console.log(`Moved rendered page to site directory: ${sitePageDir}`);

@@ -2,10 +2,8 @@
   "name": "page-server",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "app.js",
   "scripts": {
-    "parse": "node main.js parse",
-    "render": "node main.js render",
     "start": "node app.js",
     "dev": "nodemon app.js",
     "serve": "pm2 start ecosystem.config.js",

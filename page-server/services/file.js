@@ -3,7 +3,7 @@ const multer = require('multer');
 const fs = require('fs');
 const path = require('path');
 
-const { API_PREFIX, UPLOAD_ROOT, TEST_USER_ID } = require('../utils');
+const { API_PREFIX, UPLOAD_ROOT, TEST_USER_ID, mkdirIfNotExist } = require('../utils');
 
 // 文件上传服务测试 ================================
 // # Single file
@@ -12,16 +12,9 @@ const { API_PREFIX, UPLOAD_ROOT, TEST_USER_ID } = require('../utils');
 // curl -X POST -F "files=@file1.jpg" -F "files=@file2.pdf" http://localhost:8888/page-server/file/upload-multiple
 // 文件上传服务测试 ================================
 
-// Create uploads directory if it doesn't exist
-if (!fs.existsSync(UPLOAD_ROOT)) {
-    fs.mkdirSync(UPLOAD_ROOT, { recursive: true });
-}
-
 const createUserUploadDir = (userId) => {
     const uploadDir = path.join(UPLOAD_ROOT, 'page', userId);
-    if (!fs.existsSync(uploadDir)) {
-        fs.mkdirSync(uploadDir, { recursive: true });
-    }
+    mkdirIfNotExist(uploadDir);
     return uploadDir
 }
 
