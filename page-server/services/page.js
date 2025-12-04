@@ -34,6 +34,7 @@ function initPageConfig(tmplId, pageId, userId) {
     const config = {
         id: pageId,
         tmplId,
+        tmplName: tmplConfig.name,
         tmplParseId: tmplConfig.parseId,
         userId,
         data: {},

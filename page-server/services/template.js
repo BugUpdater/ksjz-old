@@ -5,7 +5,7 @@ const { omit } = require('lodash');
 
 const { API_PREFIX, pathResolve, getRandomString, readJsonFile, TMPL_SITE_ROOT } = require('../utils');
 
-function parseTemplate(id) {
+function parseTemplate(id, name) {
     const { originalTmplDir, tmplDir, tmplConfigPath, siteTmplDir } = pathResolve({ tmplId: id });
 
     if (!fs.existsSync(originalTmplDir)) {
@@ -21,6 +21,7 @@ function parseTemplate(id) {
 
     const tmplConfig = {
         id,
+        name,
         // 同个模板多次解析时，parseId 不同，用于校验用户的页面配置是否匹配当前解析后的模板
         // (每次解析模板data-tmpl-el-id都会变化，导致同样的页面配置失败)
         parseId: getRandomString(),
@@ -75,7 +76,7 @@ function setUpTemplateServices(app) {
     // curl -X POST http://localhost:8888/page-server/template/parse -H "Content-Type: application/json" -d '{"id": "rsw5x"}'
     app.post(`${API_PREFIX}/template/parse`, (req, res) => {
         try {
-            const id = req.body.id;
+            const { id, name } = req.body;
             if (!id) {
                 return res.status(200).json({
                     success: false,
@@ -83,7 +84,7 @@ function setUpTemplateServices(app) {
                 });
             }
 
-            const result = parseTemplate(id);
+            const result = parseTemplate(id, name || id);
 
             res.status(200).json(result);
         } catch (err) {
