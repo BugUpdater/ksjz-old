@@ -1,7 +1,7 @@
 const express = require('express');
 const fs = require("fs");
 const path = require('path');
-const { pick } = require('lodash');
+const { omit } = require('lodash');
 
 const { API_PREFIX, pathResolve, getRandomString, readJsonFile, TMPL_SITE_ROOT } = require('../utils');
 
@@ -24,6 +24,7 @@ function parseTemplate(id) {
         // 同个模板多次解析时，parseId 不同，用于校验用户的页面配置是否匹配当前解析后的模板
         // (每次解析模板data-tmpl-el-id都会变化，导致同样的页面配置失败)
         parseId: getRandomString(),
+        data: {},
     };
 
     fs.readdirSync(tmplDir).forEach((file) => {
@@ -36,7 +37,7 @@ function parseTemplate(id) {
         const content = fs.readFileSync(htmlFilePath, "utf-8");
         const updatedContent = content.replace(/(<img\b[^>]+)(\bsrc="([^"]+)")/g, (match, prefix, srcProp, url) => {
             const elementId = `img-${getRandomString()}`;
-            tmplConfig[elementId] = {
+            tmplConfig.data[elementId] = {
                 type: "image",
                 src: url,
             };
@@ -108,7 +109,7 @@ function setUpTemplateServices(app) {
                 .map(id => {
                     const { siteTmplConfigPath } = pathResolve({ tmplId: id });
                     const config = readJsonFile(siteTmplConfigPath);
-                    return pick(config, 'id', 'parseId');
+                    return omit(config, 'data');
                 });
 
             res.status(200).json({

@@ -1,7 +1,7 @@
 const express = require('express');
 const fs = require("fs");
 const path = require('path');
-const { pick } = require('lodash');
+const { omit } = require('lodash');
 
 const { API_PREFIX, getRandomString, pathResolve, readJsonFile, TEST_USER_ID, PAGE_CONFIG_ROOT } = require('../utils');
 
@@ -13,6 +13,7 @@ function initPageConfig(tmplId, pageId, userId) {
         tmplId,
         tmplParseId: tmplConfig.parseId,
         userId,
+        data: {},
     };
 
     fs.writeFileSync(pageConfigPath, JSON.stringify(config, null, 2), "utf-8");
@@ -21,9 +22,10 @@ function initPageConfig(tmplId, pageId, userId) {
 function savePageConfig(pageId, modifys) {
     const { pageConfigPath } = pathResolve({ pageId });
     const config = readJsonFile(pageConfigPath) || {};
+    const { data = {} } = config;
 
     Object.entries(modifys).forEach(([elId, elModifys]) => {
-        const elConfig = (config[elId] || {})
+        const elConfig = (data[elId] || {})
 
         Object.entries(elModifys).forEach(([prop, modify]) => {
             const { type } = modify
@@ -34,8 +36,15 @@ function savePageConfig(pageId, modifys) {
             }
         })
 
-        config[elId] = Object.keys(elConfig).length ? elConfig : undefined
+        if (Object.keys(elConfig).length) {
+            data[elId] = elConfig
+        } else {
+            delete data[elId]
+        }
     })
+
+    config.data = data;
+
     fs.writeFileSync(pageConfigPath, JSON.stringify(config, null, 2), "utf-8");
 }
 
@@ -50,6 +59,8 @@ function renderPage(id) {
 
     if (pageConfig.tmplParseId === tmplConfig.parseId) {
         console.log(`Use page config ${pageConfigPath} (tmplParseId: ${tmplConfig.parseId}).`);
+        const { data: pageData = {} } = pageConfig;
+
         fs.readdirSync(pageDir).forEach((file) => {
             if (!file.endsWith(".html")) {
                 return;
@@ -59,7 +70,7 @@ function renderPage(id) {
 
             const content = fs.readFileSync(htmlFilePath, "utf-8");
             const updatedContent = content.replace(/(<img\b[^>]+data-tmpl-el-id="([^"]+)" )\bsrc="[^"]+"/g, (match, prefix, elementId) => {
-                const imgConfig = pageConfig[elementId];
+                const imgConfig = pageData[elementId];
                 if (imgConfig && imgConfig.src) {
                     return `${prefix}src="${imgConfig.src}"`;
                 }
@@ -100,7 +111,7 @@ function setUpPageServices(app) {
                 .map(file => {
                     const filePath = path.join(PAGE_CONFIG_ROOT, file);
                     const config = readJsonFile(filePath);
-                    return pick(config, 'id', 'tmplId', 'tmplParseId', 'userId');
+                    return omit(config, 'data');
                 })
                 .filter(config => {
                     return config && config.userId === TEST_USER_ID;
