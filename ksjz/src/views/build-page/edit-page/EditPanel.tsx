@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useMount, useUnmount } from "ahooks";
 import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space, Empty, Spin } from "antd";
+import { pick } from "lodash-es";
 import { isDev } from "@build-page/utils/common"
 import { toAbsoluteUrl, isBlobUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
@@ -40,7 +41,7 @@ interface ImgCardProps extends EditPanelProps {
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
 
 const ImgCard = (props: ImgCardProps) => {
-  const { pageId, pageUrl, tmplConfig, pageConfig, pageModifys, pageModifysRef, info, visibleMap } = props;
+  const { pageId, pageUrl, tmplConfig, pageConfig, pageModifys, pageModifysRef, info, visibleMap, onRefresh } = props;
   const { id, el } = info;
 
   const { src: tmplImgSrc = '' } = (tmplConfig.data[id] || {});
@@ -91,6 +92,10 @@ const ImgCard = (props: ImgCardProps) => {
       return { error: '图片上传失败' }
     }
 
+    // 清掉本地缓存
+    localImageData.delete(file.url);
+    URL.revokeObjectURL(file.url)
+
     console.log('uploadFile file url:', url);
 
     setFileList(fileList => {
@@ -123,8 +128,14 @@ const ImgCard = (props: ImgCardProps) => {
     }
 
     // 上传图片后，更新 pageModifys 需要 setState，这里用 pageModifysRef.current 以获取最新 pageModifys
-    const { success } = await savePage(pageId, pageModifysRef.current)
-    success && message.success('保存成功');
+    const currentModifys = pick((pageModifysRef.current), id);
+    const { success } = await savePage(pageId, currentModifys);
+    if (success) {
+      // 不直接操作 pageModifys 而是触发刷新重新请求最新置，间接更新 pageModifys
+      // delete pageModifysRef.current[id]
+      onRefresh?.();
+      message.success('保存成功');
+    }
     setSaving(false);
   }
 
@@ -360,6 +371,7 @@ interface EditPanelProps {
   visibleMap: Map<string, ElementInfo>;
   onModify?: (id: string, modifys: ElementModifys) => void;
   onOperateComplete?: (tmplElId: string) => void
+  onRefresh?: () => Promise<void>
 }
 
 function EditPanel(props: EditPanelProps) {

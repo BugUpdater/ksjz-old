@@ -193,7 +193,47 @@ function EditPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useMount(async () => {
+  /** 与已保存配置比较，格式化出最终修改内容 */
+  const formatPageModifys = (value: PageModifys, id?: string) => {
+    const pageModifys = cloneDeep(value)
+
+    Object.entries(pageModifys).forEach(([elId, elModifys]) => {
+      if (id && id !== elId) {
+        return;
+      }
+
+
+      const savedConfig = (savedPageConfig.current.data[elId] || {})
+
+      Object.entries(elModifys).forEach(([prop, modify]) => {
+        const { type } = modify
+        if (type === 'set') {
+          // 修改后值与已保存值相同，移除该修改记录
+          if (modify.value === savedConfig[prop]) {
+            delete elModifys[prop]
+          }
+        } else if (type === 'remove') {
+          // 删除的属性在已保存配置中不存在，移除该修改记录
+          if (!(prop in savedConfig)) {
+            delete elModifys[prop]
+          } else {
+            // 拿到实际移除的已生效url
+            modify.value = savedConfig[prop]
+          }
+        }
+      })
+
+      if (Object.keys(elModifys).length) {
+        pageModifys[elId] = elModifys
+      } else {
+        delete pageModifys[elId]
+      }
+    })
+
+    return pageModifys
+  }
+
+  const fetchConfig = async () => {
     const { success, data: pageConfig } = await getPageConfig(pageId)
     if (!success) {
       return
@@ -202,14 +242,24 @@ function EditPage() {
     // 页面配置
     savedPageConfig.current = pageConfig
     setPageConfig(cloneDeep(pageConfig))
+    // 已有页面修改时，检查并更新修改
+    if (Object.keys(pageModifysRef.current)) {
+      const newModifys = formatPageModifys(pageModifysRef.current)
+      pageModifysRef.current = newModifys
+      setPageModifys(newModifys)
+    }
 
     // 模板配置
     const { success: tmplSuccess, data: tmplConfig } = await getTemplateConfig(pageConfig.tmplId)
     tmplSuccess && setTmplConfig(tmplConfig)
-  })
+  }
+
+  useMount(fetchConfig)
 
   const handleModify = (id: string, modifys: ElementModifys) => {
     console.log('接收到修改请求 modifys:', id, modifys)
+
+    // 更新页面配置
     setPageConfig(prev => {
       const newConfig = { ...prev }
       const elConfig = (newConfig.data[id] || {})
@@ -229,37 +279,13 @@ function EditPage() {
     })
 
     // 保存修改记录，对同个元素同个属性的修改会覆盖旧值(set 和 remove 操作互斥)
-    const newModifys = { ...pageModifys }
-    const newValue = {
-      ...(newModifys[id] || {}),
-      ...modifys,
-    }
-
-    const savedConfig = (savedPageConfig.current.data[id] || {})
-    Object.keys(newValue).forEach(prop => {
-      const modify = newValue[prop]
-      const { type } = modify
-      if (type === 'set') {
-        // 修改后值与已保存值相同，移除该修改记录
-        if (modify.value === savedConfig[prop]) {
-          delete newValue[prop]
-        }
-      } else if (type === 'remove') {
-        // 删除的属性在已保存配置中不存在，移除该修改记录
-        if (!(prop in savedConfig)) {
-          delete newValue[prop]
-        } else {
-          // 拿到实际移除的已生效url
-          modify.value = savedConfig[prop]
-        }
+    const newModifys = formatPageModifys({
+      ...pageModifys,
+      [id]: {
+        ...(pageModifys[id] || {}),
+        ...modifys,
       }
-    })
-
-    if (Object.keys(newValue).length) {
-      newModifys[id] = newValue
-    } else {
-      delete newModifys[id]
-    }
+    }, id)
 
     pageModifysRef.current = newModifys
     setPageModifys(newModifys)
@@ -285,6 +311,7 @@ function EditPage() {
             visibleMap={visibleMap}
             onModify={handleModify}
             onOperateComplete={handleOperateComplete}
+            onRefresh={fetchConfig}
           />
         </Splitter.Panel>
       </Splitter>
