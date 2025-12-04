@@ -25,12 +25,12 @@ export async function getTemplateConfig(id: string) {
 export interface Page {
     id: string
     name: string
-    title: string
+    title?: string
     tmplId: string
     tmplName: string
     tmplParseId: string
     userId: string
-    domain: string
+    domain?: string
 }
 
 export interface PageConfig extends Page {

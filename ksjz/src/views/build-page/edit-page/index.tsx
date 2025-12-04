@@ -61,7 +61,9 @@ const handleIframeInit = (win: Window, doc: Document, visibleCb: (entry: Interse
 
 const getDefaultPageConfig = (): PageConfig => ({
   id: '',
+  name: '',
   tmplId: '',
+  tmplName: '',
   tmplParseId: '',
   userId: '',
   data: {},
@@ -72,6 +74,7 @@ function EditPage() {
 
   const [tmplConfig, setTmplConfig] = useState<TemplateConfig>({
     id: '',
+    name: '',
     parseId: '',
     data: {},
   })
