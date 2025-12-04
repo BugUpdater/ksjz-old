@@ -135,6 +135,9 @@ function setUpPageServices(app) {
                 .map(file => {
                     const filePath = path.join(PAGE_CONFIG_ROOT, file);
                     const config = readJsonFile(filePath);
+                    if (config.id === 'a9dw0') {
+                        config.domain = 'fengyielec.com';
+                    }
                     return omit(config, 'data');
                 })
                 .filter(config => {
@@ -173,6 +176,9 @@ function setUpPageServices(app) {
 
             const { pageConfigPath } = pathResolve({ pageId: id });
             const config = readJsonFile(pageConfigPath);
+            if (id === 'a9dw0') {
+                config.domain = 'fengyielec.com';
+            }
 
             res.status(200).json({
                 success: true,
