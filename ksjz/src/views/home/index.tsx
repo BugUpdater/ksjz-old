@@ -10,11 +10,11 @@ function Home() {
   const navigate = useNavigate();
 
   function jumpToEditPage(): void {
-    navigate('/build-page/edit-page?id=qf9v6')
+    navigate(devEditPagePath)
   }
 
   useMount(() => {
-    isDev && navigate('/build-page/edit-page?id=qf9v6')
+    navigate('/build-page/')
   })
 
   return (
