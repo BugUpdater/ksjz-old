@@ -7,7 +7,8 @@ import EditPanel from './EditPanel';
 import styles from './index.module.scss'
 import { getPageId, isDev } from "@build-page/utils/common"
 import { getPageUrl } from '@build-page/utils/url';
-import type { ElementInfo, ElementModifys, PageConfig, PageModifys, TmplConfig } from './types';
+import type { ElementInfo } from './types';
+import { getPageConfig, getTemplateConfig, type PageConfig, type TemplateConfig, type ElementModifys, type PageModifys } from '@/services/build-page';
 
 const pageId = getPageId()
 const pageUrl = process.env.NODE_ENV === 'production' ? getPageUrl(pageId) : '/test-edit-page/'
@@ -58,25 +59,34 @@ const handleIframeInit = (win: Window, doc: Document, visibleCb: (entry: Interse
   return observer
 }
 
+const getDefaultPageConfig = (): PageConfig => ({
+  id: '',
+  tmplId: '',
+  tmplParseId: '',
+  userId: '',
+  data: {},
+})
+
 function EditPage() {
   const pageIframe = useRef<HTMLIFrameElement>(null)
-  const [tmplConfig, setTmplConfig] = useState<TmplConfig>({
+
+  const [tmplConfig, setTmplConfig] = useState<TemplateConfig>({
     id: '',
     parseId: '',
+    data: {},
   })
   // 已保存的页面配置，用于对比修改
-  const savedPageConfig = useRef<PageConfig>({
-    id: '',
-    tmplId: '',
-    tmplParseId: '',
-  })
+  const savedPageConfig = useRef<PageConfig>(getDefaultPageConfig())
   // 本地实时修改的页面配置
-  const [pageConfig, setPageConfig] = useState<PageConfig>({
-    id: '',
-    tmplId: '',
-    tmplParseId: '',
-  })
+  const [pageConfig, setPageConfig] = useState<PageConfig>(getDefaultPageConfig())
+
   const [pageModifys, setPageModifys] = useState<PageModifys>({})
+  // 存放跨渲染最新的 pageModifys
+  const pageModifysRef = useRef(pageModifys)
+  useEffect(() => {
+    pageModifysRef.current = pageModifys
+  }, [pageModifys])
+
   const iframeWin = useRef<Window>(null)
   const iframeDoc = useRef<Document>(null)
   const [visibleMap, setVisibleElements] = useState<Map<string, ElementInfo>>(new Map())
@@ -183,49 +193,26 @@ function EditPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useMount(() => {
-    setTmplConfig(({
-      "id": "rsw5x",
-      "parseId": "bvcri22sqz8",
-      "img-i98zsi8m5jk": {
-        "type": "img",
-        "src": "assets/img/logo.png"
-      },
-      "img-721e46xytv5": {
-        "type": "img",
-        "src": "assets/img/hero-carousel/hero-carousel-1.jpg"
-      },
-      "img-srthl357b1q": {
-        "type": "img",
-        "src": "assets/img/hero-carousel/hero-carousel-2.jpg"
-      },
-      "img-5ynqxurzto": {
-        "type": "img",
-        "src": "assets/img/hero-carousel/hero-carousel-3.jpg"
-      },
-      "img-f4lfrei75b4": {
-        "type": "img",
-        "src": "assets/img/features-bg.jpg"
-      },
-    }))
-    const pageConfig = {
-      "id": "qf9v6",
-      "tmplId": "rsw5x",
-      "tmplParseId": "bvcri22sqz8",
-      "img-f4lfrei75b4": {
-        "type": "img",
-        "src": "https://img.freepik.com/free-vector/colorful-bird-illustration-gradient_343694-1741.jpg"
-      },
+  useMount(async () => {
+    const { success, data: pageConfig } = await getPageConfig(pageId)
+    if (!success) {
+      return
     }
-    savedPageConfig.current = pageConfig;
-    setPageConfig(cloneDeep(pageConfig));
+
+    // 页面配置
+    savedPageConfig.current = pageConfig
+    setPageConfig(cloneDeep(pageConfig))
+
+    // 模板配置
+    const { success: tmplSuccess, data: tmplConfig } = await getTemplateConfig(pageConfig.tmplId)
+    tmplSuccess && setTmplConfig(tmplConfig)
   })
 
   const handleModify = (id: string, modifys: ElementModifys) => {
     console.log('接收到修改请求 modifys:', id, modifys)
     setPageConfig(prev => {
       const newConfig = { ...prev }
-      const elConfig = (newConfig[id] || {}) as Record<string, string | number>
+      const elConfig = (newConfig.data[id] || {})
 
       Object.entries(modifys).forEach(([prop, modify]) => {
         const { type } = modify
@@ -236,42 +223,48 @@ function EditPage() {
         }
       })
 
-      newConfig[id] = elConfig
+      newConfig.data[id] = elConfig
 
       return newConfig
     })
 
     // 保存修改记录，对同个元素同个属性的修改会覆盖旧值(set 和 remove 操作互斥)
-    setPageModifys(prev => {
-      const newModifys = { ...prev }
-      const newValue = {
-        ...(newModifys[id] || {}),
-        ...modifys,
-      }
+    const newModifys = { ...pageModifys }
+    const newValue = {
+      ...(newModifys[id] || {}),
+      ...modifys,
+    }
 
-      const savedConfig = (savedPageConfig.current[id] || {}) as Record<string, string | number>
-      Object.keys(newValue).forEach(prop => {
-        const modify = newValue[prop]
-        const { type } = modify
-        if (type === 'set') {
-          // 修改后值与已保存值相同，移除该修改记录
-          if (modify.value === savedConfig[prop]) {
-            delete newValue[prop]
-          }
-        } else if (type === 'remove') {
-          // 删除的属性在已保存配置中不存在，移除该修改记录
-          if (!(prop in savedConfig)) {
-            delete newValue[prop]
-          } else {
-            // 拿到实际移除的已生效url
-            modify.value = savedConfig[prop]
-          }
+    const savedConfig = (savedPageConfig.current.data[id] || {})
+    Object.keys(newValue).forEach(prop => {
+      const modify = newValue[prop]
+      const { type } = modify
+      if (type === 'set') {
+        // 修改后值与已保存值相同，移除该修改记录
+        if (modify.value === savedConfig[prop]) {
+          delete newValue[prop]
         }
-      })
-
-      newModifys[id] = Object.keys(newValue).length ? newValue : undefined!
-      return newModifys
+      } else if (type === 'remove') {
+        // 删除的属性在已保存配置中不存在，移除该修改记录
+        if (!(prop in savedConfig)) {
+          delete newValue[prop]
+        } else {
+          // 拿到实际移除的已生效url
+          modify.value = savedConfig[prop]
+        }
+      }
     })
+
+    if (Object.keys(newValue).length) {
+      newModifys[id] = newValue
+    } else {
+      delete newModifys[id]
+    }
+
+    pageModifysRef.current = newModifys
+    setPageModifys(newModifys)
+
+    return pageModifysRef
   }
 
   return (
@@ -288,6 +281,7 @@ function EditPage() {
             tmplConfig={tmplConfig}
             pageConfig={pageConfig}
             pageModifys={pageModifys}
+            pageModifysRef={pageModifysRef}
             iframeWin={iframeWin}
             iframeDoc={iframeDoc}
             visibleMap={visibleMap}

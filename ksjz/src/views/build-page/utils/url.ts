@@ -21,3 +21,7 @@ export function toAbsoluteUrl(url: string, baseUrl?: string): string {
     }
     return new URL(url, baseUrl ? toAbsoluteUrl(baseUrl) : window.location.href).toString()
 }
+
+export function isBlobUrl(url: string) {
+    return url && url.startsWith('blob:')
+}

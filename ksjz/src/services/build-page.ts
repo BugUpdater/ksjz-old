@@ -7,8 +7,17 @@ export interface Template {
     parseId: string
 }
 
+export interface TemplateConfig extends Template {
+    data: Record<string, Record<string, string | number>>
+}
+
 export async function getTemplateList() {
     const response = await apiClient.get<ApiResponse<Template[]>>('/api/page-server/template/list');
+    return response.data;
+}
+
+export async function getTemplateConfig(id: string) {
+    const response = await apiClient.get<ApiResponse<TemplateConfig>>('/api/page-server/template/config', { params: { id } });
     return response.data;
 }
 
@@ -19,8 +28,17 @@ export interface Page {
     userId: string
 }
 
+export interface PageConfig extends Page {
+    data: Record<string, Record<string, string | number>>
+}
+
 export async function getPageList() {
     const response = await apiClient.get<ApiResponse<Page[]>>('/api/page-server/page/list');
+    return response.data;
+}
+
+export async function getPageConfig(id: string) {
+    const response = await apiClient.get<ApiResponse<PageConfig>>('/api/page-server/page/config', { params: { id } });
     return response.data;
 }
 
@@ -31,6 +49,29 @@ export async function createPage(templateId: string) {
 
 export async function deletePage(id: string) {
     const response = await apiClient.post<ApiResponse>('/api/page-server/page/delete', { id });
+    return response.data;
+}
+
+export interface SetModify {
+    type: 'set';
+    value: string | number;
+}
+export interface RemoveModify {
+    type: 'remove';
+    /**
+     * 与已保存配置对比后得到的实际移除值(非当前操作移除的值，当前移除值可能是上一次的草稿)
+     */
+    value?: string | number;
+}
+
+export type Modify = SetModify | RemoveModify;
+
+export type ElementModifys = Record<string, Modify>
+
+export type PageModifys = Record<string, ElementModifys>
+
+export async function savePage(id: string, modifys: PageModifys) {
+    const response = await apiClient.post<ApiResponse>('/api/page-server/page/save', { id, modifys });
     return response.data;
 }
 

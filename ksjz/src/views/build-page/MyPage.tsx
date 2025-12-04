@@ -4,7 +4,7 @@ import { Card, Empty, message, Modal, Space, Spin, Tooltip } from 'antd';
 import { useBoolean, useMount } from "ahooks";
 import { getPageList, type Page, deletePage } from "@/services/build-page";
 import { getPageUrl, getEditPageUrl } from "@build-page/utils/url"
-import { makeStopPropagation } from "@build-page/utils/common"
+import { makeStopPropagation, isDev, devEditPagePath } from "@build-page/utils/common"
 
 import styles from './MyPage.module.scss'
 
@@ -17,7 +17,7 @@ interface PageCardProps extends Page {
 
 const PageCard: React.FC<PageCardProps> = ({ id, onRefresh }) => {
   const url = getPageUrl(id);
-  const editUrl = getEditPageUrl(id);
+  const editUrl = isDev ? devEditPagePath : getEditPageUrl(id);
 
   const navigateToPage = makeStopPropagation(() => {
     window.open(url);

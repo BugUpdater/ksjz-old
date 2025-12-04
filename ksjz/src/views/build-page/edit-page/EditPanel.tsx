@@ -1,15 +1,15 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMount, useUnmount } from "ahooks";
 import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space, Empty, Spin } from "antd";
 import { isDev } from "@build-page/utils/common"
-import { toAbsoluteUrl } from '@build-page/utils/url';
+import { toAbsoluteUrl, isBlobUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
 
-import type { ElementInfo, ElementModifys, PageConfig, PageModifys, TmplConfig } from "./types";
+import type { ElementInfo } from "./types";
 import { ArrowRightOutlined, ExclamationCircleOutlined, PlusOutlined, ToolTwoTone } from "@ant-design/icons";
 import styles from './EditPanel.module.scss'
-import { uploadFile } from "@/services/build-page";
+import { uploadFile, savePage, type PageConfig, type TemplateConfig, type ElementModifys, type PageModifys } from "@/services/build-page";
 
 const formatElementList = (visibleMap: Map<string, ElementInfo>) => {
   const list = [...visibleMap.values()]
@@ -40,12 +40,18 @@ interface ImgCardProps extends EditPanelProps {
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
 
 const ImgCard = (props: ImgCardProps) => {
-  const { pageUrl, tmplConfig, pageConfig, pageModifys, info, visibleMap } = props;
+  const { pageId, pageUrl, tmplConfig, pageConfig, pageModifys, info, visibleMap } = props;
   const { id, el } = info;
 
-  const { src: tmplImgSrc = '' } = (tmplConfig[id] || {}) as Record<string, string | number>;
+  // 存放跨渲染最新的 pageModifys
+  const pageModifysRef = useRef(pageModifys)
+  useEffect(() => {
+    pageModifysRef.current = pageModifys
+  }, [pageModifys])
+
+  const { src: tmplImgSrc = '' } = (tmplConfig.data[id] || {});
   const tmplImgUrl = toAbsoluteUrl(String(tmplImgSrc), pageUrl);
-  const { src: pageImgSrc = '' } = (pageConfig[id] || {}) as Record<string, string | number>;
+  const { src: pageImgSrc = '' } = (pageConfig.data[id] || {});
   const pageImgUrl = pageImgSrc ? toAbsoluteUrl(String(pageImgSrc), pageUrl) : '';
 
   const [fileList, setFileList] = useState<UploadFile[]>(pageImgUrl ? [{
@@ -54,7 +60,7 @@ const ImgCard = (props: ImgCardProps) => {
     status: 'done',
     url: pageImgUrl,
   }] : []);
-  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
   const localUrlRef = useRef('')
@@ -76,31 +82,57 @@ const ImgCard = (props: ImgCardProps) => {
 
   const handleUpload = async () => {
     const [file] = fileList
-    if (!file) {
+    if (!(file && file.url && isBlobUrl(file.url))) {
       return;
     }
 
-    setUploading(true);
-    const { success, data } = await uploadFile(localImageData.get(file.url!)!)
-    if (success && data) {
-      console.log('uploadFile file url:', data.url);
-      const url = data.url;
-
-      setFileList(fileList => {
-        fileList[0].url = url;
-        return fileList;
-      });
-
-      el.setAttribute('src', url);
-      props.onModify?.(id, {
-        src: {
-          type: 'set',
-          value: url,
-        }
-      })
-      message.success('保存成功');
+    const fileData = localImageData.get(file.url)
+    if (!fileData) {
+      return;
     }
-    setUploading(false);
+
+    const { success, data } = await uploadFile(fileData)
+    const url = success && data && data.url;
+    if (!url) {
+      return { error: '图片上传失败' }
+    }
+
+    console.log('uploadFile file url:', url);
+
+    setFileList(fileList => {
+      fileList[0].url = url;
+      return fileList;
+    });
+
+    el.setAttribute('src', url);
+    const modifysRef = props.onModify?.(id, {
+      src: {
+        type: 'set',
+        value: url,
+      }
+    });
+    modifysRef && (pageModifysRef.current = modifysRef.current);
+  }
+
+  const handleSave = async () => {
+    setSaving(true);
+
+    const { src: srcModify } = pageModifys[id];
+
+    // 上传图片
+    if (srcModify && srcModify.type === 'set') {
+      const { error } = (await handleUpload()) || {};
+      if (error) {
+        message.warning(error);
+        setSaving(false);
+        return;
+      }
+    }
+
+    // 上传图片后，更新 pageModifys 需要 setState，这里用 pageModifysRef.current 以获取最新 pageModifys
+    const { success } = await savePage(pageId, pageModifysRef.current)
+    success && message.success('保存成功');
+    setSaving(false);
   }
 
   const handlePreview = async (file: UploadFile) => {
@@ -135,12 +167,13 @@ const ImgCard = (props: ImgCardProps) => {
       setImgDimensions(dimensions);
 
       el.setAttribute('src', localUrl);
-      props.onModify?.(id, {
+      const modifysRef = props.onModify?.(id, {
         src: {
           type: 'set',
           value: localUrl,
         }
       })
+      modifysRef && (pageModifysRef.current = modifysRef.current);
 
       return false;
     },
@@ -150,18 +183,19 @@ const ImgCard = (props: ImgCardProps) => {
       newFileList.splice(index, 1);
       setFileList(newFileList);
 
-      if (file.url?.startsWith('blob:')) {
+      if (file.url && isBlobUrl(file.url)) {
         localImageData.delete(file.url);
         URL.revokeObjectURL(file.url)
       }
       setImgDimensions({ width: 0, height: 0 });
 
       el.setAttribute('src', String(tmplImgSrc));
-      props.onModify?.(id, {
+      const modifysRef = props.onModify?.(id, {
         src: {
           type: 'remove',
         }
-      })
+      });
+      modifysRef && (pageModifysRef.current = modifysRef.current);
     },
     onPreview: handlePreview,
     onChange: handleChange,
@@ -236,9 +270,9 @@ const ImgCard = (props: ImgCardProps) => {
         <Button
           type="primary"
           size="small"
-          onClick={handleUpload}
+          onClick={handleSave}
           disabled={!pageModifys[id]}
-          loading={uploading}
+          loading={saving}
         >
           保存
         </Button>
@@ -326,13 +360,14 @@ const VisiblePanel = (props: EditPanelProps) => {
 interface EditPanelProps {
   pageId: string;
   pageUrl: string;
-  tmplConfig: TmplConfig;
+  tmplConfig: TemplateConfig;
   pageConfig: PageConfig;
   pageModifys: PageModifys;
+  pageModifysRef: React.RefObject<PageModifys>;
   iframeWin: React.RefObject<Window | null>;
   iframeDoc: React.RefObject<Document | null>;
   visibleMap: Map<string, ElementInfo>;
-  onModify?: (id: string, modifys: ElementModifys) => void;
+  onModify?: (id: string, modifys: ElementModifys) => React.RefObject<PageModifys>;
   onOperateComplete?: (tmplElId: string) => void
 }
 
