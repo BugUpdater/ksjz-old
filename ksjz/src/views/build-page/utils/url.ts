@@ -2,6 +2,10 @@ export function getPageUrl(id: string) {
     return `${window.location.protocol}//page-${id}.ksjz.store`
 }
 
+export function getDomainUrl(domain: string) {
+    return `${window.location.protocol}//${domain}`
+}
+
 export function getEditPageUrl(id: string) {
     return `${window.location.protocol}//page-${id}.ksjz.store/build-page/edit-page/`
 }

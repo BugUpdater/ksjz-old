@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { CopyOutlined, DeleteOutlined, EditOutlined, ExclamationCircleFilled, EyeOutlined } from '@ant-design/icons';
-import { Card, Empty, message, Modal, Space, Spin, Tooltip } from 'antd';
+import { Card, Empty, Flex, message, Modal, Space, Spin, Tooltip } from 'antd';
 import { useBoolean, useMount } from "ahooks";
 import { getPageList, type Page, deletePage } from "@/services/build-page";
-import { getPageUrl, getEditPageUrl } from "@build-page/utils/url"
+import { getPageUrl, getEditPageUrl, getDomainUrl } from "@build-page/utils/url"
 import { makeStopPropagation, isDev, devEditPagePath } from "@build-page/utils/common"
 
 import styles from './MyPage.module.scss'
@@ -15,8 +15,8 @@ interface PageCardProps extends Page {
   onRefresh(): void;
 }
 
-const PageCard: React.FC<PageCardProps> = ({ id, onRefresh }) => {
-  const url = getPageUrl(id);
+const PageCard: React.FC<PageCardProps> = ({ id, name, tmplId, tmplName, domain, onRefresh }) => {
+  const url = domain ? getDomainUrl(domain) : getPageUrl(id);
   const editUrl = isDev ? devEditPagePath : getEditPageUrl(id);
 
   const navigateToPage = makeStopPropagation(() => {
@@ -79,12 +79,20 @@ const PageCard: React.FC<PageCardProps> = ({ id, onRefresh }) => {
       onClick={navigateToPage}
     >
       <Meta
-        title={`页面ID: ${id}`}
+        title={`${name || id} (ID: ${id})`}
         description={
-          <Space>
-            <a className={styles.link} onClick={navigateToPage}>{url}</a>
-            <CopyOutlined className={styles.copyBtn} onClick={handleCopy} />
-          </Space>
+          <Flex vertical>
+            <Flex>
+              <Space>
+                <a className={styles.link} onClick={navigateToPage}>{url}</a>
+                <CopyOutlined className={styles.copyBtn} onClick={handleCopy} />
+              </Space>
+            </Flex>
+
+            <Flex justify="space-between">
+              <div>{`模板: ${tmplName} (ID: ${tmplId})`}</div>
+            </Flex>
+          </Flex>
         }
       />
     </Card>

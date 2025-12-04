@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CopyOutlined, EyeOutlined, HeartOutlined, PlusOutlined } from '@ant-design/icons';
-import { Card, Empty, message, Modal, Space, Spin, Tooltip } from 'antd';
+import { Card, Empty, Flex, message, Modal, Space, Spin, Tooltip } from 'antd';
 import { useBoolean, useMount } from "ahooks";
 import { createPage, getTemplateList, type Template } from "@/services/build-page";
 import { getEditPageUrl, getTemplateUrl } from "@build-page/utils/url"
@@ -15,7 +15,7 @@ interface TemplateCardProps extends Template {
   onRefresh(): void;
 }
 
-const TemplateCard: React.FC<TemplateCardProps> = ({ id, onRefresh }) => {
+const TemplateCard: React.FC<TemplateCardProps> = ({ id, name, onRefresh }) => {
   const [createTips, setCreateTips] = useState('')
 
   const url = getTemplateUrl(id);
@@ -88,12 +88,17 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ id, onRefresh }) => {
       onClick={navigateToTemplate}
     >
       <Meta
-        title={`模板ID: ${id}`}
+        title={`${name || id} (ID: ${id})`}
         description={
-          <Space>
-            <a className={styles.link} onClick={navigateToTemplate}>{url}</a>
-            <CopyOutlined className={styles.copyBtn} onClick={handleCopy} />
-          </Space>
+
+          <Flex vertical>
+            <Flex>
+              <Space>
+                <a className={styles.link} onClick={navigateToTemplate}>{url}</a>
+                <CopyOutlined className={styles.copyBtn} onClick={handleCopy} />
+              </Space>
+            </Flex>
+          </Flex>
         }
       />
 

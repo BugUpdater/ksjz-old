@@ -4,6 +4,7 @@ import { apiClient, type ApiResponse } from "@/utils/axios";
 
 export interface Template {
     id: string
+    name: string
     parseId: string
 }
 
@@ -23,9 +24,13 @@ export async function getTemplateConfig(id: string) {
 
 export interface Page {
     id: string
+    name: string
+    title: string
     tmplId: string
+    tmplName: string
     tmplParseId: string
     userId: string
+    domain: string
 }
 
 export interface PageConfig extends Page {
