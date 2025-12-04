@@ -1,6 +1,8 @@
 同步服务器数据到本地脚本:
 
 ```sh
+# tmpl import
+rsync -P -avz --delete sv:/sites/page-tmpl-import.ksjz.store/ ~/files/codes/sites/page-tmpl-import.ksjz.store/
 # tmpl
 rsync -P -avz --delete sv:/sites/page-tmpl.ksjz.store/ ~/files/codes/sites/page-tmpl.ksjz.store/
 # page
