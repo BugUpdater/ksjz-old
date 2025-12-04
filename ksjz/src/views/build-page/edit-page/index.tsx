@@ -263,8 +263,6 @@ function EditPage() {
 
     pageModifysRef.current = newModifys
     setPageModifys(newModifys)
-
-    return pageModifysRef
   }
 
   return (

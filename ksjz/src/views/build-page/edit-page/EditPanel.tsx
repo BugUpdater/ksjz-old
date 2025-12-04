@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useMount, useUnmount } from "ahooks";
 import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space, Empty, Spin } from "antd";
 import { isDev } from "@build-page/utils/common"
@@ -40,14 +40,8 @@ interface ImgCardProps extends EditPanelProps {
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
 
 const ImgCard = (props: ImgCardProps) => {
-  const { pageId, pageUrl, tmplConfig, pageConfig, pageModifys, info, visibleMap } = props;
+  const { pageId, pageUrl, tmplConfig, pageConfig, pageModifys, pageModifysRef, info, visibleMap } = props;
   const { id, el } = info;
-
-  // 存放跨渲染最新的 pageModifys
-  const pageModifysRef = useRef(pageModifys)
-  useEffect(() => {
-    pageModifysRef.current = pageModifys
-  }, [pageModifys])
 
   const { src: tmplImgSrc = '' } = (tmplConfig.data[id] || {});
   const tmplImgUrl = toAbsoluteUrl(String(tmplImgSrc), pageUrl);
@@ -105,13 +99,12 @@ const ImgCard = (props: ImgCardProps) => {
     });
 
     el.setAttribute('src', url);
-    const modifysRef = props.onModify?.(id, {
+    props.onModify?.(id, {
       src: {
         type: 'set',
         value: url,
       }
     });
-    modifysRef && (pageModifysRef.current = modifysRef.current);
   }
 
   const handleSave = async () => {
@@ -167,13 +160,12 @@ const ImgCard = (props: ImgCardProps) => {
       setImgDimensions(dimensions);
 
       el.setAttribute('src', localUrl);
-      const modifysRef = props.onModify?.(id, {
+      props.onModify?.(id, {
         src: {
           type: 'set',
           value: localUrl,
         }
       })
-      modifysRef && (pageModifysRef.current = modifysRef.current);
 
       return false;
     },
@@ -190,12 +182,11 @@ const ImgCard = (props: ImgCardProps) => {
       setImgDimensions({ width: 0, height: 0 });
 
       el.setAttribute('src', String(tmplImgSrc));
-      const modifysRef = props.onModify?.(id, {
+      props.onModify?.(id, {
         src: {
           type: 'remove',
         }
       });
-      modifysRef && (pageModifysRef.current = modifysRef.current);
     },
     onPreview: handlePreview,
     onChange: handleChange,
@@ -367,12 +358,12 @@ interface EditPanelProps {
   iframeWin: React.RefObject<Window | null>;
   iframeDoc: React.RefObject<Document | null>;
   visibleMap: Map<string, ElementInfo>;
-  onModify?: (id: string, modifys: ElementModifys) => React.RefObject<PageModifys>;
+  onModify?: (id: string, modifys: ElementModifys) => void;
   onOperateComplete?: (tmplElId: string) => void
 }
 
 function EditPanel(props: EditPanelProps) {
-  const { pageId, tmplConfig, pageConfig, pageModifys, iframeWin, iframeDoc, visibleMap } = props;
+  const { pageId, tmplConfig, pageConfig, pageModifys, pageModifysRef, iframeWin, iframeDoc, visibleMap } = props;
   const [fixedList, setFixedList] = useState<ElementInfo[]>([])
 
   useMount(() => {
@@ -413,6 +404,7 @@ function EditPanel(props: EditPanelProps) {
     console.log('tmplConfig:', tmplConfig)
     console.log('pageConfig:', pageConfig)
     console.log('pageModifys:', pageModifys)
+    console.log('pageModifysRef:', pageModifysRef)
     console.log('localImageData:', localImageData)
   }
 
