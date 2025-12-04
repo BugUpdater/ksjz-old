@@ -3,10 +3,33 @@ const fs = require("fs");
 const path = require('path');
 const { omit } = require('lodash');
 
-const { API_PREFIX, getRandomString, pathResolve, readJsonFile, TEST_USER_ID, PAGE_CONFIG_ROOT } = require('../utils');
+const { API_PREFIX, getRandomString, pathResolve, readJsonFile, TEST_USER_ID, PAGE_CONFIG_ROOT, PAGE_BACKUP_CONFIG_ROOT } = require('../utils');
+
+function checkPageExist(pageId) {
+    const { pageConfigPath } = pathResolve({ pageId });
+    if (!fs.existsSync(pageConfigPath)) {
+        return {
+            success: false,
+            message: `页面不存在: 请检查页面是否已删除 (id: ${pageId})`,
+        }
+    }
+}
+
+/**
+ * write to page config and backup old version
+ */
+function writePageConfig(pageId, config) {
+    const { pageConfigPath } = pathResolve({ pageId });
+
+    if (fs.existsSync(pageConfigPath)) {
+        const backupPath = path.join(PAGE_CONFIG_ROOT, `${pageId}_bk_${Date.now()}.json`);
+        fs.renameSync(pageConfigPath, backupPath);
+    }
+    fs.writeFileSync(pageConfigPath, JSON.stringify(config, null, 2), "utf-8");
+}
 
 function initPageConfig(tmplId, pageId, userId) {
-    const { siteTmplConfigPath, pageConfigPath } = pathResolve({ tmplId, pageId });
+    const { siteTmplConfigPath } = pathResolve({ tmplId, pageId });
     const tmplConfig = readJsonFile(siteTmplConfigPath) || {};
     const config = {
         id: pageId,
@@ -16,10 +39,11 @@ function initPageConfig(tmplId, pageId, userId) {
         data: {},
     };
 
-    fs.writeFileSync(pageConfigPath, JSON.stringify(config, null, 2), "utf-8");
+    writePageConfig(pageId, config);
 }
 
 function savePageConfig(pageId, modifys) {
+    // 注: 模板重复解析时保证elId不变，页面配置仍有效，这样就不需要校验 tmplParseId 是否一致
     const { pageConfigPath } = pathResolve({ pageId });
     const config = readJsonFile(pageConfigPath) || {};
     const { data = {} } = config;
@@ -45,7 +69,7 @@ function savePageConfig(pageId, modifys) {
 
     config.data = data;
 
-    fs.writeFileSync(pageConfigPath, JSON.stringify(config, null, 2), "utf-8");
+    writePageConfig(pageId, config);
 }
 
 function renderPage(id) {
@@ -88,8 +112,7 @@ function renderPage(id) {
 
     // After rendering, move the page directory to the site page directory
     if (fs.existsSync(sitePageDir)) {
-        // fs.rmSync(sitePageDir, { recursive: true, force: true });
-        fs.renameSync(sitePageDir, `${sitePageDir}_bk_${Date.now()}`);
+        fs.rmSync(sitePageDir, { recursive: true, force: true });
     }
     fs.renameSync(pageDir, sitePageDir);
     console.log(`Moved rendered page to site directory: ${sitePageDir}`);
@@ -140,6 +163,11 @@ function setUpPageServices(app) {
                     success: false,
                     message: '入参校验失败: 缺少id',
                 });
+            }
+
+            const existError = checkPageExist(id);
+            if (existError) {
+                return res.status(200).json(existError);
             }
 
             const { pageConfigPath } = pathResolve({ pageId: id });
@@ -207,6 +235,11 @@ function setUpPageServices(app) {
                 });
             }
 
+            const existError = checkPageExist(id);
+            if (existError) {
+                return res.status(200).json(existError);
+            }
+
             // 保存页面配置
             savePageConfig(id, modifys);
 
@@ -236,6 +269,11 @@ function setUpPageServices(app) {
                     success: false,
                     message: '入参校验失败: 缺少id',
                 });
+            }
+
+            const existError = checkPageExist(id);
+            if (existError) {
+                return res.status(200).json(existError);
             }
 
             const { pageConfigPath, deletedPageConfigPath } = pathResolve({ pageId: id });

@@ -16,6 +16,8 @@ const SERVER_DATA_ROOT = path.resolve(__dirname, '../page-server-data');
 const PAGE_CONFIG_ROOT = path.join(SERVER_DATA_ROOT, 'page');
 /** 已删除页面配置根目录 */
 const DELETED_PAGE_CONFIG_ROOT = path.join(SERVER_DATA_ROOT, 'deleted-page');
+/** 页面配置备份根目录 */
+const PAGE_BACKUP_CONFIG_ROOT = path.join(SERVER_DATA_ROOT, 'page-backup');
 
 /** 文件上传根目录(子目录以用户id分类存放) */
 const UPLOAD_ROOT = path.resolve(__dirname, '../uploads');
@@ -39,6 +41,7 @@ mkdirIfNotExist(
     SERVER_DATA_ROOT,
     PAGE_CONFIG_ROOT,
     DELETED_PAGE_CONFIG_ROOT,
+    PAGE_BACKUP_CONFIG_ROOT,
     UPLOAD_ROOT,
 )
 
@@ -133,6 +136,7 @@ module.exports = {
     PAGE_SITE_ROOT,
     SERVER_DATA_ROOT,
     PAGE_CONFIG_ROOT,
+    PAGE_BACKUP_CONFIG_ROOT,
     DELETED_PAGE_CONFIG_ROOT,
     UPLOAD_ROOT,
     mkdirIfNotExist,
