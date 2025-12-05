@@ -9,7 +9,7 @@ interface ApiResponse<T = undefined> {
 
 // Create axios instance with default config
 const apiClient: AxiosInstance = axios.create({
-  timeout: 5000,
+  timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
   }
