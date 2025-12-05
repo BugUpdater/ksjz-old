@@ -37,6 +37,7 @@ function getTextNodesFromHTML(htmlString) {
 
 /**
  * 用jsdom解析html字符串，并通过dom操作修改，最终重新生成html字符串
+ * @note Node类型操作参考: https://developer.mozilla.org/zh-CN/docs/Web/API/Node
  * @param {string} htmlString 
  * @param {ModifierCallback} modifier
  * @returns {string}
