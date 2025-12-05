@@ -1,5 +1,14 @@
+/**
+ * @import { ModifierCallback } from '../JSDocTypes.js'
+ */
+
 const { JSDOM } = require('jsdom');
 
+/**
+ * 从 html字符串获取全部 文本节点
+ * @param {string} htmlString
+ * @returns {Node[]}
+ */
 function getTextNodesFromHTML(htmlString) {
     const jsDom = new JSDOM(htmlString);
     const { document } = jsDom.window;
@@ -26,6 +35,12 @@ function getTextNodesFromHTML(htmlString) {
     return textNodes;
 }
 
+/**
+ * 用jsdom解析html字符串，并通过dom操作修改，最终重新生成html字符串
+ * @param {string} htmlString 
+ * @param {ModifierCallback} modifier
+ * @returns {string}
+ */
 function modifyDomToHTML(htmlString, modifier) {
     const jsDom = new JSDOM(htmlString);
     const { document } = jsDom.window;
