@@ -1,9 +1,13 @@
+/**
+ * @import { ModifierCallback } from '../JSDocTypes.js'
+ */
+
 const express = require('express');
 const fs = require("fs");
 const path = require('path');
 const { omit } = require('lodash');
 
-const { API_PREFIX, pathResolve, getRandomString, readJsonFile, TMPL_SITE_ROOT } = require('../utils');
+const { API_PREFIX, pathResolve, getRandomString, readJsonFile, TMPL_SITE_ROOT, modifyDomToHTML } = require('../utils');
 
 function parseTemplate(id, name) {
     const { originalTmplDir, tmplDir, tmplConfigPath, siteTmplDir } = pathResolve({ tmplId: id });
@@ -36,14 +40,34 @@ function parseTemplate(id, name) {
         const htmlFilePath = path.join(tmplDir, file);
 
         const content = fs.readFileSync(htmlFilePath, "utf-8");
-        const updatedContent = content.replace(/(<img\b[^>]+)(\bsrc="([^"]+)")/g, (match, prefix, srcProp, url) => {
-            const elementId = `img-${getRandomString()}`;
-            tmplConfig.data[elementId] = {
-                type: "image",
-                src: url,
-            };
-            return `${prefix}data-tmpl-el-id="${elementId}" ${srcProp}`;
-        });
+
+        // const updatedContent = content.replace(/(<img\b[^>]+)(\bsrc="([^"]+)")/g, (match, prefix, srcProp, url) => {
+        //     const elementId = `img-${getRandomString()}`;
+        //     tmplConfig.data[elementId] = {
+        //         type: "image",
+        //         src: url,
+        //     };
+        //     return `${prefix}data-tmpl-el-id="${elementId}" ${srcProp}`;
+        // });
+
+        /** @type ModifierCallback */
+        const modifier = (node) => {
+            // 元素节点 Node.ELEMENT_NODE === 1
+            if (node.nodeType === 1) {
+                if (node.nodeName.toLowerCase() === 'img') {
+                    const imgEl = /** @type {HTMLImageElement} */ (node);
+                    const elementId = `img-${getRandomString()}`;
+                    imgEl.dataset.tmplElId = elementId;
+                }
+            } else if (node.nodeType === 3) {
+                // 文本节点 Node.TEXT_NODE === 3
+                if (typeof node.nodeValue === 'string' && node.nodeValue.trim().length > 0) {
+                    // node.parentElement.dataset.type = 'txt'
+                }
+            }
+        };
+
+        const updatedContent = modifyDomToHTML(content, modifier);
 
         fs.writeFileSync(htmlFilePath, updatedContent, "utf-8");
 
@@ -68,6 +92,9 @@ function parseTemplate(id, name) {
         data: { id },
     };
 }
+
+// const result = parseTemplate('rsw5x', 'MyBiz');
+// console.log('----> result:', result);
 
 /**
  * @param {express.Express} app
