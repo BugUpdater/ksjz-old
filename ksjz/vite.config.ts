@@ -5,6 +5,21 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+const apiBackends = {
+  local: {
+    target: 'http://localhost:8888',
+    rewrite: (path: string) => path.replace(/^\/api/, ''),
+
+  },
+  server: {
+    target: 'http://ksjz.store',
+  },
+}
+
+/** 本地开发切换后端环境 */
+const backendType = 'local';
+// const backendType = 'server';
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // 参考: https://www.dreamlove.top/eb7b141c.html
@@ -29,10 +44,15 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
-        '/api/': {
-          // target: 'http://localhost:8888',
-          // rewrite: path => path.replace(/^\/api/, ''),
+        // 图片上传接口固定用 服务端的接口以获得有效图片链接 (测试本地upload接口时可以注释掉)
+        '/api/page-server/file/upload': {
           target: 'http://ksjz.store',
+          changeOrigin: true,
+          secure: false,
+          ws: true,
+        },
+        '/api/': {
+          ...apiBackends[backendType],
           changeOrigin: true,
           secure: false,
           ws: true,
