@@ -73,7 +73,7 @@ function parseTemplate(id, name) {
  * @param {express.Express} app
  */
 function setUpTemplateServices(app) {
-    // curl -X POST http://localhost:8888/page-server/template/parse -H "Content-Type: application/json" -d '{"id": "rsw5x"}'
+    // curl -X POST http://localhost:8888/page-server/template/parse -H "Content-Type: application/json" -d '{"id": "rsw5x", "name": "MyBiz"}'
     app.post(`${API_PREFIX}/template/parse`, (req, res) => {
         try {
             const { id, name } = req.body;

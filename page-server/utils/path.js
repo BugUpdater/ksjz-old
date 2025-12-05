@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require('path');
 
-const API_PREFIX = '/page-server';
+const { readJsonFile } = require('./file');
 
 /** 模板导入站点根目录 (源模板) */
 const TMPL_IMPORT_SITE_ROOT = path.resolve(__dirname, '../../sites/page-tmpl-import.ksjz.store');
@@ -16,8 +16,6 @@ const SERVER_DATA_ROOT = path.resolve(__dirname, '../page-server-data');
 const PAGE_CONFIG_ROOT = path.join(SERVER_DATA_ROOT, 'page');
 /** 已删除页面配置根目录 */
 const DELETED_PAGE_CONFIG_ROOT = path.join(SERVER_DATA_ROOT, 'deleted-page');
-/** 页面配置备份根目录 */
-const PAGE_BACKUP_CONFIG_ROOT = path.join(SERVER_DATA_ROOT, 'page-backup');
 
 /** 文件上传根目录(子目录以用户id分类存放) */
 const UPLOAD_ROOT = path.resolve(__dirname, '../uploads');
@@ -41,14 +39,8 @@ mkdirIfNotExist(
     SERVER_DATA_ROOT,
     PAGE_CONFIG_ROOT,
     DELETED_PAGE_CONFIG_ROOT,
-    PAGE_BACKUP_CONFIG_ROOT,
     UPLOAD_ROOT,
 )
-
-/**
- * 生成随机字符串
- */
-const getRandomString = (length = 5) => Math.random().toString(36).substring(2).slice(0, 5);
 
 /**
  * 路径解析
@@ -116,33 +108,13 @@ function pathResolve(info) {
     return p;
 }
 
-/**
- * 读取并解析 JSON 文件
- */
-function readJsonFile(filePath) {
-    if (fs.existsSync(filePath) && fs.lstatSync(filePath).isFile()) {
-        try {
-            return JSON.parse(fs.readFileSync(filePath, "utf-8"));
-        } catch (error) {
-            console.error(`Error parsing JSON file (${filePath}):`, error);
-        }
-    }
-    return null;
-}
-
 module.exports = {
-    API_PREFIX,
     TMPL_SITE_ROOT,
     PAGE_SITE_ROOT,
     SERVER_DATA_ROOT,
     PAGE_CONFIG_ROOT,
-    PAGE_BACKUP_CONFIG_ROOT,
     DELETED_PAGE_CONFIG_ROOT,
     UPLOAD_ROOT,
     mkdirIfNotExist,
-    getRandomString,
     pathResolve,
-    readJsonFile,
-    // todo: get userId from token
-    TEST_USER_ID: 'tobqp',
 };

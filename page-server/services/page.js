@@ -3,7 +3,7 @@ const fs = require("fs");
 const path = require('path');
 const { omit } = require('lodash');
 
-const { API_PREFIX, getRandomString, pathResolve, readJsonFile, TEST_USER_ID, PAGE_CONFIG_ROOT, PAGE_BACKUP_CONFIG_ROOT } = require('../utils');
+const { API_PREFIX, getRandomString, pathResolve, readJsonFile, TEST_USER_ID, PAGE_CONFIG_ROOT } = require('../utils');
 
 function checkPageExist(pageId) {
     const { pageConfigPath } = pathResolve({ pageId });
