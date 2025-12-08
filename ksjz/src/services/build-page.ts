@@ -28,7 +28,6 @@ export interface Page {
     title?: string
     tmplId: string
     tmplName: string
-    tmplParseId: string
     userId: string
     domain?: string
 }

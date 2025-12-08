@@ -64,7 +64,6 @@ const getDefaultPageConfig = (): PageConfig => ({
   name: '',
   tmplId: '',
   tmplName: '',
-  tmplParseId: '',
   userId: '',
   data: {},
 })
