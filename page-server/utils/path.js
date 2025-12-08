@@ -59,8 +59,12 @@ function pathResolve(info) {
         siteTmplDir: '',
         /** 临时目录 模板配置路径 */
         tmplConfigPath: '',
+        /** 临时目录 位置信息路径 */
+        positionInfoPath: '',
         /** 站点目录 模板配置路径 */
         siteTmplConfigPath: '',
+        /** 站点目录 位置信息路径 */
+        sitePositionInfoPath: '',
 
         /** 页面id */
         pageId: '',
@@ -100,8 +104,10 @@ function pathResolve(info) {
     p.originalTmplDir = path.resolve(TMPL_IMPORT_SITE_ROOT, tmplId);
     p.tmplDir = path.join(SERVER_DATA_ROOT, tmplId);
     p.tmplConfigPath = path.join(p.tmplDir, 'tmpl-config.json');
+    p.positionInfoPath = path.join(p.tmplDir, 'position-info.json');
     p.siteTmplDir = path.join(TMPL_SITE_ROOT, tmplId);
     p.siteTmplConfigPath = path.join(p.siteTmplDir, 'tmpl-config.json');
+    p.sitePositionInfoPath = path.join(p.siteTmplDir, 'position-info.json');
 
     console.log('------>> pathResolve:', p)
 
