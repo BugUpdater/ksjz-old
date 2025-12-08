@@ -35,7 +35,6 @@ function initPageConfig(tmplId, pageId, userId) {
         id: pageId,
         tmplId,
         tmplName: tmplConfig.name,
-        tmplParseId: tmplConfig.parseId,
         userId,
         data: {},
     };
@@ -44,7 +43,6 @@ function initPageConfig(tmplId, pageId, userId) {
 }
 
 function savePageConfig(pageId, modifys) {
-    // 注: 模板重复解析时保证elId不变，页面配置仍有效，这样就不需要校验 tmplParseId 是否一致
     const { pageConfigPath } = pathResolve({ pageId });
     const config = readJsonFile(pageConfigPath) || {};
     const { data = {} } = config;
@@ -74,16 +72,15 @@ function savePageConfig(pageId, modifys) {
 }
 
 function renderPage(id) {
-    const { tmplId, siteTmplDir, siteTmplConfigPath, pageConfigPath, pageDir, sitePageDir } = pathResolve({ pageId: id });
+    const { siteTmplDir, pageConfigPath, pageDir, sitePageDir } = pathResolve({ pageId: id });
 
     // Copy template files to page directory
     fs.cpSync(siteTmplDir, pageDir, { recursive: true });
 
-    const tmplConfig = readJsonFile(siteTmplConfigPath) || {};
-    const pageConfig = readJsonFile(pageConfigPath) || {};
+    const pageConfig = readJsonFile(pageConfigPath);
 
-    if (pageConfig.tmplParseId === tmplConfig.parseId) {
-        console.log(`Use page config ${pageConfigPath} (tmplParseId: ${tmplConfig.parseId}).`);
+    if (pageConfig) {
+        console.log(`Use page config ${pageConfigPath}.`);
         const { data: pageData = {} } = pageConfig;
 
         fs.readdirSync(pageDir).forEach((file) => {
@@ -106,9 +103,6 @@ function renderPage(id) {
 
             console.log(`Rendered ${htmlFilePath}`);
         });
-    } else {
-        console.log(`Invalid page config for page ${id} (tmplParseId: ${tmplConfig.parseId}).Recreate...`);
-        initPageConfig(tmplId, id, TEST_USER_ID);
     }
 
     // After rendering, move the page directory to the site page directory

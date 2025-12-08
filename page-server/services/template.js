@@ -58,6 +58,7 @@ function getExistIdByPosInfo(options, key, posInfo) {
 
 /**
  * 生成位置信息
+ * @note 模板重复解析时保证elId不变，页面配置仍有效，这样就不需要校验 parseId 是否一致
  * @param {InjectCallbackParams} options
  * @param {InjectElType} type
  * @param {HTMLElement} el
