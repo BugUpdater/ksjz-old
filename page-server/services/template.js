@@ -127,6 +127,7 @@ const tmplElIdInjectors = [
             };
         },
     ],
+
     // 文本
     [
         node => node.nodeType === 3 && typeof node.nodeValue === 'string' && node.nodeValue.trim().length > 0,
@@ -153,6 +154,7 @@ const tmplElIdInjectors = [
             };
         },
     ],
+
     // 链接
     [
         node => node.nodeType === 1 && node.nodeName.toLowerCase() === 'a',
@@ -327,9 +329,6 @@ function parseTemplate(id, name) {
         data: { id },
     };
 }
-
-// const result = parseTemplate('rsw5x', 'MyBiz');
-// console.log('----> result:', result);
 
 /**
  * @param {express.Express} app
