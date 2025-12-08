@@ -48,6 +48,7 @@ function getExistIdByPosInfo(options, key, posInfo) {
         if (foundByProps && foundByProps.id) {
             existId = foundByProps.id
         } else {
+            // console.log('属性匹配无效 =====>', key, posInfo);
             // 2. 属性匹配无效时，用元素排序位置按顺序匹配
             const foundBySort = existPosList.find(p => p.id && !tmplConfig.data[p.id]);
             existId = foundBySort ? foundBySort.id : null;
@@ -77,7 +78,7 @@ function generatePosInfo(options, type, el, key, props) {
         props.map(
             prop => [
                 prop === 'class' ? 'className' : prop,
-                el.getAttribute(prop) || '',
+                prop === 'tagName' ? el.tagName.toLowerCase() : el.getAttribute(prop) || '',
             ]
         )
     );
@@ -139,11 +140,17 @@ const tmplElIdInjectors = [
             const text = node.nodeValue.trim();
 
             const txtParentEl = /** @type {HTMLElement} */ (node.parentElement);
-            // const id = injectTmplElId('txt', txtParentEl);
 
-            // tmplConfig.data[id] = {
-            //     value: text,
-            // };
+            // 生成位置信息 并 复用 tmplElId
+            const { id } = generatePosInfo(options, 'txt', txtParentEl, text, ['tagName', 'class']);
+
+            // 注入 tmplElId
+            injectTmplElId(txtParentEl, id);
+
+            // 写入配置
+            tmplConfig.data[id] = {
+                value: text,
+            };
         },
     ],
     // 链接
@@ -246,8 +253,7 @@ function parseTemplate(id, name) {
     const tmplConfig = {
         id,
         name,
-        // 同个模板多次解析时，parseId 不同，用于校验用户的页面配置是否匹配当前解析后的模板
-        // (每次解析模板data-tmpl-el-id都会变化，导致同样的页面配置失败)
+        // 同个模板多次解析时，parseId 不同
         parseId,
         data: {},
     };
