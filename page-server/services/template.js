@@ -7,7 +7,15 @@ const fs = require("fs");
 const path = require('path');
 const { omit, isEqualWith } = require('lodash');
 
-const { API_PREFIX, pathResolve, getRandomString, readJsonFile, TMPL_SITE_ROOT, modifyDomToHTML } = require('../utils');
+const {
+    API_PREFIX,
+    pathResolve,
+    getRandomString,
+    readJsonFile,
+    TMPL_SITE_ROOT,
+    modifyDomToHTML,
+    getNodeIndex,
+} = require('../utils');
 
 /**
  * 注入元素类型
@@ -132,7 +140,7 @@ const tmplElIdInjectors = [
     [
         node => node.nodeType === 3 && typeof node.nodeValue === 'string' && node.nodeValue.trim().length > 0,
         (options) => {
-            const { node, tmplConfig, positionInfo, existTmplConfig, existPositionInfo } = options;
+            const { node, tmplConfig } = options;
 
             if (!node.parentElement) {
                 return;
@@ -151,6 +159,7 @@ const tmplElIdInjectors = [
             // 写入配置
             tmplConfig.data[id] = {
                 value: text,
+                index: getNodeIndex(node),
             };
         },
     ],

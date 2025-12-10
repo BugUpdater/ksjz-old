@@ -58,7 +58,18 @@ function modifyDomToHTML(htmlString, modifier) {
     return jsDom.serialize();
 }
 
+
+/**
+ * @param {Node} node
+ * @returns {number} Index of node, or -1 if not found
+ */
+function getNodeIndex(node) {
+    if (!node.parentNode) return -1;
+    return Array.from(node.parentNode.childNodes).indexOf(node);
+}
+
 module.exports = {
     getTextNodesFromHTML,
     modifyDomToHTML,
+    getNodeIndex,
 };
