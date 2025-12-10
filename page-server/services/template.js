@@ -50,8 +50,8 @@ function getExistIdByPosInfo(options, key, posInfo) {
                 return true;
             }
         }));
-        // 通过属性匹配到唯一项时有效，匹配多个也认为属性匹配无效
-        const foundByProps = matchItems.length === 1 ? matchItems[0] : null;
+        // 通过属性匹配到多个时，用元素排序位置按顺序匹配
+        const foundByProps = matchItems.find(p => p.id && !tmplConfig.data[p.id]);
 
         if (foundByProps && foundByProps.id) {
             existId = foundByProps.id
