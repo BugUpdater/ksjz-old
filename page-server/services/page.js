@@ -266,7 +266,11 @@ function setUpPageServices(app) {
                     if (config.id === 'a9dw0') {
                         config.domain = 'fengyielec.com';
                     }
-                    return omit(config, 'data');
+                    return {
+                        ...omit(config, 'data'),
+                        createTime: stats.birthtimeMs,
+                        updateTime: stats.mtimeMs,
+                    };
                 })
                 .filter(config => {
                     return config && config.userId === TEST_USER_ID;

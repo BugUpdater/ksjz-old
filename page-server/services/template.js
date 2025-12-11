@@ -415,10 +415,14 @@ function setUpTemplateServices(app) {
                 .sort((a, b) => {
                     return b.stats.mtime - a.stats.mtime;
                 })
-                .map(({ name: id }) => {
+                .map(({ name: id, stats }) => {
                     const { siteTmplConfigPath } = pathResolve({ tmplId: id });
                     const config = readJsonFile(siteTmplConfigPath);
-                    return omit(config, 'data');
+                    return {
+                        ...omit(config, 'data'),
+                        createTime: stats.birthtimeMs,
+                        updateTime: stats.mtimeMs,
+                    };
                 });
 
             res.status(200).json({
