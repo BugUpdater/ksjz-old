@@ -1,5 +1,5 @@
 /**
- * @import { ModifierCallback, InjectCase, InjectElType, PosInfo, InjectCallbackParams } from '../JSDocTypes.js'
+ * @import { ModifierCallback, InjectCase, ModifyElType, PosInfo, InjectCallbackParams, TemplateConfig, PositionInfo } from '../JSDocTypes.js'
  */
 
 const express = require('express');
@@ -69,7 +69,7 @@ function getExistIdByPosInfo(options, key, posInfo) {
  * 生成位置信息
  * @note 模板重复解析时保证elId不变，页面配置仍有效，这样就不需要校验 parseId 是否一致
  * @param {InjectCallbackParams} options
- * @param {InjectElType} type
+ * @param {ModifyElType} type
  * @param {HTMLElement} el
  * @param {string} key
  * @param {string[]} props
@@ -261,6 +261,8 @@ function parseTemplate(id, name) {
     fs.cpSync(originalTmplDir, tmplDir, { recursive: true });
 
     const parseId = getRandomString();
+
+    /** @type {TemplateConfig} */
     const tmplConfig = {
         id,
         name,
@@ -268,6 +270,8 @@ function parseTemplate(id, name) {
         parseId,
         data: {},
     };
+
+    /** @type {PositionInfo} */
     const positionInfo = {
         id,
         name,

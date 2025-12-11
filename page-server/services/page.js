@@ -1,9 +1,91 @@
+/**
+ * @import { ModifierCallback, RenderCallbackMap, PageConfig } from '../JSDocTypes.js'
+ */
+
 const express = require('express');
 const fs = require("fs");
 const path = require('path');
 const { omit } = require('lodash');
 
-const { API_PREFIX, getRandomString, pathResolve, readJsonFile, TEST_USER_ID, PAGE_CONFIG_ROOT } = require('../utils');
+const {
+    API_PREFIX,
+    getRandomString,
+    pathResolve,
+    readJsonFile,
+    TEST_USER_ID,
+    PAGE_CONFIG_ROOT,
+    modifyDomToHTML,
+    getNodeIndex,
+} = require('../utils');
+
+/**
+ * @type {RenderCallbackMap}
+ * @note
+ * - 元素节点 Node.ELEMENT_NODE === 1
+ * - 文本节点 Node.TEXT_NODE === 3
+ */
+const pageConfigRenders = {
+    // 图片
+    'img': (options) => {
+        const { node, tmplElId, pageData } = options;
+
+        const imgEl = /** @type {HTMLImageElement} */ (node);
+        const config = pageData[tmplElId];
+
+        if (config && config.src) {
+            imgEl.setAttribute('src', config.src);
+        }
+    },
+
+    // 文本
+    'txt': (options) => {
+        const { node, tmplElId, pageData } = options;
+
+        if (!node.parentElement) {
+            return;
+        }
+
+        // const text = node.nodeValue.trim();
+
+        // const txtParentEl = /** @type {HTMLElement} */ (node.parentElement);
+
+        // // 生成位置信息 并 复用 tmplElId
+        // const { id } = generatePosInfo(options, 'txt', txtParentEl, text, ['tagName', 'class']);
+
+        // // 注入 tmplElId
+        // injectTmplElId(txtParentEl, id);
+
+        // // 写入配置
+        // tmplConfig.data[id] = {
+        //     value: text,
+        //     index: getNodeIndex(node),
+        // };
+    },
+
+    // 链接
+    'link': (options) => {
+        const { node, tmplElId, pageData } = options;
+
+        // const linkEl = /** @type {HTMLAnchorElement} */ (node);
+        // const url = linkEl.getAttribute('href');
+
+        // // 忽略 空链接 和 相对路径
+        // if (!url || !url.startsWith('http')) {
+        //     return;
+        // }
+
+        // // 生成位置信息 并 复用 tmplElId
+        // const { id } = generatePosInfo(options, 'link', linkEl, url, ['class']);
+
+        // // 注入 tmplElId
+        // injectTmplElId(linkEl, id);
+
+        // // 写入配置
+        // tmplConfig.data[id] = {
+        //     href: url,
+        // };
+    },
+}
 
 function checkPageExist(pageId) {
     const { pageConfigPath } = pathResolve({ pageId });
@@ -18,32 +100,36 @@ function checkPageExist(pageId) {
 /**
  * write to page config and backup old version
  */
-function writePageConfig(pageId, config) {
-    const { pageConfigPath } = pathResolve({ pageId });
+function writePageConfig(id, config) {
+    const { pageConfigPath } = pathResolve({ pageId: id });
 
     if (fs.existsSync(pageConfigPath)) {
-        const backupPath = path.join(PAGE_CONFIG_ROOT, `${pageId}_bk_${Date.now()}.json`);
+        const backupPath = path.join(PAGE_CONFIG_ROOT, `${id}_bk_${Date.now()}.json`);
         fs.renameSync(pageConfigPath, backupPath);
     }
     fs.writeFileSync(pageConfigPath, JSON.stringify(config, null, 2), "utf-8");
 }
 
-function initPageConfig(tmplId, pageId, userId) {
-    const { siteTmplConfigPath } = pathResolve({ tmplId, pageId });
+function initPageConfig(tmplId, id, name, userId) {
+    const { siteTmplConfigPath } = pathResolve({ tmplId, pageId: id });
     const tmplConfig = readJsonFile(siteTmplConfigPath) || {};
+
+    /** @type {PageConfig} */
     const config = {
-        id: pageId,
+        id,
+        name,
+        title: '',
         tmplId,
         tmplName: tmplConfig.name,
         userId,
         data: {},
     };
 
-    writePageConfig(pageId, config);
+    writePageConfig(id, config);
 }
 
-function savePageConfig(pageId, modifys) {
-    const { pageConfigPath } = pathResolve({ pageId });
+function savePageConfig(id, modifys) {
+    const { pageConfigPath } = pathResolve({ pageId: id });
     const config = readJsonFile(pageConfigPath) || {};
     const { data = {} } = config;
 
@@ -68,7 +154,7 @@ function savePageConfig(pageId, modifys) {
 
     config.data = data;
 
-    writePageConfig(pageId, config);
+    writePageConfig(id, config);
 }
 
 function renderPage(id) {
@@ -77,6 +163,7 @@ function renderPage(id) {
     // Copy template files to page directory
     fs.cpSync(siteTmplDir, pageDir, { recursive: true });
 
+    /** @type {PageConfig} */
     const pageConfig = readJsonFile(pageConfigPath);
 
     if (pageConfig) {
@@ -91,13 +178,48 @@ function renderPage(id) {
             const htmlFilePath = path.join(pageDir, file);
 
             const content = fs.readFileSync(htmlFilePath, "utf-8");
-            const updatedContent = content.replace(/(<img\b[^>]+data-tmpl-el-id="([^"]+)" )\bsrc="[^"]+"/g, (match, prefix, elementId) => {
-                const imgConfig = pageData[elementId];
-                if (imgConfig && imgConfig.src) {
-                    return `${prefix}src="${imgConfig.src}"`;
+            // const updatedContent = content.replace(/(<img\b[^>]+data-tmpl-el-id="([^"]+)" )\bsrc="[^"]+"/g, (match, prefix, elementId) => {
+            //     const imgConfig = pageData[elementId];
+            //     if (imgConfig && imgConfig.src) {
+            //         return `${prefix}src="${imgConfig.src}"`;
+            //     }
+            //     return match;
+            // });
+
+            /** @type ModifierCallback */
+            const modifier = (/** @type {HTMLElement} */ node) => {
+                const mergedId = node.dataset.tmplElId;
+                if (!mergedId) {
+                    return;
                 }
-                return match;
-            });
+
+                mergedId.split(',').forEach((tmplElId) => {
+                    const [type] = tmplElId.split('-');
+                    const renderFunc = pageConfigRenders[type];
+                    if (renderFunc) {
+                        renderFunc({
+                            node,
+                            tmplElId,
+                            pageData,
+                        });
+                    }
+                });
+            };
+
+            const updatedContent = modifyDomToHTML(
+                content,
+                modifier,
+                1, // NodeFilter.SHOW_ELEMENT
+                {
+                    acceptNode: function (/** @type {HTMLElement} */ node) {
+                        return node.dataset.tmplElId
+                            ? 1 // NodeFilter.FILTER_ACCEPT
+                            // FILTER_REJECT 会把当前节点及其全部子节点都跳过，改用 FILTER_SKIP，只跳过当前节点并继续遍历子节点
+                            // : 2; // NodeFilter.FILTER_REJECT
+                            : 3; // NodeFilter.FILTER_SKIP
+                    }
+                },
+            );
 
             fs.writeFileSync(htmlFilePath, updatedContent, "utf-8");
 
@@ -191,7 +313,7 @@ function setUpPageServices(app) {
     // curl -X POST http://localhost:8888/page-server/page/new -H "Content-Type: application/json" -d '{"templateId": "rsw5x"}'
     app.post(`${API_PREFIX}/page/new`, (req, res) => {
         try {
-            const tmplId = req.body.templateId;
+            const { templateId: tmplId, name } = req.body;
             if (!tmplId) {
                 return res.status(200).json({
                     success: false,
@@ -200,7 +322,7 @@ function setUpPageServices(app) {
             }
 
             const newId = getRandomString();
-            initPageConfig(tmplId, newId, TEST_USER_ID);
+            initPageConfig(tmplId, newId, name || newId, TEST_USER_ID);
 
             renderPage(newId);
 

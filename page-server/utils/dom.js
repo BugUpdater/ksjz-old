@@ -40,14 +40,18 @@ function getTextNodesFromHTML(htmlString) {
  * @note Node类型操作参考: https://developer.mozilla.org/zh-CN/docs/Web/API/Node
  * @param {string} htmlString 
  * @param {ModifierCallback} modifier
+ * @param {number} [whatToShow] createTreeWalker 第2个参数
+ * @param {NodeFilter} [filter] createTreeWalker 第3个参数
  * @returns {string}
  */
-function modifyDomToHTML(htmlString, modifier) {
+function modifyDomToHTML(htmlString, modifier, whatToShow, filter) {
     const jsDom = new JSDOM(htmlString);
     const { document } = jsDom.window;
 
     const walker = document.createTreeWalker(
         document.body,
+        whatToShow,
+        filter,
     );
 
     let node;

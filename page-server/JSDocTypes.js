@@ -9,11 +9,25 @@
  */
 
 /**
+ * @typedef {object} BasePageConfig
+ * @property {string} id
+ * @property {string} name
+ * @property {string} tmplId
+ * @property {string} tmplName
+ * @property {string} userId
+ * @property {string} title
+ */
+
+/**
  * @typedef {Object.<string, Object.<string, string | number>>} TemplateConfigData
  */
 
 /**
  * @typedef {BaseTemplateConfig & {data: TemplateConfigData}} TemplateConfig
+ */
+
+/**
+ * @typedef {BasePageConfig & {data: TemplateConfigData}} PageConfig
  */
 
 /**
@@ -31,7 +45,7 @@
  */
 
 /**
- * @callback InjectCondition
+ * @callback ModifyCondition
  * @param {Node} node
  * @returns {boolean}
  */
@@ -52,15 +66,37 @@
  */
 
 /**
- * @typedef {[InjectCondition, InjectCallback]} InjectCase
+ * @typedef {[ModifyCondition, InjectCallback]} InjectCase
  */
 
 /**
- * @typedef {'img' | 'txt' | 'link'} InjectElType
+ * @typedef {object} RenderCallbackParams
+ * @property {Node} node
+ * @property {string} tmplElId
+ * @property {TemplateConfigData} pageData
+ */
+
+/**
+ * @callback RenderCallback
+ * @param {RenderCallbackParams} options
+ * @returns {void}
+ */
+
+/**
+ * @typedef {'img' | 'txt' | 'link'} ModifyElType
  */
 
 /**
  * @typedef {Object.<string, string>} PosInfo
+ */
+
+// * @typedef {Object.<ModifyElType, RenderCallback>} RenderCallbackMap 没生效
+//  * @typedef {Object.<'img' | 'txt' | 'link', RenderCallback>} RenderCallbackMap  没生效
+/**
+ * @typedef {object} RenderCallbackMap
+ * @property {RenderCallback} img
+ * @property {RenderCallback} txt
+ * @property {RenderCallback} link
  */
 
 /**
