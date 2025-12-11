@@ -73,24 +73,15 @@ const pageConfigRenders = {
     'link': ({ node, tmplElId, tmplConfig, pageConfig }) => {
         const { data: pageData = {} } = pageConfig;
 
-        // const linkEl = /** @type {HTMLAnchorElement} */ (node);
-        // const url = linkEl.getAttribute('href');
+        const linkEl = /** @type {HTMLAnchorElement} */ (node);
+        const config = pageData[tmplElId];
 
-        // // 忽略 空链接 和 相对路径
-        // if (!url || !url.startsWith('http')) {
-        //     return;
-        // }
+        if (!config) {
+            return;
+        }
 
-        // // 生成位置信息 并 复用 tmplElId
-        // const { id } = generatePosInfo(options, 'link', linkEl, url, ['class']);
-
-        // // 注入 tmplElId
-        // injectTmplElId(linkEl, id);
-
-        // // 写入配置
-        // tmplConfig.data[id] = {
-        //     href: url,
-        // };
+        const { href } = config;
+        href && linkEl.setAttribute('href', href);
     },
 }
 
