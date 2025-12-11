@@ -146,9 +146,10 @@ const tmplElIdInjectors = [
                 return;
             }
 
-            const text = node.nodeValue.trim();
+            const textNode = /** @type {Text} */ (node);
+            const text = textNode.nodeValue.trim();
 
-            const txtParentEl = /** @type {HTMLElement} */ (node.parentElement);
+            const txtParentEl = /** @type {HTMLElement} */ (textNode.parentElement);
 
             // 生成位置信息 并 复用 tmplElId
             const { id } = generatePosInfo(options, 'txt', txtParentEl, text, ['tagName', 'class']);
@@ -158,8 +159,8 @@ const tmplElIdInjectors = [
 
             // 写入配置
             tmplConfig.data[id] = {
+                index: getNodeIndex(textNode),
                 value: text,
-                index: getNodeIndex(node),
             };
         },
     ],

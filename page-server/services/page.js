@@ -1,5 +1,5 @@
 /**
- * @import { ModifierCallback, RenderCallbackMap, PageConfig } from '../JSDocTypes.js'
+ * @import { ModifierCallback, RenderCallbackMap, TemplateConfig, PageConfig } from '../JSDocTypes.js'
  */
 
 const express = require('express');
@@ -26,45 +26,52 @@ const {
  */
 const pageConfigRenders = {
     // 图片
-    'img': (options) => {
-        const { node, tmplElId, pageData } = options;
+    'img': ({ node, tmplElId, tmplConfig, pageConfig }) => {
+        const { data: pageData = {} } = pageConfig;
 
         const imgEl = /** @type {HTMLImageElement} */ (node);
         const config = pageData[tmplElId];
 
-        if (config && config.src) {
-            imgEl.setAttribute('src', config.src);
-        }
-    },
-
-    // 文本
-    'txt': (options) => {
-        const { node, tmplElId, pageData } = options;
-
-        if (!node.parentElement) {
+        if (!config) {
             return;
         }
 
-        // const text = node.nodeValue.trim();
+        const { src } = config;
+        src && imgEl.setAttribute('src', src);
+    },
 
-        // const txtParentEl = /** @type {HTMLElement} */ (node.parentElement);
+    // 文本
+    'txt': ({ node, tmplElId, tmplConfig, pageConfig }) => {
+        const { data: tmplData = {} } = tmplConfig;
+        const { data: pageData = {} } = pageConfig;
 
-        // // 生成位置信息 并 复用 tmplElId
-        // const { id } = generatePosInfo(options, 'txt', txtParentEl, text, ['tagName', 'class']);
+        const config = pageData[tmplElId];
 
-        // // 注入 tmplElId
-        // injectTmplElId(txtParentEl, id);
+        if (!config) {
+            return;
+        }
 
-        // // 写入配置
-        // tmplConfig.data[id] = {
-        //     value: text,
-        //     index: getNodeIndex(node),
-        // };
+        const { value: pageValue } = config;
+
+        const { index, value: tmplValue } = tmplData[tmplElId] || {};
+
+        if (typeof index !== 'number' || index === -1 || !tmplValue) {
+            return;
+        }
+
+        const textNode = /** @type {Text} */ (node.childNodes[index]);
+
+        if (!textNode || !textNode.nodeValue) {
+            return;
+        }
+
+        // tmplValue 是 trim() 后的文本，因此为保留前后空白字符，用 tmplValue 作替换 而不是直接 pageValue 赋值
+        textNode.nodeValue = textNode.nodeValue.replace(tmplValue, pageValue);
     },
 
     // 链接
-    'link': (options) => {
-        const { node, tmplElId, pageData } = options;
+    'link': ({ node, tmplElId, tmplConfig, pageConfig }) => {
+        const { data: pageData = {} } = pageConfig;
 
         // const linkEl = /** @type {HTMLAnchorElement} */ (node);
         // const url = linkEl.getAttribute('href');
@@ -158,17 +165,19 @@ function savePageConfig(id, modifys) {
 }
 
 function renderPage(id) {
-    const { siteTmplDir, pageConfigPath, pageDir, sitePageDir } = pathResolve({ pageId: id });
+    const { siteTmplDir, siteTmplConfigPath, pageConfigPath, pageDir, sitePageDir } = pathResolve({ pageId: id });
 
     // Copy template files to page directory
     fs.cpSync(siteTmplDir, pageDir, { recursive: true });
+
+    /** @type {TemplateConfig} */
+    const tmplConfig = readJsonFile(siteTmplConfigPath);
 
     /** @type {PageConfig} */
     const pageConfig = readJsonFile(pageConfigPath);
 
     if (pageConfig) {
         console.log(`Use page config ${pageConfigPath}.`);
-        const { data: pageData = {} } = pageConfig;
 
         fs.readdirSync(pageDir).forEach((file) => {
             if (!file.endsWith(".html")) {
@@ -179,7 +188,7 @@ function renderPage(id) {
 
             const content = fs.readFileSync(htmlFilePath, "utf-8");
             // const updatedContent = content.replace(/(<img\b[^>]+data-tmpl-el-id="([^"]+)" )\bsrc="[^"]+"/g, (match, prefix, elementId) => {
-            //     const imgConfig = pageData[elementId];
+            //     const imgConfig = pageConfig.data[elementId];
             //     if (imgConfig && imgConfig.src) {
             //         return `${prefix}src="${imgConfig.src}"`;
             //     }
@@ -200,7 +209,8 @@ function renderPage(id) {
                         renderFunc({
                             node,
                             tmplElId,
-                            pageData,
+                            tmplConfig,
+                            pageConfig,
                         });
                     }
                 });

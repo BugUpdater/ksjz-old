@@ -73,7 +73,8 @@
  * @typedef {object} RenderCallbackParams
  * @property {Node} node
  * @property {string} tmplElId
- * @property {TemplateConfigData} pageData
+ * @property {TemplateConfig} tmplConfig
+ * @property {PageConfig} pageConfig
  */
 
 /**
