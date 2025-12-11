@@ -399,12 +399,23 @@ function setUpTemplateServices(app) {
         try {
             const tmpls = fs
                 .readdirSync(TMPL_SITE_ROOT)
-                .filter(file => {
+                .map(file => {
                     const filePath = path.join(TMPL_SITE_ROOT, file);
-                    const isDir = fs.lstatSync(filePath).isDirectory()
-                    return isDir && /^[0-9a-z]+$/.test(file)
+                    const stats = fs.lstatSync(filePath);
+                    return {
+                        name: file,
+                        path: filePath,
+                        stats,
+                    };
                 })
-                .map(id => {
+                .filter(({ name, stats }) => {
+                    return stats.isDirectory() && /^[0-9a-z]+$/.test(name)
+                })
+                // 按修改时间倒序
+                .sort((a, b) => {
+                    return b.stats.mtime - a.stats.mtime;
+                })
+                .map(({ name: id }) => {
                     const { siteTmplConfigPath } = pathResolve({ tmplId: id });
                     const config = readJsonFile(siteTmplConfigPath);
                     return omit(config, 'data');

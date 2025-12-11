@@ -245,14 +245,24 @@ function setUpPageServices(app) {
         try {
             const pages = fs
                 .readdirSync(PAGE_CONFIG_ROOT)
-                .filter(file => {
-                    const filePath = path.join(PAGE_CONFIG_ROOT, file);
-                    const isFile = fs.lstatSync(filePath).isFile()
-                    return isFile && /^[0-9a-z]+\.json$/.test(file);
-                })
                 .map(file => {
                     const filePath = path.join(PAGE_CONFIG_ROOT, file);
-                    const config = readJsonFile(filePath);
+                    const stats = fs.lstatSync(filePath);
+                    return {
+                        name: file,
+                        path: filePath,
+                        stats,
+                    };
+                })
+                .filter(({ name, stats }) => {
+                    return stats.isFile() && /^[0-9a-z]+\.json$/.test(name);
+                })
+                // 按修改时间倒序
+                .sort((a, b) => {
+                    return b.stats.mtime - a.stats.mtime;
+                })
+                .map(({ path }) => {
+                    const config = readJsonFile(path);
                     if (config.id === 'a9dw0') {
                         config.domain = 'fengyielec.com';
                     }
