@@ -246,8 +246,9 @@ function setUpPageServices(app) {
             const pages = fs
                 .readdirSync(PAGE_CONFIG_ROOT)
                 .filter(file => {
-                    const isBackup = /_bk_\d+\.json$/.test(file);
-                    return !isBackup;
+                    const filePath = path.join(PAGE_CONFIG_ROOT, file);
+                    const isFile = fs.lstatSync(filePath).isFile()
+                    return isFile && /^[0-9a-z]+\.json$/.test(file);
                 })
                 .map(file => {
                     const filePath = path.join(PAGE_CONFIG_ROOT, file);

@@ -402,8 +402,7 @@ function setUpTemplateServices(app) {
                 .filter(file => {
                     const filePath = path.join(TMPL_SITE_ROOT, file);
                     const isDir = fs.lstatSync(filePath).isDirectory()
-                    const isBackup = /_bk_\d+$/.test(file)
-                    return isDir && !isBackup
+                    return isDir && /^[0-9a-z]+$/.test(file)
                 })
                 .map(id => {
                     const { siteTmplConfigPath } = pathResolve({ tmplId: id });
