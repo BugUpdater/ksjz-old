@@ -401,21 +401,24 @@ function setUpPageServices(app) {
                 return res.status(200).json(existError);
             }
 
-            const { pageConfigPath, deletedPageConfigPath } = pathResolve({ pageId: id });
-            if (fs.existsSync(pageConfigPath)) {
-                fs.renameSync(pageConfigPath, deletedPageConfigPath);
-
-                res.status(200).json({
-                    success: true,
-                    message: '页面删除成功',
-                    data: { id },
-                });
-            } else {
-                res.status(200).json({
-                    success: true,
-                    message: `未找到页面(${id})`,
-                });
+            const {
+                pageConfigPath,
+                deletedPageConfigPath,
+                sitePageDir,
+                siteDeletedPageDir,
+            } = pathResolve({ pageId: id });
+            // 移动配置文件
+            fs.renameSync(pageConfigPath, deletedPageConfigPath);
+            // 重命名页面文件
+            if (fs.existsSync(sitePageDir)) {
+                fs.renameSync(sitePageDir, siteDeletedPageDir);
             }
+
+            res.status(200).json({
+                success: true,
+                message: '页面删除成功',
+                data: { id },
+            });
         } catch (err) {
             res.status(500).json({
                 success: false,

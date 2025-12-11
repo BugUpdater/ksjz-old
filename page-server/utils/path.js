@@ -76,6 +76,8 @@ function pathResolve(info) {
         pageDir: '',
         /** 页面站点目录 (暴露到公共访问) */
         sitePageDir: '',
+        /** 已删除页面站点目录 */
+        siteDeletedPageDir: '',
     };
 
     // page
@@ -85,6 +87,7 @@ function pathResolve(info) {
         p.deletedPageConfigPath = path.join(DELETED_PAGE_CONFIG_ROOT, `${pageId}.json`);
         p.pageDir = path.join(SERVER_DATA_ROOT, pageId);
         p.sitePageDir = path.resolve(PAGE_SITE_ROOT, pageId);
+        p.siteDeletedPageDir = path.resolve(PAGE_SITE_ROOT, `_${pageId}`);
     }
 
     // tmplId 可以从 pageConfig 中解析出来
