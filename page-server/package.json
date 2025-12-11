@@ -8,9 +8,9 @@
     "dev": "nodemon app.js",
     "serve": "pm2 start ecosystem.config.js",
     "list": "pm2 list",
-    "stop": "pm2 stop all",
-    "log": "pm2 logs",
-    "delete": "pm2 delete all"
+    "stop": "pm2 stop page-server",
+    "log": "pm2 logs page-server",
+    "delete": "pm2 delete page-server"
   },
   "keywords": [],
   "author": "",
