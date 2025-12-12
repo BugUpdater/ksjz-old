@@ -51,9 +51,9 @@ const pageConfigRenders = {
             return;
         }
 
-        const { value: pageValue } = config;
+        const { value: pageValue = '' } = config;
 
-        const { index, value: tmplValue } = tmplData[tmplElId] || {};
+        const { index, value: tmplValue = '' } = tmplData[tmplElId] || {};
 
         if (typeof index !== 'number' || index === -1 || !tmplValue) {
             return;
