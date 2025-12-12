@@ -5,15 +5,13 @@ import { cloneDeep } from 'lodash-es';
 
 import EditPanel from './EditPanel';
 import styles from './index.module.scss'
-import { getPageId, isDev } from "@build-page/utils/common"
+import { getPageId } from "@build-page/utils/common"
 import { getPageUrl } from '@build-page/utils/url';
 import type { ElementInfo } from './types';
 import { getPageConfig, getTemplateConfig, type PageConfig, type TemplateConfig, type ElementModifys, type PageModifys } from '@/services/build-page';
 
 const pageId = getPageId()
 const pageUrl = process.env.NODE_ENV === 'production' ? getPageUrl(pageId) : '/test-edit-page/'
-
-const markTagIds = new Set()
 
 // 元素可见性阈值 (露出40%即认为可见)
 const appearThreshold = 0.4
@@ -40,20 +38,6 @@ const handleIframeInit = (win: Window, doc: Document, visibleCb: (entry: Interse
 
   els.forEach(el => {
     observer.observe(el)
-
-    // test
-    if (isDev) {
-      const tmplElId = el.dataset.tmplElId || ''
-      if (markTagIds.has(tmplElId)) {
-        return
-      }
-
-      const tag = document.createElement('span')
-      tag.innerText = tmplElId
-      el.parentElement?.insertBefore(tag, el)
-
-      markTagIds.add(tmplElId)
-    }
   })
 
   return observer
@@ -101,48 +85,59 @@ function EditPage() {
   const listenElementVisible = (entry: IntersectionObserverEntry) => {
     const { isIntersecting, target, intersectionRatio } = entry
     const el = target as HTMLElement
-    const { tmplElId = '' } = el.dataset
-    const [type] = tmplElId.split('-')
+    const { mergedId = '' } = el.dataset
 
-    // into
-    if (isIntersecting && intersectionRatio >= appearThreshold) {
-      // 待移除元素再次进入可见区域，取消待移除标记
-      if (visibleMap.has(tmplElId)) {
-        visibleMap.get(tmplElId)!.waitDeleteAfterOperate = false
-        // 不要 setVisibleElements(new Map(visibleMap)) 触发重新渲染后组件的visibleMap不是同一个引用，导致操作中状态丢失
-        return
-      }
-
-      visibleMap.set(tmplElId, {
-        id: tmplElId,
-        el,
-        type,
-        enterTime: Date.now(),
-      })
-      setVisibleElements(new Map(visibleMap))
+    if (!mergedId) {
       return
     }
 
-    // out
-    if ((!isIntersecting || intersectionRatio <= disappearThreshold) && visibleMap.has(tmplElId)) {
-      // --> 注释掉，这种方式不好判断什么时候移除元素，采用hover卡片判断是否操作中状态来处理
-      // 被css隐藏的不处理，处理 Swiper 这种场景
-      // const { width, height } = entry.rootBounds || {}
-      // const isHiddenByCSS = width === 0 || height === 0
-      // if (isHiddenByCSS) {
-      //   return
-      // }
-
-      // 操作中不移除，添加待移除标记
-      if (visibleMap.get(tmplElId)!.operating) {
-        console.log('元素正在操作中，暂不移除 visibleMap 元素:', tmplElId, el)
-        visibleMap.get(tmplElId)!.waitDeleteAfterOperate = true
-        // 不要 setVisibleElements(new Map(visibleMap)) 触发重新渲染后组件的visibleMap不是同一个引用，导致操作中状态丢失
+    mergedId.split(',').forEach(tmplElId => {
+      if (!tmplElId) {
         return
       }
 
-      deleteVisibleElement(tmplElId)
-    }
+      const [type] = tmplElId.split('-')
+
+      // into
+      if (isIntersecting && intersectionRatio >= appearThreshold) {
+        // 待移除元素再次进入可见区域，取消待移除标记
+        if (visibleMap.has(tmplElId)) {
+          visibleMap.get(tmplElId)!.waitDeleteAfterOperate = false
+          // 不要 setVisibleElements(new Map(visibleMap)) 触发重新渲染后组件的visibleMap不是同一个引用，导致操作中状态丢失
+          return
+        }
+
+        visibleMap.set(tmplElId, {
+          id: tmplElId,
+          el,
+          type,
+          enterTime: Date.now(),
+        })
+        setVisibleElements(new Map(visibleMap))
+        return
+      }
+
+      // out
+      if ((!isIntersecting || intersectionRatio <= disappearThreshold) && visibleMap.has(tmplElId)) {
+        // --> 注释掉，这种方式不好判断什么时候移除元素，采用hover卡片判断是否操作中状态来处理
+        // 被css隐藏的不处理，处理 Swiper 这种场景
+        // const { width, height } = entry.rootBounds || {}
+        // const isHiddenByCSS = width === 0 || height === 0
+        // if (isHiddenByCSS) {
+        //   return
+        // }
+
+        // 操作中不移除，添加待移除标记
+        if (visibleMap.get(tmplElId)!.operating) {
+          console.log('元素正在操作中，暂不移除 visibleMap 元素:', tmplElId, el)
+          visibleMap.get(tmplElId)!.waitDeleteAfterOperate = true
+          // 不要 setVisibleElements(new Map(visibleMap)) 触发重新渲染后组件的visibleMap不是同一个引用，导致操作中状态丢失
+          return
+        }
+
+        deleteVisibleElement(tmplElId)
+      }
+    })
   }
 
   // 之前因为操作中没有移除，操作完成后再移除
