@@ -282,7 +282,7 @@ function setUpPageServices(app) {
                 data: pages,
             });
         } catch (err) {
-            res.status(500).json({
+            res.status(200).json({
                 success: false,
                 message: '查询页面列表出错',
                 error: err.message
@@ -318,7 +318,7 @@ function setUpPageServices(app) {
                 data: config,
             });
         } catch (err) {
-            res.status(500).json({
+            res.status(200).json({
                 success: false,
                 message: '查询页面配置出错',
                 error: err.message
@@ -348,7 +348,7 @@ function setUpPageServices(app) {
                 data: { id: newId },
             });
         } catch (err) {
-            res.status(500).json({
+            res.status(200).json({
                 success: false,
                 message: `页面创建出错`,
                 error: err.message
@@ -391,7 +391,7 @@ function setUpPageServices(app) {
                 data: { id },
             });
         } catch (err) {
-            res.status(500).json({
+            res.status(200).json({
                 success: false,
                 message: `页面保存出错`,
                 error: err.message
@@ -434,7 +434,7 @@ function setUpPageServices(app) {
                 data: { id },
             });
         } catch (err) {
-            res.status(500).json({
+            res.status(200).json({
                 success: false,
                 message: `页面删除出错`,
                 error: err.message

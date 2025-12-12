@@ -363,7 +363,7 @@ function setUpTemplateServices(app) {
 
             res.status(200).json(result);
         } catch (err) {
-            res.status(500).json({
+            res.status(200).json({
                 success: false,
                 message: `模板(${id})解析出错`,
                 error: err.message
@@ -386,7 +386,7 @@ function setUpTemplateServices(app) {
 
             res.status(200).json(result);
         } catch (err) {
-            res.status(500).json({
+            res.status(200).json({
                 success: false,
                 message: `模板(${id})位置文件生成出错`,
                 error: err.message
@@ -431,7 +431,7 @@ function setUpTemplateServices(app) {
                 data: tmpls,
             });
         } catch (err) {
-            res.status(500).json({
+            res.status(200).json({
                 success: false,
                 message: '查询模板列表出错',
                 error: err.message
@@ -459,7 +459,7 @@ function setUpTemplateServices(app) {
                 data: config,
             });
         } catch (err) {
-            res.status(500).json({
+            res.status(200).json({
                 success: false,
                 message: '查询模板配置出错',
                 error: err.message
