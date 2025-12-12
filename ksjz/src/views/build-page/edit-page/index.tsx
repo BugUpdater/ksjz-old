@@ -7,6 +7,7 @@ import EditPanel from './EditPanel';
 import styles from './index.module.scss'
 import { getPageId } from "@build-page/utils/common"
 import { getPageUrl } from '@build-page/utils/url';
+import { getTimerManager, type TimerManager } from '@build-page/utils/animation';
 import type { ElementInfo } from './types';
 import { getPageConfig, getTemplateConfig, type PageConfig, type TemplateConfig, type ElementModifys, type PageModifys } from '@/services/build-page';
 
@@ -54,6 +55,7 @@ const getDefaultPageConfig = (): PageConfig => ({
 
 function EditPage() {
   const pageIframe = useRef<HTMLIFrameElement>(null)
+  const timerManagerRef = useRef<TimerManager>(null)
 
   const [tmplConfig, setTmplConfig] = useState<TemplateConfig>({
     id: '',
@@ -85,7 +87,7 @@ function EditPage() {
   const listenElementVisible = (entry: IntersectionObserverEntry) => {
     const { isIntersecting, target, intersectionRatio } = entry
     const el = target as HTMLElement
-    const { mergedId = '' } = el.dataset
+    const { tmplElId: mergedId = '' } = el.dataset
 
     if (!mergedId) {
       return
@@ -110,8 +112,7 @@ function EditPage() {
         visibleMap.set(tmplElId, {
           id: tmplElId,
           el,
-          type,
-          enterTime: Date.now(),
+          type: type as ElementInfo['type'],
         })
         setVisibleElements(new Map(visibleMap))
         return
@@ -163,6 +164,19 @@ function EditPage() {
       clearInterval(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    const iframeEl = pageIframe.current
+    if (iframeEl) {
+      iframeEl.onload = function () {
+        if (iframeWin.current) {
+          const timerManager = getTimerManager(iframeWin.current)
+          timerManagerRef.current = timerManager
+          console.log('timerManager installed!', timerManager)
+        }
+      };
+    }
   }, [])
 
   useLayoutEffect(() => {
@@ -306,6 +320,7 @@ function EditPage() {
             iframeWin={iframeWin}
             iframeDoc={iframeDoc}
             visibleMap={visibleMap}
+            timerManagerRef={timerManagerRef}
             onModify={handleModify}
             onOperateComplete={handleOperateComplete}
             onRefresh={fetchConfig}

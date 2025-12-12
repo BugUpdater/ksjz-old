@@ -1,31 +1,65 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type JSX } from "react";
 import { useMount, useUnmount } from "ahooks";
-import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space, Empty, Spin } from "antd";
+import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space, Empty, Spin, Input, Flex, Tooltip } from "antd";
 import { pick } from "lodash-es";
 import { isDev } from "@build-page/utils/common"
 import { toAbsoluteUrl, isBlobUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
+import type { TimerManager } from '@build-page/utils/animation';
 
 import type { ElementInfo } from "./types";
-import { ArrowRightOutlined, ExclamationCircleOutlined, PlusOutlined, ToolTwoTone } from "@ant-design/icons";
+import { ArrowRightOutlined, ExclamationCircleOutlined, FileSyncOutlined, PlusOutlined, ToolTwoTone } from "@ant-design/icons";
 import styles from './EditPanel.module.scss'
 import { uploadFile, savePage, type PageConfig, type TemplateConfig, type ElementModifys, type PageModifys } from "@/services/build-page";
 
-const formatElementList = (visibleMap: Map<string, ElementInfo>) => {
+const { TextArea } = Input;
+
+const getTmplTextNode = (el: HTMLElement, index: number) => {
+  if (typeof index !== 'number' || index === -1) {
+    return null;
+  }
+
+  const textNode = (el.childNodes[index]) as Text;
+  return textNode;
+}
+
+const formatElementList = (visibleMap: Map<string, ElementInfo>, tmplConfig: TemplateConfig) => {
   const list = [...visibleMap.values()]
-  return list.sort(
-    ({ el: el1, elTopWhenOperate: opTop1, enterTime: en1 }, { el: el2, elTopWhenOperate: opTop2, enterTime: en2 }) => {
-      // 优先按照操作时的元素位置排序，防止元素位置跳动
-      const top1 = opTop1 !== undefined ? opTop1 : el1.getBoundingClientRect().top
-      const top2 = opTop2 !== undefined ? opTop2 : el2.getBoundingClientRect().top
-      if (top1 !== top2) {
-        return top1 - top2
+
+  const getTargetEl = (info: ElementInfo) => {
+    const { id, el, type } = info
+    if (type === 'txt') {
+      const { index } = tmplConfig.data[id] || {};
+      return getTmplTextNode(el, index as number)
+    }
+    return el;
+  }
+
+  list.sort(
+    (info1, info2) => {
+      const el1 = getTargetEl(info1)
+      const el2 = getTargetEl(info2)
+      if (!el1 || !el2) {
+        return 0;
       }
 
-      return en1 - en2
+      // Node.DOCUMENT_POSITION_FOLLOWING --> el2 在 el1 之后 --> 保持不变(return -1)，反之交换(return 1)
+      return el1.compareDocumentPosition(el2) & 4 /** Node.DOCUMENT_POSITION_FOLLOWING */
+        ? -1
+        : 1
     }
   )
+
+  // 将正在操作中的元素尽量固定在刚操作时的位置上
+  const orderedList = list.filter(info => typeof info.cardIndexWhenOperate !== 'number')
+  const operatingItems = list.filter(info => typeof info.cardIndexWhenOperate === 'number')
+  operatingItems.forEach(info => {
+    const insertIndex = Math.min(info.cardIndexWhenOperate as number, orderedList.length)
+    orderedList.splice(insertIndex, 0, info)
+  });
+
+  return orderedList
 }
 
 /**
@@ -34,14 +68,26 @@ const formatElementList = (visibleMap: Map<string, ElementInfo>) => {
  */
 const localImageData = new Map<string, File>();
 
-interface ImgCardProps extends EditPanelProps {
-  info: ElementInfo<HTMLImageElement>;
+interface CardProps<T = HTMLElement> extends EditPanelProps {
+  cardIndex: number;
+  info: ElementInfo<T>;
 }
 
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
 
-const ImgCard = (props: ImgCardProps) => {
-  const { pageId, pageUrl, tmplConfig, pageConfig, pageModifys, pageModifysRef, info, visibleMap, onRefresh } = props;
+const ImgCard = (props: CardProps<HTMLImageElement>) => {
+  const {
+    pageId,
+    pageUrl,
+    tmplConfig,
+    pageConfig,
+    pageModifys,
+    pageModifysRef,
+    info,
+    visibleMap,
+    cardIndex,
+    onRefresh,
+  } = props;
   const { id, el } = info;
 
   const { src: tmplImgSrc = '' } = (tmplConfig.data[id] || {});
@@ -208,7 +254,7 @@ const ImgCard = (props: ImgCardProps) => {
   const uploadButton = (
     <button style={{ border: 0, background: 'none' }} type="button">
       <PlusOutlined />
-      <div style={{ marginTop: 8 }}>上传</div>
+      <div style={{ marginTop: 8 }}>选择</div>
     </button>
   );
 
@@ -228,7 +274,7 @@ const ImgCard = (props: ImgCardProps) => {
 
     // 标记操作中，锁定元素，防止元素被移除
     visibleMap.get(id)!.operating = true;
-    visibleMap.get(id)!.elTopWhenOperate = el.getBoundingClientRect().top;
+    visibleMap.get(id)!.cardIndexWhenOperate = cardIndex;
   }
 
   const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
@@ -237,7 +283,7 @@ const ImgCard = (props: ImgCardProps) => {
     deleteOperatingTimer.current = setTimeout(() => {
       console.log('ImgCard mouse out id:', id)
       visibleMap.get(id)!.operating = false;
-      visibleMap.get(id)!.elTopWhenOperate = undefined;
+      visibleMap.get(id)!.cardIndexWhenOperate = undefined;
       props.onOperateComplete?.(id);
     }, 3000);
   }
@@ -272,9 +318,9 @@ const ImgCard = (props: ImgCardProps) => {
         <Button
           type="primary"
           size="small"
-          onClick={handleSave}
           disabled={!pageModifys[id]}
           loading={saving}
+          onClick={handleSave}
         >
           保存
         </Button>
@@ -334,9 +380,163 @@ const ImgCard = (props: ImgCardProps) => {
   )
 }
 
+const TxtCard = (props: CardProps) => {
+  const {
+    pageId,
+    tmplConfig,
+    pageConfig,
+    pageModifys,
+    pageModifysRef,
+    info,
+    visibleMap,
+    cardIndex,
+    onRefresh,
+  } = props;
+  const { id, el } = info;
+
+  const { index, value: tmplValue = '' } = tmplConfig.data[id] || {};
+  const { value: pageValue = '' } = pageConfig.data[id] || {};
+
+  const [txtValue, setTxtValue] = useState((pageValue || tmplValue) as string);
+  const [saving, setSaving] = useState(false);
+
+  const updateTextNode = (text: string) => {
+    const textNode = getTmplTextNode(el, index as number);
+    if (textNode && typeof textNode.nodeValue === 'string') {
+      textNode.nodeValue = textNode.nodeValue.replace(
+        textNode.nodeValue.trim(),
+        text
+      );
+    }
+  }
+
+  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const text = e.target.value || '';
+    setTxtValue(text);
+    updateTextNode(text);
+
+    props.onModify?.(id, {
+      value: {
+        type: 'set',
+        value: text,
+      }
+    })
+  };
+
+  const handleRestore = () => {
+    const text = tmplValue as string;
+    setTxtValue(text);
+    updateTextNode(text);
+
+    props.onModify?.(id, {
+      value: {
+        type: 'remove',
+      }
+    })
+  }
+
+  const handleSave = async () => {
+    setSaving(true);
+
+    // 用 pageModifysRef.current 以获取最新 pageModifys
+    const currentModifys = pick((pageModifysRef.current), id);
+    const { success } = await savePage(pageId, currentModifys);
+    if (success) {
+      // 不直接操作 pageModifys 而是触发刷新重新请求最新置，间接更新 pageModifys
+      // delete pageModifysRef.current[id]
+      onRefresh?.();
+      message.success('保存成功');
+    }
+    setSaving(false);
+  }
+
+  const deleteOperatingTimer = useRef<NodeJS.Timeout | null>(null);
+
+  const handleMouseEnter: React.MouseEventHandler<HTMLDivElement> = () => {
+    console.log('ImgCard mouse in id:', id)
+    if (deleteOperatingTimer.current) {
+      clearTimeout(deleteOperatingTimer.current);
+      deleteOperatingTimer.current = null;
+    }
+
+    // 标记操作中，锁定元素，防止元素被移除
+    visibleMap.get(id)!.operating = true;
+    visibleMap.get(id)!.cardIndexWhenOperate = cardIndex;
+  }
+
+  const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
+    // 3秒延迟取消操作中标记，通知父组件操作完成，由父组件决定是否移除元素(如果元素再次进入可见区域则不移除)
+    deleteOperatingTimer.current && clearTimeout(deleteOperatingTimer.current);
+    deleteOperatingTimer.current = setTimeout(() => {
+      console.log('ImgCard mouse out id:', id)
+      visibleMap.get(id)!.operating = false;
+      visibleMap.get(id)!.cardIndexWhenOperate = undefined;
+      props.onOperateComplete?.(id);
+    }, 3000);
+  }
+
+  return (
+    <Card
+      className={styles.card}
+      data-tmpl-el-id={id}
+      size="small"
+      title="文本"
+      extra={(
+        <Space>
+          <Button
+            type="primary"
+            size="small"
+            disabled={!pageModifys[id]}
+            loading={saving}
+            onClick={handleSave}
+          >
+            保存
+          </Button>
+        </Space>
+      )}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
+      <Flex gap="small">
+        <Flex style={{ height: 32 }} align="center">
+          <Tooltip title="恢复模板文本">
+            <Button
+              type="link"
+              size="small"
+              disabled={txtValue === tmplValue}
+              icon={<FileSyncOutlined />}
+              onClick={handleRestore}
+            />
+          </Tooltip>
+
+        </Flex>
+
+        <TextArea
+          className="hover-clear-input"
+          value={txtValue}
+          allowClear
+          autoSize={{ maxRows: 10 }}
+          variant="filled"
+          placeholder="请输入"
+          onChange={handleTextChange}
+        />
+      </Flex>
+    </Card>
+  )
+}
+
+const cardCompoentMap: Record<ElementInfo['type'], (props: CardProps<never>) => JSX.Element> = {
+  // 图片
+  'img': ImgCard,
+  // 文本
+  'txt': TxtCard,
+  // 链接
+  'link': (props: CardProps) => <div>link element: {props.info.id}</div>,
+}
+
 const VisiblePanel = (props: EditPanelProps) => {
-  const { visibleMap } = props;
-  const visibleElements = formatElementList(visibleMap)
+  const { visibleMap, tmplConfig } = props;
+  const visibleElements = formatElementList(visibleMap, tmplConfig)
 
   if (!visibleElements.length) {
     return <Empty styles={{ image: { marginTop: 64 } }} />
@@ -344,13 +544,13 @@ const VisiblePanel = (props: EditPanelProps) => {
 
   return (
     <div>
-      {visibleElements.map(info => {
-        const { type, id } = info;
+      {visibleElements.map((info, index) => {
+        const { type, id } = info
+        const CardComponent = cardCompoentMap[type]
 
-        // 图片节点
-        if (type === 'img') {
+        if (CardComponent) {
           return (
-            <ImgCard key={id} {...props} info={info as ElementInfo<HTMLImageElement>} />
+            <CardComponent key={id} cardIndex={index} {...props} info={info as Parameters<typeof CardComponent>[0]['info']} />
           )
         }
         return null
@@ -369,14 +569,26 @@ interface EditPanelProps {
   iframeWin: React.RefObject<Window | null>;
   iframeDoc: React.RefObject<Document | null>;
   visibleMap: Map<string, ElementInfo>;
+  timerManagerRef: React.RefObject<TimerManager | null>;
   onModify?: (id: string, modifys: ElementModifys) => void;
   onOperateComplete?: (tmplElId: string) => void
   onRefresh?: () => Promise<void>
 }
 
 function EditPanel(props: EditPanelProps) {
-  const { pageId, tmplConfig, pageConfig, pageModifys, pageModifysRef, iframeWin, iframeDoc, visibleMap } = props;
+  const {
+    pageId,
+    tmplConfig,
+    pageConfig,
+    pageModifys,
+    pageModifysRef,
+    iframeWin,
+    iframeDoc,
+    visibleMap,
+    timerManagerRef,
+  } = props;
   const [fixedList, setFixedList] = useState<ElementInfo[]>([])
+  const [disabledStopAnimate, setDisabledStopAnimate] = useState(false)
 
   useMount(() => {
     setTimeout(() => {
@@ -424,12 +636,41 @@ function EditPanel(props: EditPanelProps) {
     return <Spin tip="页面解析中"><div style={{ padding: 200 }} /></Spin>
   }
 
+  const handleStopPageAnimate: React.MouseEventHandler<HTMLElement> = () => {
+    if (disabledStopAnimate) {
+      return;
+    }
+
+    const timerManager = timerManagerRef.current;
+    if (timerManager) {
+      // 关闭动画后可能加入新动画，因此需要重复关闭，不判断 isPaused
+      // const { isPaused } = timerManager.getStatus();
+      // if (isPaused) {
+      //   return;
+      // }
+
+      timerManager.pauseAll();
+      // todo: 暂时不禁用
+      Math.random() < 0 && setDisabledStopAnimate(true);
+    }
+  }
+
   return (
     <div className={styles.editPanel}>
-      <div className={styles.header}>
-        <ToolTwoTone />
-        <div data-page-id={pageId} className={styles.title}>编辑面板</div>
-      </div>
+      <Flex className={styles.header} align="center" justify="space-between">
+        <Flex>
+          <ToolTwoTone />
+          <div data-page-id={pageId} className={styles.title}>编辑面板</div>
+        </Flex>
+
+        <Button
+          type="primary"
+          size="small"
+          disabled={disabledStopAnimate}
+          onClick={handleStopPageAnimate}>
+          关闭页面动画
+        </Button>
+      </Flex>
 
       <Tabs
         items={items}
