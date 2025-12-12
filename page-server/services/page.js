@@ -261,7 +261,7 @@ function setUpPageServices(app) {
                 .sort((a, b) => {
                     return b.stats.mtime - a.stats.mtime;
                 })
-                .map(({ path }) => {
+                .map(({ path, stats }) => {
                     const config = readJsonFile(path);
                     if (config.id === 'a9dw0') {
                         config.domain = 'fengyielec.com';
