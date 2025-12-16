@@ -395,9 +395,9 @@ const TxtCard = (props: CardProps) => {
   const { id, el } = info;
 
   const { index, value: tmplValue = '' } = tmplConfig.data[id] || {};
-  const { value: pageValue = '' } = pageConfig.data[id] || {};
+  const { value: pageValue } = pageConfig.data[id] || {};
 
-  const [txtValue, setTxtValue] = useState((pageValue || tmplValue) as string);
+  const [txtValue, setTxtValue] = useState((typeof pageValue === 'string' ? pageValue : tmplValue) as string);
   const [saving, setSaving] = useState(false);
 
   const updateTextNode = (text: string) => {
