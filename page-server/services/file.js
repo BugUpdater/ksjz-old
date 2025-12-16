@@ -12,6 +12,13 @@ const { API_PREFIX, UPLOAD_ROOT, TEST_USER_ID, mkdirIfNotExist } = require('../u
 // curl -X POST -F "files=@file1.jpg" -F "files=@file2.pdf" http://localhost:8888/page-server/file/upload-multiple
 // 文件上传服务测试 ================================
 
+/**
+ * 处理中文名称乱码问题
+ * @param {string} name
+ * @returns string
+ */
+const decodeUtf8Filename = (name) => Buffer.from(name, 'latin1').toString('utf8')
+
 const createUserUploadDir = (userId) => {
     const uploadDir = path.join(UPLOAD_ROOT, 'page', userId);
     mkdirIfNotExist(uploadDir);
@@ -31,8 +38,7 @@ const storage = multer.diskStorage({
         cb(null, uploadDir);
     },
     filename: (req, file, cb) => {
-        // Generate unique filename: timestamp-originalname
-        const uniqueName = `${Date.now()}-${file.originalname}`;
+        const uniqueName = `${Date.now()}-${decodeUtf8Filename(file.originalname)}`;
         cb(null, uniqueName);
     }
 });
@@ -79,7 +85,7 @@ function setUpFileServices(app) {
                 message: '文件上传成功',
                 data: {
                     filename: req.file.filename,
-                    originalname: req.file.originalname,
+                    originalname: decodeUtf8Filename(req.file.originalname),
                     mimetype: req.file.mimetype,
                     size: req.file.size,
                     // req.file.path 是 服务器路径，避免暴露
@@ -108,7 +114,7 @@ function setUpFileServices(app) {
 
             const filesInfo = req.files.map(file => ({
                 filename: file.filename,
-                originalname: file.originalname,
+                originalname: decodeUtf8Filename(file.originalname),
                 mimetype: file.mimetype,
                 size: file.size,
                 // file.path 是 服务器路径，避免暴露
