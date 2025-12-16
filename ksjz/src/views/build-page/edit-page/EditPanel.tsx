@@ -276,6 +276,8 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
     // 标记操作中，锁定元素，防止元素被移除
     visibleMap.get(id)!.operating = true;
     visibleMap.get(id)!.cardIndexWhenOperate = cardIndex;
+
+    addHighlightRect(el.getBoundingClientRect());
   }
 
   const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
@@ -286,7 +288,9 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       visibleMap.get(id)!.operating = false;
       visibleMap.get(id)!.cardIndexWhenOperate = undefined;
       props.onOperateComplete?.(id);
-    }, 3000);
+    }, 2000);
+
+    removeAllHighlightRect();
   }
 
   const renderDesc = (width: number, height: number, ratio: readonly [number, number]) => {
@@ -495,7 +499,7 @@ const TxtCard = (props: CardProps) => {
       visibleMap.get(id)!.operating = false;
       visibleMap.get(id)!.cardIndexWhenOperate = undefined;
       props.onOperateComplete?.(id);
-    }, 3000);
+    }, 2000);
 
     removeAllHighlightRect();
   }
