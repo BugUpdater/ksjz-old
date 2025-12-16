@@ -7,6 +7,7 @@ import { toAbsoluteUrl, isBlobUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
 import type { TimerManager } from '@build-page/utils/animation';
+import { addHighlightRect, getMultiLineTextRects, removeAllHighlightRect } from "@build-page/utils/dom";
 
 import type { ElementInfo } from "./types";
 import { ArrowRightOutlined, ExclamationCircleOutlined, FileSyncOutlined, PlusOutlined, ToolTwoTone } from "@ant-design/icons";
@@ -462,6 +463,28 @@ const TxtCard = (props: CardProps) => {
     // 标记操作中，锁定元素，防止元素被移除
     visibleMap.get(id)!.operating = true;
     visibleMap.get(id)!.cardIndexWhenOperate = cardIndex;
+
+    const textNode = getTmplTextNode(el, index as number);
+    if (textNode) {
+      const rects = getMultiLineTextRects(textNode);
+      if (rects.length) {
+        rects.forEach(rect => addHighlightRect(rect))
+      } else {
+        // 空节点，取前后兄弟元素的中点作为位置(无兄弟元素以父元素兜底)，宽高按样式取最小宽度和最小高度
+        const parentRect = textNode.parentElement!.getBoundingClientRect();
+        const prevRect = textNode.previousElementSibling?.getBoundingClientRect();
+        const nextRect = textNode.nextElementSibling?.getBoundingClientRect();
+        const prevRight = prevRect ? prevRect.right : parentRect.left;
+        const prevBottom = prevRect ? prevRect.bottom : parentRect.top;
+        const nextLeft = nextRect ? nextRect.left : parentRect.right;
+        const nextTop = nextRect ? nextRect.top : parentRect.bottom;
+
+        addHighlightRect({
+          left: (prevRight + nextLeft) / 2,
+          top: (prevBottom + nextTop) / 2,
+        } as DOMRect)
+      }
+    }
   }
 
   const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
@@ -473,6 +496,8 @@ const TxtCard = (props: CardProps) => {
       visibleMap.get(id)!.cardIndexWhenOperate = undefined;
       props.onOperateComplete?.(id);
     }, 3000);
+
+    removeAllHighlightRect();
   }
 
   return (

@@ -32,3 +32,15 @@ export function makeStopPropagation<T = HTMLElement>(handler: React.MouseEventHa
 export function delay(ms: number) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
+
+export function injectCSS(styleId: string, css: string, doc: Document = document) {
+    const existStyle = doc.getElementById(styleId);
+    if (existStyle) {
+        return;
+    }
+
+    const style = doc.createElement('style');
+    style.id = styleId;
+    style.textContent = css;
+    doc.head.appendChild(style);
+}
