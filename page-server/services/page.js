@@ -15,7 +15,8 @@ const {
     TEST_USER_ID,
     PAGE_CONFIG_ROOT,
     modifyDomToHTML,
-    getNodeIndex,
+    appendTextValueKey,
+    writeJsonFile,
 } = require('../utils');
 
 /**
@@ -51,11 +52,11 @@ const pageConfigRenders = {
             return;
         }
 
-        const { value: pageValue = '' } = config;
+        const { text: pageText = '' } = config;
 
-        const { index, value: tmplValue = '' } = tmplData[tmplElId] || {};
+        const { index, text: tmplText = '' } = tmplData[tmplElId] || {};
 
-        if (typeof index !== 'number' || index === -1 || !tmplValue) {
+        if (typeof index !== 'number' || index === -1 || !tmplText) {
             return;
         }
 
@@ -65,8 +66,11 @@ const pageConfigRenders = {
             return;
         }
 
-        // tmplValue 是 trim() 后的文本，因此为保留前后空白字符，用 tmplValue 作替换 而不是直接 pageValue 赋值
-        textNode.nodeValue = textNode.nodeValue.replace(tmplValue, pageValue);
+        // tmplText 是 trim() 后的文本，因此为保留前后空白字符，用 replace 而不是直接 pageText 赋值
+        textNode.nodeValue = textNode.nodeValue.replace(
+            textNode.nodeValue.trim(),
+            pageText
+        );
     },
 
     // 链接
@@ -100,12 +104,7 @@ function checkPageExist(pageId) {
  */
 function writePageConfig(id, config) {
     const { pageConfigPath } = pathResolve({ pageId: id });
-
-    if (fs.existsSync(pageConfigPath)) {
-        const backupPath = path.join(PAGE_CONFIG_ROOT, `${id}_bk_${Date.now()}.json`);
-        fs.renameSync(pageConfigPath, backupPath);
-    }
-    fs.writeFileSync(pageConfigPath, JSON.stringify(config, null, 2), "utf-8");
+    writeJsonFile(pageConfigPath, config);
 }
 
 function initPageConfig(tmplId, id, name, userId) {
@@ -134,7 +133,15 @@ function savePageConfig(id, modifys) {
     Object.entries(modifys).forEach(([elId, elModifys]) => {
         const elConfig = (data[elId] || {})
 
-        Object.entries(elModifys).forEach(([prop, modify]) => {
+        Object.entries(elModifys).forEach(([_prop, modify]) => {
+            // tmp: 兼容 txt-文本元素的 value 字段
+            const prop = (() => {
+                if (elId.startsWith('txt-') && _prop === 'value') {
+                    return 'text'
+                }
+                return _prop
+            })()
+
             const { type } = modify
             if (type === 'set') {
                 elConfig[prop] = modify.value
@@ -315,7 +322,7 @@ function setUpPageServices(app) {
             res.status(200).json({
                 success: true,
                 message: '查询页面配置成功',
-                data: config,
+                data: appendTextValueKey(config),
             });
         } catch (err) {
             res.status(200).json({

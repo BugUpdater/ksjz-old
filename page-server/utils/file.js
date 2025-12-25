@@ -1,4 +1,5 @@
 const fs = require("fs");
+const path = require('path');
 
 /**
  * 读取并解析 JSON 文件
@@ -14,6 +15,65 @@ function readJsonFile(filePath) {
     return null;
 }
 
+/**
+ * 获取备份文件路径
+ * - 自动加上 _bk_时间戳
+ * - 保持 原有扩展名 或 无扩展名
+ */
+function getBackupPath(filePath) {
+    const key = `_bk_${Date.now()}`;
+    const extname = path.extname(filePath);
+    if (extname) {
+        const filenameWithoutExt = path.basename(filePath, extname);
+        const backupName = `${filenameWithoutExt}${key}${extname}`;
+        return path.join(path.dirname(filePath), backupName);
+    }
+    return `${filePath}${key}`
+}
+
+/**
+ * @typedef {object} WriteFileOptions
+ * @property {boolean} backup 是否备份已存在文件，默认 true
+ */
+
+/**
+ * 写入文件
+ * @param {string} filePath 
+ * @param {string} data
+ * @param {WriteFileOptions} [options]
+ */
+function writeFile(filePath, data, { backup = true } = {}) {
+    if (backup && fs.existsSync(filePath)) {
+        fs.renameSync(filePath, getBackupPath(filePath));
+    }
+    fs.writeFileSync(filePath, data, "utf-8");
+}
+
+/**
+ * 写入 JSON 文件
+ * @param {string} filePath 
+ * @param {string} data
+ * @param {WriteFileOptions} [options]
+ */
+function writeJsonFile(filePath, data, options) {
+    writeFile(filePath, JSON.stringify(data, null, 2), options);
+}
+
+function moveDir(source, dest, backup = true) {
+    if (fs.existsSync(dest)) {
+        if (backup) {
+            fs.renameSync(dest, getBackupPath(dest));
+        } else {
+            fs.rmSync(dest, { recursive: true, force: true });
+        }
+    }
+    fs.renameSync(source, dest);
+}
+
 module.exports = {
     readJsonFile,
+    getBackupPath,
+    writeFile,
+    writeJsonFile,
+    moveDir,
 };

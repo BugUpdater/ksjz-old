@@ -15,6 +15,8 @@ const {
     TMPL_SITE_ROOT,
     modifyDomToHTML,
     getNodeIndex,
+    appendTextValueKey,
+    moveDir,
 } = require('../utils');
 
 /**
@@ -160,7 +162,7 @@ const tmplElIdInjectors = [
             // 写入配置
             tmplConfig.data[id] = {
                 index: getNodeIndex(textNode),
-                value: text,
+                text,
             };
         },
     ],
@@ -330,11 +332,7 @@ function parseTemplate(id, name) {
     console.log(`Wrote tmpl-config.json for ${id}`);
 
     // 移至公共目录
-    if (fs.existsSync(siteTmplDir)) {
-        // fs.rmSync(siteTmplDir, { recursive: true, force: true });
-        fs.renameSync(siteTmplDir, `${siteTmplDir}_bk_${Date.now()}`);
-    }
-    fs.renameSync(tmplDir, siteTmplDir);
+    moveDir(tmplDir, siteTmplDir);
     console.log(`Moved rendered template to site directory: ${siteTmplDir}`);
 
     return {
@@ -456,7 +454,7 @@ function setUpTemplateServices(app) {
             res.status(200).json({
                 success: true,
                 message: '查询模板配置成功',
-                data: config,
+                data: appendTextValueKey(config),
             });
         } catch (err) {
             res.status(200).json({
