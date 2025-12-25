@@ -416,7 +416,7 @@ const TxtCard = (props: CardProps) => {
   }
 
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const text = e.target.value || '';
+    const text = (e.target.value || '').trim();
     setTxtValue(text);
     updateTextNode(text);
 

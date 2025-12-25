@@ -174,6 +174,7 @@ function EditPage() {
           const timerManager = getTimerManager(iframeWin.current)
           timerManagerRef.current = timerManager
           console.log('timerManager installed!', timerManager)
+          timerManager.pauseAll()
         }
       };
     }
