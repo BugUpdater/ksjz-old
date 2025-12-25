@@ -52,7 +52,7 @@ function writeFile(filePath, data, { backup = true } = {}) {
 /**
  * 写入 JSON 文件
  * @param {string} filePath 
- * @param {string} data
+ * @param {object} data
  * @param {WriteFileOptions} [options]
  */
 function writeJsonFile(filePath, data, options) {

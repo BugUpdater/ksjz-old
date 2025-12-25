@@ -9,6 +9,7 @@ const { omit } = require('lodash');
 
 const {
     API_PREFIX,
+    SERVER_DATA_ROOT,
     getRandomString,
     pathResolve,
     readJsonFile,
@@ -137,6 +138,10 @@ function savePageConfig(id, modifys) {
             // tmp: 兼容 txt-文本元素的 value 字段
             const prop = (() => {
                 if (elId.startsWith('txt-') && _prop === 'value') {
+                    writeJsonFile(path.join(SERVER_DATA_ROOT, `modify_${Date.now()}.json`), {
+                        pageId: id,
+                        modifys,
+                    });
                     return 'text'
                 }
                 return _prop
