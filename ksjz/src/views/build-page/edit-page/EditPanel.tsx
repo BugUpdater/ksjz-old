@@ -399,10 +399,10 @@ const TxtCard = (props: CardProps) => {
   } = props;
   const { id, el } = info;
 
-  const { index, value: tmplValue = '' } = tmplConfig.data[id] || {};
-  const { value: pageValue } = pageConfig.data[id] || {};
+  const { index, text: tmplText = '' } = tmplConfig.data[id] || {};
+  const { text: pageText } = pageConfig.data[id] || {};
 
-  const [txtValue, setTxtValue] = useState((typeof pageValue === 'string' ? pageValue : tmplValue) as string);
+  const [txtValue, setTxtValue] = useState((typeof pageText === 'string' ? pageText : tmplText) as string);
   const [saving, setSaving] = useState(false);
 
   const updateTextNode = (text: string) => {
@@ -421,7 +421,7 @@ const TxtCard = (props: CardProps) => {
     updateTextNode(text);
 
     props.onModify?.(id, {
-      value: {
+      text: {
         type: 'set',
         value: text,
       }
@@ -429,12 +429,12 @@ const TxtCard = (props: CardProps) => {
   };
 
   const handleRestore = () => {
-    const text = tmplValue as string;
+    const text = tmplText as string;
     setTxtValue(text);
     updateTextNode(text);
 
     props.onModify?.(id, {
-      value: {
+      text: {
         type: 'remove',
       }
     })
@@ -532,7 +532,7 @@ const TxtCard = (props: CardProps) => {
             <Button
               type="link"
               size="small"
-              disabled={txtValue === tmplValue}
+              disabled={txtValue === tmplText}
               icon={<FileSyncOutlined />}
               onClick={handleRestore}
             />
