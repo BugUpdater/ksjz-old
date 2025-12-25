@@ -280,6 +280,7 @@ function setUpPageServices(app) {
                     }
                     return {
                         ...omit(config, 'data'),
+                        modified: Object.keys(config.data || {}).length > 0,
                         createTime: stats.birthtimeMs,
                         updateTime: stats.mtimeMs,
                     };
