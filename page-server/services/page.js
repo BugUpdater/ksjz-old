@@ -302,7 +302,7 @@ function setUpPageServices(app) {
         }
     });
 
-    // curl http://localhost:8888/page-server/page/config\?id\=ly37r
+    // curl http://localhost:8888/page-server/page/config\?id\=f7jbd
     app.get(`${API_PREFIX}/page/config`, (req, res) => {
         try {
             const id = req.query.id;
