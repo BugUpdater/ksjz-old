@@ -30,6 +30,7 @@ export interface Page {
     tmplName: string
     userId: string
     domain?: string
+    modified: boolean
 }
 
 export interface PageConfig extends Page {
