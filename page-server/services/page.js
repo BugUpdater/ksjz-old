@@ -49,6 +49,11 @@ function deleteCustomScript(pageId) {
     }
 }
 
+function readCustomScript(pageId) {
+    const { customScriptPath } = pathResolve({ pageId });
+    return readFile(customScriptPath);
+}
+
 /**
  * @type {PageInjectCase[]}
  * @note
@@ -62,8 +67,7 @@ const pageInjectors = [
         (options) => {
             const { node, document, pageId } = options;
 
-            const { customScriptPath } = pathResolve({ pageId });
-            const customScript = readFile(customScriptPath);
+            const customScript = readCustomScript(pageId);
             if (!customScript) {
                 return;
             }
@@ -489,8 +493,8 @@ function setUpPageServices(app) {
         }
     });
 
-    // curl -X POST http://localhost:8888/page-server/page/save-script -H "Content-Type: application/json" -d '{"id": "f7jbd", "script": "console.log('\''Custom script executed'\'');"}'
-    app.post(`${API_PREFIX}/page/save-script`, (req, res) => {
+    // curl -X POST http://localhost:8888/page-server/page/script/save -H "Content-Type: application/json" -d '{"id": "f7jbd", "script": "console.log('\''Custom script executed'\'');"}'
+    app.post(`${API_PREFIX}/page/script/save`, (req, res) => {
         try {
             const { id, script } = req.body;
             if (!id) {
@@ -532,6 +536,41 @@ function setUpPageServices(app) {
             res.status(200).json({
                 success: false,
                 message: `自定义脚本保存出错`,
+                error: err.message
+            });
+        }
+    });
+
+    // curl http://localhost:8888/page-server/page/script/query\?id\=f7jbd
+    app.get(`${API_PREFIX}/page/script/query`, (req, res) => {
+        try {
+            const id = req.query.id;
+            if (!id) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少id',
+                });
+            }
+
+            const existError = checkPageExist(id);
+            if (existError) {
+                return res.status(200).json(existError);
+            }
+
+            const script = readCustomScript(id);
+
+            res.status(200).json({
+                success: true,
+                message: '自定义脚本查询成功',
+                data: {
+                    id,
+                    script,
+                },
+            });
+        } catch (err) {
+            res.status(200).json({
+                success: false,
+                message: `自定义脚本查询出错`,
                 error: err.message
             });
         }
