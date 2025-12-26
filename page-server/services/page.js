@@ -12,6 +12,7 @@ const {
     SERVER_DATA_ROOT,
     getRandomString,
     pathResolve,
+    readFile,
     readJsonFile,
     TEST_USER_ID,
     PAGE_CONFIG_ROOT,
@@ -21,7 +22,32 @@ const {
     writeFile,
 } = require('../utils');
 
-let n = 0;
+/**
+ * @param {string} script
+ */
+function wrapCustomScript(script) {
+    return `
+        (function() {
+            try {
+                ${script}
+            } catch (error) {
+                console.error('Custom script error:', error);
+            }
+        }());
+    `;
+}
+
+function saveCustomScript(pageId, script) {
+    const { customScriptPath } = pathResolve({ pageId });
+    writeFile(customScriptPath, script);
+}
+
+function deleteCustomScript(pageId) {
+    const { customScriptPath } = pathResolve({ pageId });
+    if (fs.existsSync(customScriptPath)) {
+        fs.unlinkSync(customScriptPath);
+    }
+}
 
 /**
  * @type {PageInjectCase[]}
@@ -36,9 +62,15 @@ const pageInjectors = [
         (options) => {
             const { node, document, pageId } = options;
 
+            const { customScriptPath } = pathResolve({ pageId });
+            const customScript = readFile(customScriptPath);
+            if (!customScript) {
+                return;
+            }
+
             const headEl = /** @type {HTMLHeadElement} */ (node);
             const scriptEl = document.createElement('script');
-            scriptEl.text = `alert("Hello world! -- ${pageId}");`;
+            scriptEl.text = wrapCustomScript(customScript);
             headEl.appendChild(scriptEl);
         },
     ],
@@ -415,7 +447,7 @@ function setUpPageServices(app) {
     });
 
 
-    // curl -X POST http://localhost:8888/page-server/page/save -H "Content-Type: application/json" -d '{"id": "ly37r", "modifys": {"img-1u8k5": {"src": {"type": "set", "value": "https://img.freepik.com/free-vector/colorful-bird-illustration-gradient_343694-1741.jpg"}}}}'
+    // curl -X POST http://localhost:8888/page-server/page/save -H "Content-Type: application/json" -d '{"id": "f7jbd", "modifys": {"img-1u8k5": {"src": {"type": "set", "value": "https://img.freepik.com/free-vector/colorful-bird-illustration-gradient_343694-1741.jpg"}}}}'
     app.post(`${API_PREFIX}/page/save`, (req, res) => {
         try {
             const { id, modifys } = req.body;
@@ -452,6 +484,54 @@ function setUpPageServices(app) {
             res.status(200).json({
                 success: false,
                 message: `页面保存出错`,
+                error: err.message
+            });
+        }
+    });
+
+    // curl -X POST http://localhost:8888/page-server/page/save-script -H "Content-Type: application/json" -d '{"id": "f7jbd", "script": "console.log('\''Custom script executed'\'');"}'
+    app.post(`${API_PREFIX}/page/save-script`, (req, res) => {
+        try {
+            const { id, script } = req.body;
+            if (!id) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少id',
+                });
+            }
+            if (typeof script === 'undefined') {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少script',
+                });
+            }
+
+            const existError = checkPageExist(id);
+            if (existError) {
+                return res.status(200).json(existError);
+            }
+
+            // 自定义脚本保存或删除
+            if (script.trim()) {
+                // 保存
+                saveCustomScript(id, script.trim());
+            } else {
+                // 删除
+                deleteCustomScript(id);
+            }
+
+            // 重新生成页面
+            renderPage(id);
+
+            res.status(200).json({
+                success: true,
+                message: '自定义脚本保存成功',
+                data: { id },
+            });
+        } catch (err) {
+            res.status(200).json({
+                success: false,
+                message: `自定义脚本保存出错`,
                 error: err.message
             });
         }

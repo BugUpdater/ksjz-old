@@ -2,12 +2,23 @@ const fs = require("fs");
 const path = require('path');
 
 /**
+ * 读取文件，自动检查文件是否存在
+ */
+function readFile(filePath) {
+    if (fs.existsSync(filePath) && fs.lstatSync(filePath).isFile()) {
+        return fs.readFileSync(filePath, "utf-8");
+    }
+    return '';
+}
+
+/**
  * 读取并解析 JSON 文件
  */
 function readJsonFile(filePath) {
-    if (fs.existsSync(filePath) && fs.lstatSync(filePath).isFile()) {
+    const content = readFile(filePath);
+    if (content) {
         try {
-            return JSON.parse(fs.readFileSync(filePath, "utf-8"));
+            return JSON.parse(content);
         } catch (error) {
             console.error(`Error parsing JSON file (${filePath}):`, error);
         }
@@ -71,6 +82,7 @@ function moveDir(source, dest, backup = true) {
 }
 
 module.exports = {
+    readFile,
     readJsonFile,
     getBackupPath,
     writeFile,
