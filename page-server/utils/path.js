@@ -16,6 +16,8 @@ const SERVER_DATA_ROOT = path.resolve(__dirname, '../../page-server-data');
 const PAGE_CONFIG_ROOT = path.join(SERVER_DATA_ROOT, 'page');
 /** 已删除页面配置根目录 */
 const DELETED_PAGE_CONFIG_ROOT = path.join(SERVER_DATA_ROOT, 'deleted-page');
+/** 自定义脚本根目录 */
+const CUSTOM_SCRIPT_ROOT = path.join(SERVER_DATA_ROOT, 'custom-script');
 
 /** 文件上传根目录(子目录以用户id分类存放) */
 const UPLOAD_ROOT = path.resolve(__dirname, '../../uploads');
@@ -39,14 +41,22 @@ mkdirIfNotExist(
     SERVER_DATA_ROOT,
     PAGE_CONFIG_ROOT,
     DELETED_PAGE_CONFIG_ROOT,
+    CUSTOM_SCRIPT_ROOT,
     UPLOAD_ROOT,
 )
+
+const cachedPaths = new Map();
 
 /**
  * 路径解析
  */
 function pathResolve(info) {
     const { tmplId: _tmplId, pageId } = info;
+
+    const cachedKey = `${_tmplId}--${pageId}`;
+    if (cachedPaths.has(cachedKey)) {
+        return cachedPaths.get(cachedKey);
+    }
 
     const p = {
         /** 模板id */
@@ -85,6 +95,7 @@ function pathResolve(info) {
         p.pageId = pageId;
         p.pageConfigPath = path.join(PAGE_CONFIG_ROOT, `${pageId}.json`);
         p.deletedPageConfigPath = path.join(DELETED_PAGE_CONFIG_ROOT, `${pageId}.json`);
+        p.customScriptPath = path.join(CUSTOM_SCRIPT_ROOT, `${pageId}.js`);
         p.pageDir = path.join(SERVER_DATA_ROOT, pageId);
         p.sitePageDir = path.resolve(PAGE_SITE_ROOT, pageId);
         p.siteDeletedPageDir = path.resolve(PAGE_SITE_ROOT, `_${pageId}`);
@@ -114,6 +125,7 @@ function pathResolve(info) {
 
     console.log('------>> pathResolve:', p)
 
+    cachedPaths.set(cachedKey, p);
     return p;
 }
 
@@ -123,6 +135,7 @@ module.exports = {
     SERVER_DATA_ROOT,
     PAGE_CONFIG_ROOT,
     DELETED_PAGE_CONFIG_ROOT,
+    CUSTOM_SCRIPT_ROOT,
     UPLOAD_ROOT,
     mkdirIfNotExist,
     pathResolve,
