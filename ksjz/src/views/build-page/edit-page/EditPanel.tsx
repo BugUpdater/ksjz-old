@@ -614,6 +614,7 @@ const CustomScriptPanel = (props: EditPanelProps) => {
     const { success } = await savePageScript(pageId, content);
     if (success) {
       message.success('保存成功');
+      setSavedScript(content);
     }
     setSaving(false);
   }
