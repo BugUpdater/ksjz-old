@@ -51,6 +51,7 @@ const getDefaultPageConfig = (): PageConfig => ({
   tmplName: '',
   userId: '',
   data: {},
+  modified: false,
 })
 
 function EditPage() {
