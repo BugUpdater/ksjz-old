@@ -1,5 +1,5 @@
 /**
- * @import { ModifierCallback, RenderCallbackMap, TemplateConfig, PageConfig } from '../JSDocTypes.js'
+ * @import { ModifierCallback, PageInjectCase, RenderCallbackMap, TemplateConfig, PageConfig } from '../JSDocTypes.js'
  */
 
 const express = require('express');
@@ -18,7 +18,31 @@ const {
     modifyDomToHTML,
     appendTextValueKey,
     writeJsonFile,
+    writeFile,
 } = require('../utils');
+
+let n = 0;
+
+/**
+ * @type {PageInjectCase[]}
+ * @note
+ * - 元素节点 Node.ELEMENT_NODE === 1
+ * - 文本节点 Node.TEXT_NODE === 3
+ */
+const pageInjectors = [
+    // head 注入自定义脚本
+    [
+        node => node.nodeName && node.nodeName.toLowerCase() === 'head',
+        (options) => {
+            const { node, document, pageId } = options;
+
+            const headEl = /** @type {HTMLHeadElement} */ (node);
+            const scriptEl = document.createElement('script');
+            scriptEl.text = `alert("Hello world! -- ${pageId}");`;
+            headEl.appendChild(scriptEl);
+        },
+    ],
+];
 
 /**
  * @type {RenderCallbackMap}
@@ -28,10 +52,10 @@ const {
  */
 const pageConfigRenders = {
     // 图片
-    'img': ({ node, tmplElId, tmplConfig, pageConfig }) => {
+    'img': ({ element, tmplElId, tmplConfig, pageConfig }) => {
         const { data: pageData = {} } = pageConfig;
 
-        const imgEl = /** @type {HTMLImageElement} */ (node);
+        const imgEl = /** @type {HTMLImageElement} */ (element);
         const config = pageData[tmplElId];
 
         if (!config) {
@@ -43,7 +67,7 @@ const pageConfigRenders = {
     },
 
     // 文本
-    'txt': ({ node, tmplElId, tmplConfig, pageConfig }) => {
+    'txt': ({ element, tmplElId, tmplConfig, pageConfig }) => {
         const { data: tmplData = {} } = tmplConfig;
         const { data: pageData = {} } = pageConfig;
 
@@ -61,7 +85,7 @@ const pageConfigRenders = {
             return;
         }
 
-        const textNode = /** @type {Text} */ (node.childNodes[index]);
+        const textNode = /** @type {Text} */ (element.childNodes[index]);
 
         if (!textNode || !textNode.nodeValue) {
             return;
@@ -75,10 +99,10 @@ const pageConfigRenders = {
     },
 
     // 链接
-    'link': ({ node, tmplElId, tmplConfig, pageConfig }) => {
+    'link': ({ element, tmplElId, tmplConfig, pageConfig }) => {
         const { data: pageData = {} } = pageConfig;
 
-        const linkEl = /** @type {HTMLAnchorElement} */ (node);
+        const linkEl = /** @type {HTMLAnchorElement} */ (element);
         const config = pageData[tmplElId];
 
         if (!config) {
@@ -199,8 +223,29 @@ function renderPage(id) {
             // });
 
             /** @type ModifierCallback */
-            const modifier = (/** @type {HTMLElement} */ node) => {
-                const mergedId = node.dataset.tmplElId;
+            const modifier = (node, document) => {
+                const injectParams = {
+                    node,
+                    document,
+                    pageId: id,
+                    tmplConfig,
+                    pageConfig,
+                };
+
+                pageInjectors.forEach(([condition, injectFunc]) => {
+                    if (condition(node)) {
+                        injectFunc(injectParams);
+                    }
+                });
+
+                if (node.nodeType !== 1 /* Node.ELEMENT_NODE */) {
+                    return;
+                }
+
+                /** @type {HTMLElement} */
+                const element = node;
+
+                const mergedId = element.dataset.tmplElId;
                 if (!mergedId) {
                     return;
                 }
@@ -210,31 +255,31 @@ function renderPage(id) {
                     const renderFunc = pageConfigRenders[type];
                     if (renderFunc) {
                         renderFunc({
-                            node,
+                            ...injectParams,
+                            element,
                             tmplElId,
-                            tmplConfig,
-                            pageConfig,
                         });
                     }
                 });
             };
-
+            // NodeFilter.SHOW_ALL
             const updatedContent = modifyDomToHTML(
                 content,
-                modifier,
-                1, // NodeFilter.SHOW_ELEMENT
-                {
-                    acceptNode: function (/** @type {HTMLElement} */ node) {
-                        return node.dataset.tmplElId
-                            ? 1 // NodeFilter.FILTER_ACCEPT
-                            // FILTER_REJECT 会把当前节点及其全部子节点都跳过，改用 FILTER_SKIP，只跳过当前节点并继续遍历子节点
-                            // : 2; // NodeFilter.FILTER_REJECT
-                            : 3; // NodeFilter.FILTER_SKIP
-                    }
-                },
+                modifier
+                // 为支持脚本注入等功能，这里改成遍历所有节点
+                // 1, // NodeFilter.SHOW_ELEMENT
+                // {
+                //     acceptNode: function (/** @type {HTMLElement} */ node) {
+                //         return node.dataset.tmplElId
+                //             ? 1 // NodeFilter.FILTER_ACCEPT
+                //             // FILTER_REJECT 会把当前节点及其全部子节点都跳过，改用 FILTER_SKIP，只跳过当前节点并继续遍历子节点
+                //             // : 2; // NodeFilter.FILTER_REJECT
+                //             : 3; // NodeFilter.FILTER_SKIP
+                //     }
+                // },
             );
 
-            fs.writeFileSync(htmlFilePath, updatedContent, "utf-8");
+            writeFile(htmlFilePath, updatedContent, { backup: false });
 
             console.log(`Rendered ${htmlFilePath}`);
         });

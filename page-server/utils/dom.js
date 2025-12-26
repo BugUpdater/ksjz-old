@@ -49,14 +49,14 @@ function modifyDomToHTML(htmlString, modifier, whatToShow, filter) {
     const { document } = jsDom.window;
 
     const walker = document.createTreeWalker(
-        document.body,
+        document.documentElement,
         whatToShow,
         filter,
     );
 
     let node;
     while (node = walker.nextNode()) {
-        modifier && modifier(node);
+        modifier && modifier(node, document);
     }
 
     return jsDom.serialize();

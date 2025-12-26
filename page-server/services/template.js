@@ -1,5 +1,5 @@
 /**
- * @import { ModifierCallback, InjectCase, ModifyElType, PosInfo, InjectCallbackParams, TemplateConfig, PositionInfo } from '../JSDocTypes.js'
+ * @import { ModifierCallback, TemplateInjectCase, ModifyElType, PosInfo, TemplateInjectParams, TemplateConfig, PositionInfo } from '../JSDocTypes.js'
  */
 
 const express = require('express');
@@ -17,6 +17,8 @@ const {
     getNodeIndex,
     appendTextValueKey,
     moveDir,
+    writeFile,
+    writeJsonFile,
 } = require('../utils');
 
 /**
@@ -34,7 +36,7 @@ function injectTmplElId(el, id) {
 }
 
 /**
- * @param {InjectCallbackParams} options
+ * @param {TemplateInjectParams} options
  * @param {string} key
  * @param {PosInfo} posInfo
  * @returns {string | null}
@@ -70,7 +72,7 @@ function getExistIdByPosInfo(options, key, posInfo) {
 /**
  * 生成位置信息
  * @note 模板重复解析时保证elId不变，页面配置仍有效，这样就不需要校验 parseId 是否一致
- * @param {InjectCallbackParams} options
+ * @param {TemplateInjectParams} options
  * @param {ModifyElType} type
  * @param {HTMLElement} el
  * @param {string} key
@@ -107,7 +109,7 @@ function generatePosInfo(options, type, el, key, props) {
 }
 
 /**
- * @type {InjectCase[]}
+ * @type {TemplateInjectCase[]}
  * @note
  * - 元素节点 Node.ELEMENT_NODE === 1
  * - 文本节点 Node.TEXT_NODE === 3
@@ -229,11 +231,7 @@ function createPosFileFromConfig(id, name) {
         })
     }
 
-    if (fs.existsSync(sitePositionInfoPath)) {
-        const backupPath = path.join(siteTmplDir, `position-info_bk_${Date.now()}.json`);
-        fs.renameSync(sitePositionInfoPath, backupPath);
-    }
-    fs.writeFileSync(sitePositionInfoPath, JSON.stringify(positionInfo, null, 2), "utf-8");
+    writeJsonFile(sitePositionInfoPath, positionInfo);
 
     return {
         success: true,
@@ -305,11 +303,12 @@ function parseTemplate(id, name) {
         // });
 
         /** @type ModifierCallback */
-        const modifier = (node) => {
+        const modifier = (node, document) => {
             tmplElIdInjectors.forEach(([condition, injectFunc]) => {
                 if (condition(node)) {
                     injectFunc({
                         node,
+                        document,
                         tmplConfig,
                         positionInfo,
                         existTmplConfig,
@@ -321,13 +320,13 @@ function parseTemplate(id, name) {
 
         const updatedContent = modifyDomToHTML(content, modifier);
 
-        fs.writeFileSync(htmlFilePath, updatedContent, "utf-8");
+        writeFile(htmlFilePath, updatedContent, { backup: false });
 
         console.log(`Parsed ${htmlFilePath}`);
     });
 
-    fs.writeFileSync(tmplConfigPath, JSON.stringify(tmplConfig, null, 2), "utf-8");
-    fs.writeFileSync(positionInfoPath, JSON.stringify(positionInfo, null, 2), "utf-8");
+    writeJsonFile(tmplConfigPath, tmplConfig);
+    writeJsonFile(positionInfoPath, positionInfo);
 
     console.log(`Wrote tmpl-config.json for ${id}`);
 

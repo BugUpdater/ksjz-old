@@ -41,6 +41,7 @@
 /**
  * @callback ModifierCallback
  * @param {Node} node
+ * @param {Document} document
  * @returns {void}
  */
 
@@ -51,8 +52,21 @@
  */
 
 /**
- * @typedef {object} InjectCallbackParams
+ * @template T
+ * @callback InjectCallback
+ * @param {T} options
+ * @returns {void}
+ */
+
+/**
+ * @template T
+ * @typedef {[ModifyCondition, InjectCallback<T>]} InjectCase
+ */
+
+/**
+ * @typedef {object} TemplateInjectParams
  * @property {Node} node
+ * @property {Document} document
  * @property {TemplateConfig} tmplConfig
  * @property {PositionInfo} positionInfo
  * @property {TemplateConfig | null} existTmplConfig
@@ -60,21 +74,24 @@
  */
 
 /**
- * @callback InjectCallback
- * @param {InjectCallbackParams} options
- * @returns {void}
+ * @typedef {InjectCase<TemplateInjectParams>} TemplateInjectCase
  */
 
 /**
- * @typedef {[ModifyCondition, InjectCallback]} InjectCase
- */
-
-/**
- * @typedef {object} RenderCallbackParams
+ * @typedef {object} PageInjectParams
  * @property {Node} node
- * @property {string} tmplElId
+ * @property {Document} document
+ * @property {string} pageId
  * @property {TemplateConfig} tmplConfig
  * @property {PageConfig} pageConfig
+ */
+
+/**
+ * @typedef {InjectCase<PageInjectParams>} PageInjectCase
+ */
+
+/**
+ * @typedef {PageInjectParams & {element: HTMLElement, tmplElId: string}} RenderCallbackParams
  */
 
 /**
