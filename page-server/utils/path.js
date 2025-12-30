@@ -53,10 +53,10 @@ const cachedPaths = new Map();
 function pathResolve(info) {
     const { tmplId: _tmplId, pageId } = info;
 
-    const cachedKey = `${_tmplId}--${pageId}`;
-    if (cachedPaths.has(cachedKey)) {
-        return cachedPaths.get(cachedKey);
-    }
+    // const cachedKey = `${_tmplId}--${pageId}`;
+    // if (cachedPaths.has(cachedKey)) {
+    //     return cachedPaths.get(cachedKey);
+    // }
 
     const p = {
         /** 模板id */
