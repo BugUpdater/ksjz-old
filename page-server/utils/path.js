@@ -125,7 +125,7 @@ function pathResolve(info) {
 
     console.log('------>> pathResolve:', p)
 
-    cachedPaths.set(cachedKey, p);
+    // cachedPaths.set(cachedKey, p);
     return p;
 }
 
