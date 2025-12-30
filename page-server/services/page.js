@@ -20,6 +20,7 @@ const {
     appendTextValueKey,
     writeJsonFile,
     writeFile,
+    moveDir,
 } = require('../utils');
 
 /**
@@ -322,10 +323,7 @@ function renderPage(id) {
     }
 
     // After rendering, move the page directory to the site page directory
-    if (fs.existsSync(sitePageDir)) {
-        fs.rmSync(sitePageDir, { recursive: true, force: true });
-    }
-    fs.renameSync(pageDir, sitePageDir);
+    moveDir(pageDir, sitePageDir, false);
     console.log(`Moved rendered page to site directory: ${sitePageDir}`);
 }
 
