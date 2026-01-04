@@ -76,7 +76,7 @@ const pageInjectors = [
             const headEl = /** @type {HTMLHeadElement} */ (node);
             const scriptEl = document.createElement('script');
             scriptEl.text = wrapCustomScript(customScript);
-            headEl.appendChild(scriptEl);
+            headEl.insertBefore(scriptEl, headEl.firstElementChild);
         },
     ],
 ];
