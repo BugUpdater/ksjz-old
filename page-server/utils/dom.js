@@ -49,7 +49,7 @@ function modifyDomToHTML(htmlString, modifier, whatToShow, filter) {
     const { document } = jsDom.window;
 
     const walker = document.createTreeWalker(
-        document.documentElement,
+        document,
         whatToShow,
         filter,
     );

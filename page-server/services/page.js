@@ -62,21 +62,23 @@ function readCustomScript(pageId) {
  * - 文本节点 Node.TEXT_NODE === 3
  */
 const pageInjectors = [
-    // head 注入自定义脚本
+    // 注入自定义脚本
     [
-        node => node.nodeName && node.nodeName.toLowerCase() === 'head',
+        node => node.nodeType === 1 && node.nodeName && node.nodeName.toLowerCase() === 'html',
         (options) => {
-            const { node, document, pageId } = options;
+            const { document, pageId } = options;
 
             const customScript = readCustomScript(pageId);
             if (!customScript) {
                 return;
             }
 
-            const headEl = /** @type {HTMLHeadElement} */ (node);
             const scriptEl = document.createElement('script');
             scriptEl.text = wrapCustomScript(customScript);
-            headEl.insertBefore(scriptEl, headEl.firstElementChild);
+
+            // 脚本放在 body 第一个 script 元素前面，保证在其它脚本执行前执行，且这里通常是在 body 页面结构之后，能保证 DOM 已经基本加载完成
+            const firstBodyScript = document.querySelector('body > script');
+            document.body.insertBefore(scriptEl, firstBodyScript);
         },
     ],
 ];
