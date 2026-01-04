@@ -28,13 +28,13 @@ const {
  */
 function wrapCustomScript(script) {
     return `
-        window.addEventListener('load', () => {
+        (function() {
             try {
                 ${script}
             } catch (error) {
                 console.error('Custom script error:', error);
             }
-        })
+        }());
     `;
 }
 
