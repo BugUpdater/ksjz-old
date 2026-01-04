@@ -64,6 +64,7 @@ function readCustomScript(pageId) {
 const pageInjectors = [
     // 注入自定义脚本
     [
+        // 以 html 节点为条件，保证只执行一次
         node => node.nodeType === 1 && node.nodeName && node.nodeName.toLowerCase() === 'html',
         (options) => {
             const { document, pageId } = options;
