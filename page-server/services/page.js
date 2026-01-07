@@ -432,7 +432,7 @@ function setUpPageServices(app) {
                 });
             }
 
-            // 允许指定 id 创建
+            // 允许指定 id 创建 todo: 唯一性校验
             const newId = id || getRandomString();
             initPageConfig(tmplId, newId, name || newId, TEST_USER_ID);
 
