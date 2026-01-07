@@ -55,6 +55,7 @@ const getDefaultPageConfig = (): PageConfig => ({
 })
 
 function EditPage() {
+  document.domain = 'ksjz.store';
   const pageIframe = useRef<HTMLIFrameElement>(null)
   const timerManagerRef = useRef<TimerManager>(null)
 
