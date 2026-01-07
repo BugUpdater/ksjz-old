@@ -106,6 +106,10 @@ function setUpHnanstServices(app) {
             data: readFile(icpPath) || ""
         });
     });
+
+    app.get(`${API_PREFIX}/hnanst/nportal/fwebapi/cms/lowcode/crumbs/getCrumbs`, (req, res) => {
+        res.status(200).json({ "msg": "success", "data": { "code": "200", "name": "食品乳化剂", "list": [] }, "status": "200" });
+    });
 }
 
 module.exports = {
