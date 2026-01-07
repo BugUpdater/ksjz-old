@@ -424,7 +424,7 @@ function setUpPageServices(app) {
     // curl -X POST http://localhost:8888/page-server/page/new -H "Content-Type: application/json" -d '{"templateId": "rsw5x"}'
     app.post(`${API_PREFIX}/page/new`, (req, res) => {
         try {
-            const { templateId: tmplId, name } = req.body;
+            const { templateId: tmplId, name, id } = req.body;
             if (!tmplId) {
                 return res.status(200).json({
                     success: false,
@@ -432,7 +432,8 @@ function setUpPageServices(app) {
                 });
             }
 
-            const newId = getRandomString();
+            // 允许指定 id 创建
+            const newId = id || getRandomString();
             initPageConfig(tmplId, newId, name || newId, TEST_USER_ID);
 
             renderPage(newId);
