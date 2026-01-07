@@ -94,7 +94,7 @@ function setUpHnanstServices(app) {
         });
     });
 
-    app.get(`${API_PREFIX}/hnanst/trustedauthfile.json`, (req, res) => {
+    app.get(`${API_PREFIX}/hnanst/trustedauthfilejson`, (req, res) => {
         res.status(200).json({});
     });
 
