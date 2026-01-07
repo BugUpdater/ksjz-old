@@ -284,7 +284,7 @@ function parseTemplate(id, name) {
     const existTmplConfig = readJsonFile(siteTmplConfigPath);
     const existPositionInfo = readJsonFile(sitePositionInfoPath);
 
-    fs.readdirSync(tmplDir).forEach((file) => {
+    fs.readdirSync(tmplDir, { recursive: true }).forEach((file) => {
         if (!file.endsWith(".html")) {
             return;
         }
