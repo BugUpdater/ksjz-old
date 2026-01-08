@@ -7,7 +7,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const apiBackends = {
   local: {
-    target: 'http://localhost:8888',
+    target: 'http://localhost:8880',
     rewrite: (path: string) => path.replace(/^\/api/, ''),
 
   },
