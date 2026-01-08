@@ -46,6 +46,8 @@ export default App
 
 ## 产物分析
 
-```sh
+Ref: <https://stackoverflow.com/questions/75746767/is-there-any-bundle-analyzer-for-vite>
 
+```sh
 npx vite-bundle-visualizer
+```
