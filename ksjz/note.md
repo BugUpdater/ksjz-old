@@ -43,3 +43,9 @@ export default App
 
 
 `sass-embedded` 包比 `sass` 包速度更快，参考: <https://github.com/vitejs/vite/issues/6734>
+
+## 产物分析
+
+```sh
+
+npx vite-bundle-visualizer
