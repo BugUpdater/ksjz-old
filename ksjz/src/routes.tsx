@@ -11,7 +11,8 @@ import About from "./views/about";
 import BuildPage from "./views/build-page/index.tsx";
 import MyPage from "./views/build-page/MyPage.tsx";
 import PageTemplate from "./views/build-page/PageTemplate.tsx";
-import EditPage from "./views/build-page/edit-page/index.tsx";
+// lazy
+// import EditPage from "./views/build-page/edit-page/index.tsx";
 
 const router = createBrowserRouter([
   {
@@ -45,7 +46,12 @@ const router = createBrowserRouter([
 
   {
     path: "/build-page/edit-page",
-    Component: EditPage,
+    lazy: async () => {
+      const { default: EditPage } = await import("./views/build-page/edit-page/index.tsx");
+      return {
+        Component: EditPage,
+      };
+    },
   },
 ]);
 
