@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Splitter } from 'antd';
+import { Spin, Splitter } from 'antd';
 import { useMount } from 'ahooks';
 import { cloneDeep } from 'lodash-es';
 
@@ -316,22 +316,25 @@ function EditPage() {
         </Splitter.Panel>
 
         <Splitter.Panel collapsible defaultSize={500} min={500} max={'80%'}>
-          <EditPanel
-            iframeInited={iframeInited}
-            pageId={pageId}
-            pageUrl={pageUrl}
-            tmplConfig={tmplConfig}
-            pageConfig={pageConfig}
-            pageModifys={pageModifys}
-            pageModifysRef={pageModifysRef}
-            iframeWin={iframeWin}
-            iframeDoc={iframeDoc}
-            visibleMap={visibleMap}
-            timerManagerRef={timerManagerRef}
-            onModify={handleModify}
-            onOperateComplete={handleOperateComplete}
-            onRefresh={fetchConfig}
-          />
+          {iframeInited ? (
+            <EditPanel
+              pageId={pageId}
+              pageUrl={pageUrl}
+              tmplConfig={tmplConfig}
+              pageConfig={pageConfig}
+              pageModifys={pageModifys}
+              pageModifysRef={pageModifysRef}
+              iframeWin={iframeWin}
+              iframeDoc={iframeDoc}
+              visibleMap={visibleMap}
+              timerManagerRef={timerManagerRef}
+              onModify={handleModify}
+              onOperateComplete={handleOperateComplete}
+              onRefresh={fetchConfig}
+            />
+          ) : (
+            <Spin tip="页面解析中"><div style={{ padding: 200 }} /></Spin>
+          )}
         </Splitter.Panel>
       </Splitter>
     </div>

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type JSX } from "react";
 import { useMount, useUnmount } from "ahooks";
-import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space, Empty, Spin, Input, Flex, Tooltip } from "antd";
+import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space, Empty, Input, Flex, Tooltip } from "antd";
 import { pick } from "lodash-es";
 import { isDev } from "@build-page/utils/common"
 import { toAbsoluteUrl, isBlobUrl } from '@build-page/utils/url';
@@ -637,7 +637,6 @@ const CustomScriptPanel = (props: EditPanelProps) => {
 }
 
 interface EditPanelProps {
-  iframeInited: boolean;
   pageId: string;
   pageUrl: string;
   tmplConfig: TemplateConfig;
@@ -655,7 +654,6 @@ interface EditPanelProps {
 
 function EditPanel(props: EditPanelProps) {
   const {
-    iframeInited,
     pageId,
     tmplConfig,
     pageConfig,
@@ -717,10 +715,6 @@ function EditPanel(props: EditPanelProps) {
     console.log('pageModifys:', pageModifys)
     console.log('pageModifysRef:', pageModifysRef)
     console.log('localImageData:', localImageData)
-  }
-
-  if (!iframeInited) {
-    return <Spin tip="页面解析中"><div style={{ padding: 200 }} /></Spin>
   }
 
   const handleStopPageAnimate: React.MouseEventHandler<HTMLElement> = () => {
