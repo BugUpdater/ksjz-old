@@ -5,7 +5,7 @@ import { cloneDeep } from 'lodash-es';
 
 import EditPanel from './EditPanel';
 import styles from './index.module.scss'
-import { getPageId } from "@build-page/utils/common"
+import { MAIN_DOMAIN, getPageId } from "@build-page/utils/common"
 import { getPageUrl } from '@build-page/utils/url';
 import { getTimerManager, type TimerManager } from '@build-page/utils/animation';
 import type { ElementInfo } from './types';
@@ -55,7 +55,7 @@ const getDefaultPageConfig = (): PageConfig => ({
 })
 
 function EditPage() {
-  document.domain = 'ksjz.store';
+  location.hostname.endsWith(MAIN_DOMAIN) && (document.domain = MAIN_DOMAIN)
   const pageIframe = useRef<HTMLIFrameElement>(null)
   const timerManagerRef = useRef<TimerManager>(null)
 
@@ -79,6 +79,7 @@ function EditPage() {
 
   const iframeWin = useRef<Window>(null)
   const iframeDoc = useRef<Document>(null)
+  const [iframeInited, setIframeInited] = useState(false)
   const [visibleMap, setVisibleElements] = useState<Map<string, ElementInfo>>(new Map())
 
   const deleteVisibleElement = (tmplElId: string) => {
@@ -196,6 +197,8 @@ function EditPage() {
         iframeDoc.current = doc
 
         observer = handleIframeInit(win, doc!, listenElementVisible) || null
+
+        setIframeInited(true)
       })
     }
 
@@ -314,6 +317,7 @@ function EditPage() {
 
         <Splitter.Panel collapsible defaultSize={500} min={500} max={'80%'}>
           <EditPanel
+            iframeInited={iframeInited}
             pageId={pageId}
             pageUrl={pageUrl}
             tmplConfig={tmplConfig}

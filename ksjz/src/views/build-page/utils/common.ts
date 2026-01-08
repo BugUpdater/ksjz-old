@@ -1,3 +1,5 @@
+export const MAIN_DOMAIN = 'ksjz.store'
+
 export const isDev = process.env.NODE_ENV === 'development'
 
 // dev edit-page

@@ -637,6 +637,7 @@ const CustomScriptPanel = (props: EditPanelProps) => {
 }
 
 interface EditPanelProps {
+  iframeInited: boolean;
   pageId: string;
   pageUrl: string;
   tmplConfig: TemplateConfig;
@@ -654,13 +655,12 @@ interface EditPanelProps {
 
 function EditPanel(props: EditPanelProps) {
   const {
+    iframeInited,
     pageId,
     tmplConfig,
     pageConfig,
     pageModifys,
     pageModifysRef,
-    iframeWin,
-    iframeDoc,
     visibleMap,
     timerManagerRef,
   } = props;
@@ -719,7 +719,7 @@ function EditPanel(props: EditPanelProps) {
     console.log('localImageData:', localImageData)
   }
 
-  if (!iframeWin.current || !iframeDoc.current) {
+  if (!iframeInited) {
     return <Spin tip="页面解析中"><div style={{ padding: 200 }} /></Spin>
   }
 
