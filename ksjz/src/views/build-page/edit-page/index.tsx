@@ -5,7 +5,7 @@ import { cloneDeep } from 'lodash-es';
 
 import EditPanel from './EditPanel';
 import styles from './index.module.scss'
-import { MAIN_DOMAIN, getPageId } from "@build-page/utils/common"
+import { getPageId } from "@build-page/utils/common"
 import { getPageUrl } from '@build-page/utils/url';
 import { getTimerManager, type TimerManager } from '@build-page/utils/animation';
 import type { ElementInfo } from './types';
@@ -55,7 +55,6 @@ const getDefaultPageConfig = (): PageConfig => ({
 })
 
 function EditPage() {
-  location.hostname.endsWith(MAIN_DOMAIN) && (document.domain = MAIN_DOMAIN)
   const pageIframe = useRef<HTMLIFrameElement>(null)
   const timerManagerRef = useRef<TimerManager>(null)
 
