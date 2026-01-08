@@ -7,7 +7,7 @@ module.exports = {
       instances: 'max',
       // 是否启动监听
       watch: true,
-      env: { NODE_ENV: 'production', PORT: 8888 },
+      env: { NODE_ENV: 'production', PORT: 8880 },
     },
   ],
 };

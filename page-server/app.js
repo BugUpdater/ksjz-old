@@ -3,7 +3,7 @@ const express = require('express');
 const { setUpServices } = require('./services');
 
 const app = express();
-const port = process.env.PORT || 8888;
+const port = process.env.PORT || 8880;
 
 // Middleware
 app.use(express.json());

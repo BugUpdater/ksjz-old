@@ -345,7 +345,7 @@ function parseTemplate(id, name) {
  * @param {express.Express} app
  */
 function setUpTemplateServices(app) {
-    // curl -X POST http://localhost:8888/page-server/template/parse -H "Content-Type: application/json" -d '{"id": "rsw5x", "name": "MyBiz"}'
+    // curl -X POST http://localhost:8880/page-server/template/parse -H "Content-Type: application/json" -d '{"id": "rsw5x", "name": "MyBiz"}'
     app.post(`${API_PREFIX}/template/parse`, (req, res) => {
         try {
             const { id, name } = req.body;
@@ -368,7 +368,7 @@ function setUpTemplateServices(app) {
         }
     })
 
-    // curl -X POST http://localhost:8888/page-server/template/_fixPosFile -H "Content-Type: application/json" -d '{"id": "rsw5x", "name": "MyBiz"}'
+    // curl -X POST http://localhost:8880/page-server/template/_fixPosFile -H "Content-Type: application/json" -d '{"id": "rsw5x", "name": "MyBiz"}'
     app.post(`${API_PREFIX}/template/_fixPosFile`, (req, res) => {
         try {
             const { id, name } = req.body;
@@ -391,7 +391,7 @@ function setUpTemplateServices(app) {
         }
     })
 
-    // curl http://localhost:8888/page-server/template/list
+    // curl http://localhost:8880/page-server/template/list
     app.get(`${API_PREFIX}/template/list`, (req, res) => {
         try {
             const tmpls = fs
@@ -436,7 +436,7 @@ function setUpTemplateServices(app) {
         }
     })
 
-    // curl http://localhost:8888/page-server/template/config\?id\=rsw5x
+    // curl http://localhost:8880/page-server/template/config\?id\=rsw5x
     app.get(`${API_PREFIX}/template/config`, (req, res) => {
         try {
             const id = req.query.id;

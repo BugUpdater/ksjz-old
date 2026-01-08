@@ -334,7 +334,7 @@ function renderPage(id) {
  * @param {express.Express} app
  */
 function setUpPageServices(app) {
-    // curl http://localhost:8888/page-server/page/list
+    // curl http://localhost:8880/page-server/page/list
     app.get(`${API_PREFIX}/page/list`, (req, res) => {
         try {
             const pages = fs
@@ -385,7 +385,7 @@ function setUpPageServices(app) {
         }
     });
 
-    // curl http://localhost:8888/page-server/page/config\?id\=f7jbd
+    // curl http://localhost:8880/page-server/page/config\?id\=f7jbd
     app.get(`${API_PREFIX}/page/config`, (req, res) => {
         try {
             const id = req.query.id;
@@ -421,7 +421,7 @@ function setUpPageServices(app) {
         }
     })
 
-    // curl -X POST http://localhost:8888/page-server/page/new -H "Content-Type: application/json" -d '{"templateId": "rsw5x"}'
+    // curl -X POST http://localhost:8880/page-server/page/new -H "Content-Type: application/json" -d '{"templateId": "rsw5x"}'
     app.post(`${API_PREFIX}/page/new`, (req, res) => {
         try {
             const { templateId: tmplId, name, id } = req.body;
@@ -453,7 +453,7 @@ function setUpPageServices(app) {
     });
 
 
-    // curl -X POST http://localhost:8888/page-server/page/save -H "Content-Type: application/json" -d '{"id": "f7jbd", "modifys": {"img-1u8k5": {"src": {"type": "set", "value": "https://img.freepik.com/free-vector/colorful-bird-illustration-gradient_343694-1741.jpg"}}}}'
+    // curl -X POST http://localhost:8880/page-server/page/save -H "Content-Type: application/json" -d '{"id": "f7jbd", "modifys": {"img-1u8k5": {"src": {"type": "set", "value": "https://img.freepik.com/free-vector/colorful-bird-illustration-gradient_343694-1741.jpg"}}}}'
     app.post(`${API_PREFIX}/page/save`, (req, res) => {
         try {
             const { id, modifys } = req.body;
@@ -495,7 +495,7 @@ function setUpPageServices(app) {
         }
     });
 
-    // curl -X POST http://localhost:8888/page-server/page/script/save -H "Content-Type: application/json" -d '{"id": "f7jbd", "script": "console.log('\''Custom script executed'\'');"}'
+    // curl -X POST http://localhost:8880/page-server/page/script/save -H "Content-Type: application/json" -d '{"id": "f7jbd", "script": "console.log('\''Custom script executed'\'');"}'
     app.post(`${API_PREFIX}/page/script/save`, (req, res) => {
         try {
             const { id, script } = req.body;
@@ -543,7 +543,7 @@ function setUpPageServices(app) {
         }
     });
 
-    // curl http://localhost:8888/page-server/page/script/query\?id\=f7jbd
+    // curl http://localhost:8880/page-server/page/script/query\?id\=f7jbd
     app.get(`${API_PREFIX}/page/script/query`, (req, res) => {
         try {
             const id = req.query.id;
@@ -578,7 +578,7 @@ function setUpPageServices(app) {
         }
     });
 
-    // curl -X POST http://localhost:8888/page-server/page/delete -H "Content-Type: application/json" -d '{"id": "upzpz"}'
+    // curl -X POST http://localhost:8880/page-server/page/delete -H "Content-Type: application/json" -d '{"id": "upzpz"}'
     app.post(`${API_PREFIX}/page/delete`, (req, res) => {
         try {
             const id = req.body.id;

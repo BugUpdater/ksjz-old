@@ -7,9 +7,9 @@ const { API_PREFIX, UPLOAD_ROOT, TEST_USER_ID, mkdirIfNotExist } = require('../u
 
 // 文件上传服务测试 ================================
 // # Single file
-// curl -X POST -F "file=@/path/to/your/file.jpg" http://localhost:8888/page-server/file/upload
+// curl -X POST -F "file=@/path/to/your/file.jpg" http://localhost:8880/page-server/file/upload
 // # Multiple files
-// curl -X POST -F "files=@file1.jpg" -F "files=@file2.pdf" http://localhost:8888/page-server/file/upload-multiple
+// curl -X POST -F "files=@file1.jpg" -F "files=@file2.pdf" http://localhost:8880/page-server/file/upload-multiple
 // 文件上传服务测试 ================================
 
 /**
