@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { CopyOutlined, DeleteOutlined, EditOutlined, ExclamationCircleFilled, EyeOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router';
+import { CopyOutlined, DeleteOutlined, EditOutlined, ExclamationCircleFilled, EyeOutlined, JavaScriptOutlined } from '@ant-design/icons';
 import { Card, Empty, Flex, message, Modal, Space, Spin, Tooltip } from 'antd';
 import { useBoolean, useMount } from "ahooks";
 import { getPageList, type Page, deletePage } from "@/services/build-page";
@@ -11,6 +12,9 @@ import styles from './MyPage.module.scss'
 const { Meta } = Card;
 const { confirm } = Modal;
 
+/** 是否显示自定义脚本 */
+const showCustomScript = !!localStorage.getItem('debug_show_custom_script');
+
 interface PageCardProps extends Page {
   onRefresh(): void;
 }
@@ -18,6 +22,7 @@ interface PageCardProps extends Page {
 const PageCard: React.FC<PageCardProps> = ({ id, name, tmplId, tmplName, domain, onRefresh }) => {
   const url = domain ? getDomainUrl(domain) : getPageUrl(id);
   const editUrl = isDev ? devEditPagePath : getEditPageUrl(id);
+  const navigate = useNavigate();
 
   const navigateToPage = makeStopPropagation(() => {
     window.open(url);
@@ -54,6 +59,10 @@ const PageCard: React.FC<PageCardProps> = ({ id, name, tmplId, tmplName, domain,
     });
   });
 
+  const handleScript = makeStopPropagation(() => {
+    navigate(`/build-page/customScript?pageId=${id}`);
+  });
+
   return (
     <Card
       className={styles.card}
@@ -75,6 +84,11 @@ const PageCard: React.FC<PageCardProps> = ({ id, name, tmplId, tmplName, domain,
         <Tooltip key="delete" title="删除">
           <DeleteOutlined onClick={handleDelete} />
         </Tooltip>,
+        showCustomScript ? (
+          <Tooltip key="script" title="自定义脚本">
+            <JavaScriptOutlined onClick={handleScript} />
+          </Tooltip>
+        ) : null,
       ]}
       onClick={navigateToPage}
     >

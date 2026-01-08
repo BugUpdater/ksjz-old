@@ -37,6 +37,15 @@ const router = createBrowserRouter([
         children: [
           { index: true, Component: MyPage },
           { path: "template", Component: PageTemplate },
+          {
+            path: "customScript",
+            lazy: async () => {
+              const { default: CustomScript } = await import("./views/build-page/CustomScript.tsx");
+              return {
+                Component: CustomScript,
+              };
+            },
+          },
           // edit-page 全屏展示，不用公共的 导航layout
           // { path: "edit-page", Component: EditPage },
         ],

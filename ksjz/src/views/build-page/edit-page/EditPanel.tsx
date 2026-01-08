@@ -8,12 +8,12 @@ import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
 import type { TimerManager } from '@build-page/utils/animation';
 import { addHighlightRect, getMultiLineTextRects, removeAllHighlightRect } from "@build-page/utils/dom";
-import { useMonacoEditor } from "@build-page/utils/editor";
 
 import type { ElementInfo } from "./types";
 import { ArrowRightOutlined, ExclamationCircleOutlined, FileSyncOutlined, PlusOutlined, ToolTwoTone } from "@ant-design/icons";
+import { uploadFile, savePage, type PageConfig, type TemplateConfig, type ElementModifys, type PageModifys } from "@/services/build-page";
+
 import styles from './EditPanel.module.scss'
-import { uploadFile, savePage, type PageConfig, type TemplateConfig, type ElementModifys, type PageModifys, getPageScript, savePageScript } from "@/services/build-page";
 
 const { TextArea } = Input;
 
@@ -589,53 +589,6 @@ const VisiblePanel = (props: EditPanelProps) => {
   )
 }
 
-/** 是否显示自定义脚本 */
-const showCustomScript = !!localStorage.getItem('debug_show_custom_script');
-
-const CustomScriptPanel = (props: EditPanelProps) => {
-  const { pageId } = props;
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [savedScript, setSavedScript] = useState('');
-  const [content, setContent] = useMonacoEditor(containerRef);
-  const [saving, setSaving] = useState(false);
-
-  useMount(async () => {
-    const { success, data } = await getPageScript(pageId)
-    if (!success) {
-      return
-    }
-    const script = data?.script || '';
-    setSavedScript(script);
-    setContent(script);
-  });
-
-  const handleSave = async () => {
-    setSaving(true);
-    const { success } = await savePageScript(pageId, content);
-    if (success) {
-      message.success('保存成功');
-      setSavedScript(content);
-    }
-    setSaving(false);
-  }
-
-  return (
-    <div>
-      自定义脚本(JavaScript):
-      <Button
-        type="primary"
-        size="small"
-        disabled={content === savedScript}
-        loading={saving}
-        onClick={handleSave}
-      >
-        保存
-      </Button>
-      <div className={styles.editor} ref={containerRef} />
-    </div>
-  )
-}
-
 interface EditPanelProps {
   pageId: string;
   pageUrl: string;
@@ -698,12 +651,6 @@ function EditPanel(props: EditPanelProps) {
         children: <p>所有元素(开发中...)</p>,
       },
     ]
-
-    showCustomScript && tabs.push({
-      key: 'customScript',
-      label: '自定义脚本',
-      children: <CustomScriptPanel {...props} />,
-    });
 
     return tabs;
   }, [props])
