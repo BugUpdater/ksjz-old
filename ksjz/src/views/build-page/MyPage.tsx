@@ -89,7 +89,7 @@ const PageCard: React.FC<PageCardProps> = ({ id, name, tmplId, tmplName, domain,
             <JavaScriptOutlined onClick={handleScript} />
           </Tooltip>
         ) : null,
-      ]}
+      ].filter(Boolean)}
       onClick={navigateToPage}
     >
       <Meta
