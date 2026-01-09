@@ -67,17 +67,22 @@ function tmplPathResolve(tmplId) {
         originalTmplDir: path.resolve(TMPL_IMPORT_SITE_ROOT, tmplId),
         /** 解析后的模板目录 (标记节点、注入脚本) -- 临时目录 (处理完成再移至 siteTmplDir) */
         tmplDir: path.join(SERVER_DATA_ROOT, tmplId),
-        /** 临时目录 模板配置路径 */
-        tmplConfigPath: path.join(p.tmplDir, 'tmpl-config.json'),
-        /** 临时目录 位置信息路径 */
-        positionInfoPath: path.join(p.tmplDir, 'position-info.json'),
+
+
         /** 解析后的模板目录 (标记节点、注入脚本) -- 站点目录 (暴露到公共访问) */
         siteTmplDir: path.join(TMPL_SITE_ROOT, tmplId),
-        /** 站点目录 模板配置路径 */
-        siteTmplConfigPath: path.join(p.siteTmplDir, 'tmpl-config.json'),
-        /** 站点目录 位置信息路径 */
-        sitePositionInfoPath: path.join(p.siteTmplDir, 'position-info.json'),
+
+
     };
+
+    /** 临时目录 模板配置路径 */
+    p.tmplConfigPath = path.join(p.tmplDir, 'tmpl-config.json');
+    /** 临时目录 位置信息路径 */
+    p.positionInfoPath = path.join(p.tmplDir, 'position-info.json');
+    /** 站点目录 模板配置路径 */
+    p.siteTmplConfigPath = path.join(p.siteTmplDir, 'tmpl-config.json');
+    /** 站点目录 位置信息路径 */
+    p.sitePositionInfoPath = path.join(p.siteTmplDir, 'position-info.json');
 
     tmplCachedPaths.size < MAX_TMPL_CACHED && tmplCachedPaths.set(tmplId, p);
 
