@@ -103,7 +103,10 @@ const pageConfigRenders = {
         }
 
         const { src } = config;
-        src && imgEl.setAttribute('src', src);
+        if (src) {
+            const isLazy = !!imgEl.getAttribute('lazy');
+            imgEl.setAttribute(isLazy ? 'lazy' : 'src', src);
+        }
     },
 
     // 文本

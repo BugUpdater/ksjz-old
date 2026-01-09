@@ -122,7 +122,7 @@ const tmplElIdInjectors = [
             const { node, tmplConfig } = options;
 
             const imgEl = /** @type {HTMLImageElement} */ (node);
-            const url = imgEl.getAttribute('src');
+            const url = imgEl.getAttribute('lazy') || imgEl.getAttribute('src');
             if (!url) {
                 return;
             }
