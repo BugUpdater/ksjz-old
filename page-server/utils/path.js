@@ -45,87 +45,81 @@ mkdirIfNotExist(
     UPLOAD_ROOT,
 )
 
-const cachedPaths = new Map();
+const tmplCachedPaths = new Map();
+const MAX_TMPL_CACHED = 100;
 
 /**
- * 路径解析
+ * 模板路径解析
  */
-function pathResolve(info) {
-    const { tmplId: _tmplId, pageId } = info;
+function tmplPathResolve(tmplId) {
+    if (!tmplId) {
+        throw new Error('Missing tmplId when tmplPathResolve');
+    }
 
-    // const cachedKey = `${_tmplId}--${pageId}`;
-    // if (cachedPaths.has(cachedKey)) {
-    //     return cachedPaths.get(cachedKey);
-    // }
+    if (tmplCachedPaths.has(tmplId)) {
+        return tmplCachedPaths.get(tmplId);
+    }
 
     const p = {
         /** 模板id */
-        tmplId: '',
+        tmplId: tmplId,
         /** 原始模板目录 */
-        originalTmplDir: '',
+        originalTmplDir: path.resolve(TMPL_IMPORT_SITE_ROOT, tmplId),
         /** 解析后的模板目录 (标记节点、注入脚本) -- 临时目录 (处理完成再移至 siteTmplDir) */
-        tmplDir: '',
-        /** 解析后的模板目录 (标记节点、注入脚本) -- 站点目录 (暴露到公共访问) */
-        siteTmplDir: '',
+        tmplDir: path.join(SERVER_DATA_ROOT, tmplId),
         /** 临时目录 模板配置路径 */
-        tmplConfigPath: '',
+        tmplConfigPath: path.join(p.tmplDir, 'tmpl-config.json'),
         /** 临时目录 位置信息路径 */
-        positionInfoPath: '',
+        positionInfoPath: path.join(p.tmplDir, 'position-info.json'),
+        /** 解析后的模板目录 (标记节点、注入脚本) -- 站点目录 (暴露到公共访问) */
+        siteTmplDir: path.join(TMPL_SITE_ROOT, tmplId),
         /** 站点目录 模板配置路径 */
-        siteTmplConfigPath: '',
+        siteTmplConfigPath: path.join(p.siteTmplDir, 'tmpl-config.json'),
         /** 站点目录 位置信息路径 */
-        sitePositionInfoPath: '',
-
-        /** 页面id */
-        pageId: '',
-        /** 页面配置路径 */
-        pageConfigPath: '',
-        /** 已删除页面配置路径 */
-        deletedPageConfigPath: '',
-        /** 页面临时目录 (渲染后再移至 sitePageDir 防止渲染过程中页面不可访问) */
-        pageDir: '',
-        /** 页面站点目录 (暴露到公共访问) */
-        sitePageDir: '',
-        /** 已删除页面站点目录 */
-        siteDeletedPageDir: '',
+        sitePositionInfoPath: path.join(p.siteTmplDir, 'position-info.json'),
     };
 
-    // page
-    if (pageId) {
-        p.pageId = pageId;
-        p.pageConfigPath = path.join(PAGE_CONFIG_ROOT, `${pageId}.json`);
-        p.deletedPageConfigPath = path.join(DELETED_PAGE_CONFIG_ROOT, `${pageId}.json`);
-        p.customScriptPath = path.join(CUSTOM_SCRIPT_ROOT, `${pageId}.js`);
-        p.pageDir = path.join(SERVER_DATA_ROOT, pageId);
-        p.sitePageDir = path.resolve(PAGE_SITE_ROOT, pageId);
-        p.siteDeletedPageDir = path.resolve(PAGE_SITE_ROOT, `_${pageId}`);
+    tmplCachedPaths.size < MAX_TMPL_CACHED && tmplCachedPaths.set(tmplId, p);
+
+    console.log('------>> tmplPathResolve:', p)
+    return p;
+}
+
+const pageCachedPaths = new Map();
+const MAX_PAGE_CACHED = 1000;
+
+/**
+ * 页面路径解析
+ */
+function pagePathResolve(pageId) {
+    if (!pageId) {
+        throw new Error('Missing pageId when pagePathResolve');
     }
 
-    // tmplId 可以从 pageConfig 中解析出来
-    const tmplId = (() => {
-        if (_tmplId) {
-            return _tmplId;
-        }
-        if (pageId) {
-            const config = readJsonFile(p.pageConfigPath) || readJsonFile(p.deletedPageConfigPath) || {};
-            return config.tmplId || ''
-        }
-        return ''
-    })();
+    if (pageCachedPaths.has(pageId)) {
+        return pageCachedPaths.get(pageId);
+    }
 
-    // tmpl
-    p.tmplId = tmplId;
-    p.originalTmplDir = path.resolve(TMPL_IMPORT_SITE_ROOT, tmplId);
-    p.tmplDir = path.join(SERVER_DATA_ROOT, tmplId);
-    p.tmplConfigPath = path.join(p.tmplDir, 'tmpl-config.json');
-    p.positionInfoPath = path.join(p.tmplDir, 'position-info.json');
-    p.siteTmplDir = path.join(TMPL_SITE_ROOT, tmplId);
-    p.siteTmplConfigPath = path.join(p.siteTmplDir, 'tmpl-config.json');
-    p.sitePositionInfoPath = path.join(p.siteTmplDir, 'position-info.json');
+    const p = {
+        /** 页面id */
+        pageId: pageId,
+        /** 页面配置路径 */
+        pageConfigPath: path.join(PAGE_CONFIG_ROOT, `${pageId}.json`),
+        /** 已删除页面配置路径 */
+        deletedPageConfigPath: path.join(DELETED_PAGE_CONFIG_ROOT, `${pageId}.json`),
+        /** 自定义脚本路径 */
+        customScriptPath: path.join(CUSTOM_SCRIPT_ROOT, `${pageId}.js`),
+        /** 页面临时目录 (渲染后再移至 sitePageDir 防止渲染过程中页面不可访问) */
+        pageDir: path.join(SERVER_DATA_ROOT, pageId),
+        /** 页面站点目录 (暴露到公共访问) */
+        sitePageDir: path.resolve(PAGE_SITE_ROOT, pageId),
+        /** 已删除页面站点目录 */
+        siteDeletedPageDir: path.resolve(PAGE_SITE_ROOT, `_${pageId}`),
+    };
 
-    console.log('------>> pathResolve:', p)
+    pageCachedPaths.size < MAX_PAGE_CACHED && pageCachedPaths.set(pageId, p);
 
-    // cachedPaths.set(cachedKey, p);
+    console.log('------>> pagePathResolve:', p)
     return p;
 }
 
@@ -138,5 +132,6 @@ module.exports = {
     CUSTOM_SCRIPT_ROOT,
     UPLOAD_ROOT,
     mkdirIfNotExist,
-    pathResolve,
+    tmplPathResolve,
+    pagePathResolve,
 };

@@ -9,7 +9,7 @@ const { omit, isEqualWith } = require('lodash');
 
 const {
     API_PREFIX,
-    pathResolve,
+    tmplPathResolve,
     getRandomString,
     readJsonFile,
     TMPL_SITE_ROOT,
@@ -203,10 +203,9 @@ const tmplElIdInjectors = [
 function createPosFileFromConfig(id, name) {
     const {
         originalTmplDir,
-        siteTmplDir,
         siteTmplConfigPath,
         sitePositionInfoPath,
-    } = pathResolve({ tmplId: id });
+    } = tmplPathResolve(id);
 
     if (!fs.existsSync(originalTmplDir)) {
         return {
@@ -249,7 +248,7 @@ function parseTemplate(id, name) {
         siteTmplDir,
         siteTmplConfigPath,
         sitePositionInfoPath,
-    } = pathResolve({ tmplId: id });
+    } = tmplPathResolve(id);
     if (!fs.existsSync(originalTmplDir)) {
         return {
             success: false,
@@ -413,7 +412,7 @@ function setUpTemplateServices(app) {
                     return b.stats.mtime - a.stats.mtime;
                 })
                 .map(({ name: id, stats }) => {
-                    const { siteTmplConfigPath } = pathResolve({ tmplId: id });
+                    const { siteTmplConfigPath } = tmplPathResolve(id);
                     const config = readJsonFile(siteTmplConfigPath);
                     return {
                         ...omit(config, 'data'),
@@ -447,7 +446,7 @@ function setUpTemplateServices(app) {
                 });
             }
 
-            const { siteTmplConfigPath } = pathResolve({ tmplId: id });
+            const { siteTmplConfigPath } = tmplPathResolve(id);
             const config = readJsonFile(siteTmplConfigPath);
 
             res.status(200).json({

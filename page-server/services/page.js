@@ -11,7 +11,9 @@ const {
     API_PREFIX,
     SERVER_DATA_ROOT,
     getRandomString,
-    pathResolve,
+    tmplPathResolve,
+    pagePathResolve,
+    getTmplIdFromPageId,
     readFile,
     readJsonFile,
     TEST_USER_ID,
@@ -39,19 +41,19 @@ function wrapCustomScript(script) {
 }
 
 function saveCustomScript(pageId, script) {
-    const { customScriptPath } = pathResolve({ pageId });
+    const { customScriptPath } = pagePathResolve(pageId);
     writeFile(customScriptPath, script);
 }
 
 function deleteCustomScript(pageId) {
-    const { customScriptPath } = pathResolve({ pageId });
+    const { customScriptPath } = pagePathResolve(pageId);
     if (fs.existsSync(customScriptPath)) {
         fs.unlinkSync(customScriptPath);
     }
 }
 
 function readCustomScript(pageId) {
-    const { customScriptPath } = pathResolve({ pageId });
+    const { customScriptPath } = pagePathResolve(pageId);
     return readFile(customScriptPath);
 }
 
@@ -158,7 +160,7 @@ const pageConfigRenders = {
 }
 
 function checkPageExist(pageId) {
-    const { pageConfigPath } = pathResolve({ pageId });
+    const { pageConfigPath } = pagePathResolve(pageId);
     if (!fs.existsSync(pageConfigPath)) {
         return {
             success: false,
@@ -171,12 +173,12 @@ function checkPageExist(pageId) {
  * write to page config and backup old version
  */
 function writePageConfig(id, config) {
-    const { pageConfigPath } = pathResolve({ pageId: id });
+    const { pageConfigPath } = pagePathResolve(id);
     writeJsonFile(pageConfigPath, config);
 }
 
 function initPageConfig(tmplId, id, name, userId) {
-    const { siteTmplConfigPath } = pathResolve({ tmplId, pageId: id });
+    const { siteTmplConfigPath } = tmplPathResolve(tmplId);
     const tmplConfig = readJsonFile(siteTmplConfigPath) || {};
 
     /** @type {PageConfig} */
@@ -194,7 +196,7 @@ function initPageConfig(tmplId, id, name, userId) {
 }
 
 function savePageConfig(id, modifys) {
-    const { pageConfigPath } = pathResolve({ pageId: id });
+    const { pageConfigPath } = pagePathResolve(id);
     const config = readJsonFile(pageConfigPath) || {};
     const { data = {} } = config;
 
@@ -235,7 +237,9 @@ function savePageConfig(id, modifys) {
 }
 
 function renderPage(id) {
-    const { siteTmplDir, siteTmplConfigPath, pageConfigPath, pageDir, sitePageDir } = pathResolve({ pageId: id });
+    const tmplId = getTmplIdFromPageId(id);
+    const { siteTmplDir, siteTmplConfigPath } = tmplPathResolve(tmplId);
+    const { pageConfigPath, pageDir, sitePageDir } = pagePathResolve(id);
 
     // Copy template files to page directory
     fs.cpSync(siteTmplDir, pageDir, { recursive: true });
@@ -404,7 +408,7 @@ function setUpPageServices(app) {
                 return res.status(200).json(existError);
             }
 
-            const { pageConfigPath } = pathResolve({ pageId: id });
+            const { pageConfigPath } = pagePathResolve(id);
             const config = readJsonFile(pageConfigPath);
             if (id === 'a9dw0') {
                 config.domain = 'fengyielec.com';
@@ -602,7 +606,8 @@ function setUpPageServices(app) {
                 deletedPageConfigPath,
                 sitePageDir,
                 siteDeletedPageDir,
-            } = pathResolve({ pageId: id });
+            } = pagePathResolve(id);
+
             // 移动配置文件
             fs.renameSync(pageConfigPath, deletedPageConfigPath);
             // 重命名页面文件
