@@ -44,3 +44,34 @@ export function injectCSS(styleId: string, css: string, doc: Document = document
     style.textContent = css;
     doc.head.appendChild(style);
 }
+
+export const copyToClipboard = async (text: string) => {
+    // Try modern API first
+    if (navigator.clipboard?.writeText) {
+        try {
+            // navigator.clipboard requires HTTPS or localhost
+            await navigator.clipboard.writeText(text);
+            return true;
+
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        } catch (err) { /* empty */ }
+    }
+
+    // Fallback to execCommand
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+
+    try {
+        const success = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        return success;
+    } catch (err) {
+        console.log('copyToClipboard document.execCommand err:', err)
+        document.body.removeChild(textarea);
+        return false;
+    }
+};

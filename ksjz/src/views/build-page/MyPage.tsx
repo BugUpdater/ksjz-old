@@ -5,7 +5,7 @@ import { Card, Empty, Flex, message, Modal, Space, Spin, Tooltip } from 'antd';
 import { useBoolean, useMount } from "ahooks";
 import { getPageList, type Page, deletePage } from "@/services/build-page";
 import { getPageUrl, getEditPageUrl, getDomainUrl } from "@build-page/utils/url"
-import { makeStopPropagation, isDev, devEditPagePath } from "@build-page/utils/common"
+import { makeStopPropagation, isDev, devEditPagePath, copyToClipboard } from "@build-page/utils/common"
 
 import styles from './MyPage.module.scss'
 
@@ -14,6 +14,7 @@ const { confirm } = Modal;
 
 /** 是否显示自定义脚本 */
 const showCustomScript = !!localStorage.getItem('debug_show_custom_script');
+// localStorage.setItem('debug_show_custom_script', '1');
 
 interface PageCardProps extends Page {
   onRefresh(): void;
@@ -29,7 +30,7 @@ const PageCard: React.FC<PageCardProps> = ({ id, name, tmplId, tmplName, domain,
   });
 
   const handleCopy = makeStopPropagation(async () => {
-    await navigator.clipboard.writeText(url);
+    await copyToClipboard(url);
     message.success('链接复制成功');
   });
 

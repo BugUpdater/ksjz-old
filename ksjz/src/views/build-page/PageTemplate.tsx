@@ -4,7 +4,7 @@ import { Card, Empty, Flex, message, Modal, Space, Spin, Tooltip } from 'antd';
 import { useBoolean, useMount } from "ahooks";
 import { createPage, getTemplateList, type Template } from "@/services/build-page";
 import { getEditPageUrl, getTemplateUrl } from "@build-page/utils/url"
-import { delay, makeStopPropagation } from "@build-page/utils/common"
+import { copyToClipboard, delay, makeStopPropagation } from "@build-page/utils/common"
 
 import styles from './PageTemplate.module.scss'
 
@@ -25,7 +25,7 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ id, name, onRefresh }) => {
   });
 
   const handleCopy = makeStopPropagation(async () => {
-    await navigator.clipboard.writeText(url);
+    await copyToClipboard(url);
     message.success('链接复制成功');
   });
 
