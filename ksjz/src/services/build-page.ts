@@ -106,7 +106,7 @@ export async function uploadFile(file: File) {
         // formData.append('file', blob, 'example.txt');
         formData.append('file', file);
 
-        const response = await axios.post<ApiResponse<UploadedFile>>('/api/page-server/file/upload', formData, {
+        const response = await axios.post<ApiResponse<UploadedFile>>('/api/page-server/file/upload/image', formData, {
             headers: {
                 'Content-Type': 'multipart/form-data'
             }
