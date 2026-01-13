@@ -121,7 +121,9 @@ const fileFilter = (req, file, cb) => {
         file.category = category;
         cb(null, true);
     } else {
-        cb(new Error(INVALID_TYPE_TIPS));
+        const error = new Error(INVALID_TYPE_TIPS);
+        error.code = 'INVALID_FILE_TYPE';
+        cb(error);
     }
 };
 
@@ -531,6 +533,10 @@ function setUpFileServices(app) {
 
     // Error handling middleware
     app.use((err, req, res, next) => {
+        // Log the error for debugging
+        console.error('Error occurred:', err);
+
+        // Handle Multer errors
         if (err instanceof multer.MulterError) {
             if (err.code === 'LIMIT_FILE_SIZE') {
                 return res.status(200).json({
@@ -539,11 +545,40 @@ function setUpFileServices(app) {
                     data: '请通过 /file/limits 接口查看每种类型的大小限制'
                 });
             }
+
+            if (err.code === 'LIMIT_FILE_COUNT') {
+                return res.status(200).json({
+                    success: false,
+                    message: '太多文件上传',
+                    data: err.message
+                });
+            }
+
+            if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+                return res.status(200).json({
+                    success: false,
+                    message: '意外的字段名',
+                    data: err.message
+                });
+            }
+
             return res.status(200).json({
                 success: false,
-                message: err.message
+                message: '文件上传出错',
+                data: err.message
             });
         }
+
+        // Handle custom file type error
+        if (err.code === 'INVALID_FILE_TYPE') {
+            return res.status(200).json({
+                success: false,
+                message: '无效文件类型',
+                data: err.message
+            });
+        }
+
+        next(err);
     });
 }
 
