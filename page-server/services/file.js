@@ -10,6 +10,7 @@ const {
     mkdirIfNotExist,
     mbToBytes,
     formatBytes,
+    convertToUtf8,
 } = require('../utils');
 
 // Define file size limits by type (in bytes)
@@ -68,13 +69,6 @@ function getMaxSize(file) {
     return category ? FILE_TYPES[category].maxSize : FILE_SIZE_LIMITS.default;
 }
 
-/**
- * 处理中文名称乱码问题
- * @param {string} name
- * @returns string
- */
-const decodeUtf8Filename = (name) => Buffer.from(name, 'latin1').toString('utf8')
-
 const getUploadDir = (req) => {
     // todo: 从 req 的 token 中 解析出 userId
     const userId = TEST_USER_ID;
@@ -117,7 +111,7 @@ const storage = multer.diskStorage({
 // Custom file filter with type validation
 const fileFilter = (req, file, cb) => {
     // Decode filename for proper Chinese character handling
-    file.originalname = decodeUtf8Filename(file.originalname);
+    file.originalname = convertToUtf8(file.originalname);
 
     // Check if file type is allowed
     const category = getFileCategory(file.mimetype, file.originalname);
