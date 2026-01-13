@@ -6,4 +6,5 @@ module.exports = {
     ...require('./file'),
     ...require('./dom'),
     ...require('./config'),
+    ...require('./size'),
 };
