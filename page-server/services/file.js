@@ -42,7 +42,8 @@ const FILE_TYPES = {
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'application/vnd.ms-powerpoint',
             'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-            'text/plain'],
+            'text/plain',
+        ],
         maxSize: FILE_SIZE_LIMITS.document
     }
 };
@@ -55,7 +56,8 @@ function getFileCategory(mimetype, filename) {
     const ext = path.extname(filename).toLowerCase().substring(1);
 
     for (const [category, config] of Object.entries(FILE_TYPES)) {
-        if (config.mimetypes.includes(mimetype) || config.extensions.includes(ext)) {
+        // if (config.mimetypes.includes(mimetype) || config.extensions.includes(ext)) {
+        if (config.mimetypes.includes(mimetype)) {
             return category;
         }
     }
