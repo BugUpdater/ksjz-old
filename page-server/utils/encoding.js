@@ -78,6 +78,5 @@ function convertToUtf8(str) {
 
 module.exports = {
     isLatin1EncodedUTF8,
-    detectMojibake,
     convertToUtf8,
 };
