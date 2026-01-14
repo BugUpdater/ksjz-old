@@ -203,7 +203,10 @@ function writeModifyLog(id, modifys) {
 
     const { modifyLogPath } = pagePathResolve(id);
     const logs = readJsonFile(modifyLogPath) || [];
-    logs.push(modifys);
+    logs.unshift({
+        time: Date.now(),
+        modifys,
+    });
     writeJsonFile(modifyLogPath, logs);
 }
 
