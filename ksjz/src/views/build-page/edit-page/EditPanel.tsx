@@ -147,7 +147,9 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
     console.log('uploadFile file url:', url);
 
     setFileList(fileList => {
-      fileList[0].url = url;
+      if (fileList.length) {
+        fileList[0].url = url;
+      }
       return fileList;
     });
 
