@@ -193,37 +193,70 @@ function initPageConfig(tmplId, id, name, userId) {
     writePageConfig(id, config);
 }
 
+function getModifyLog(id) {
+    const { modifyLogPath } = pagePathResolve(id);
+    return readJsonFile(modifyLogPath) || [];
+}
+
 /**
  * 记录修改日志
  */
-function writeModifyLog(id, modifys) {
-    if (!Object.keys(modifys).length) {
+function writeModifyLog(id, changes) {
+    if (!changes.length) {
         return;
     }
 
-    const { modifyLogPath } = pagePathResolve(id);
-    const logs = readJsonFile(modifyLogPath) || [];
+    const logs = getModifyLog(id);
     logs.unshift({
         time: Date.now(),
-        modifys,
+        changes,
     });
     writeJsonFile(modifyLogPath, logs);
 }
 
-function savePageConfig(id, modifys) {
+function savePageConfig(id, modifys, tmplId) {
+    tmplId ||= getTmplIdFromPageId(id);
+
+    const { siteTmplConfigPath } = tmplPathResolve(tmplId);
+    /** @type {TemplateConfig} */
+    const tmplConfig = readJsonFile(siteTmplConfigPath) || {};
+    const { data: tmplData = {} } = tmplConfig;
+
     const { pageConfigPath } = pagePathResolve(id);
+    /** @type {PageConfig} */
     const config = readJsonFile(pageConfigPath) || {};
     const { data = {} } = config;
 
+    // 修改记录
+    const changes = [];
+
     Object.entries(modifys).forEach(([elId, elModifys]) => {
+        const tmplElConfig = (tmplData[elId] || {})
         const elConfig = (data[elId] || {})
 
         Object.entries(elModifys).forEach(([prop, modify]) => {
-            const { type } = modify
+            const tmplValue = tmplElConfig[prop] || ''
+            const oldValue = elConfig[prop] || tmplValue
+
+            const { type, value } = modify
             if (type === 'set') {
-                elConfig[prop] = modify.value
+                elConfig[prop] = value
+
+                changes.push({
+                    elId,
+                    prop,
+                    before: oldValue,
+                    after: value,
+                })
             } else if (type === 'remove') {
                 delete elConfig[prop]
+
+                changes.push({
+                    elId,
+                    prop,
+                    before: oldValue,
+                    after: tmplValue,
+                })
             }
         })
 
@@ -237,11 +270,12 @@ function savePageConfig(id, modifys) {
     config.data = data;
 
     writePageConfig(id, config);
-    writeModifyLog(id, modifys);
+    writeModifyLog(id, changes);
 }
 
-function renderPage(id) {
-    const tmplId = getTmplIdFromPageId(id);
+function renderPage(id, tmplId) {
+    tmplId ||= getTmplIdFromPageId(id);
+
     const { siteTmplDir, siteTmplConfigPath } = tmplPathResolve(tmplId);
     const { pageConfigPath, pageDir, sitePageDir } = pagePathResolve(id);
 
@@ -447,7 +481,7 @@ function setUpPageServices(app) {
             const newId = id || getRandomString();
             initPageConfig(tmplId, newId, name || newId, TEST_USER_ID);
 
-            renderPage(newId);
+            renderPage(newId, tmplId);
 
             res.status(200).json({
                 success: true,
@@ -486,11 +520,13 @@ function setUpPageServices(app) {
                 return res.status(200).json(existError);
             }
 
+            const tmplId = getTmplIdFromPageId(id);
+
             // 保存页面配置
-            savePageConfig(id, modifys);
+            savePageConfig(id, modifys, tmplId);
 
             // 重新生成页面
-            renderPage(id);
+            renderPage(id, tmplId);
 
             res.status(200).json({
                 success: true,
@@ -578,6 +614,41 @@ function setUpPageServices(app) {
                 data: {
                     id,
                     script,
+                },
+            });
+        } catch (err) {
+            res.status(200).json({
+                success: false,
+                message: `自定义脚本查询出错`,
+                error: err.message
+            });
+        }
+    });
+
+    // curl http://localhost:8880/page-server/page/log\?id\=f7jbd
+    app.get(`${API_PREFIX}/page/log`, (req, res) => {
+        try {
+            const id = req.query.id;
+            if (!id) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少id',
+                });
+            }
+
+            const existError = checkPageExist(id);
+            if (existError) {
+                return res.status(200).json(existError);
+            }
+
+            const logs = getModifyLog(id);
+
+            res.status(200).json({
+                success: true,
+                message: '修改日志查询成功',
+                data: {
+                    id,
+                    logs,
                 },
             });
         } catch (err) {
