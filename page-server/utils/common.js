@@ -33,7 +33,7 @@ function getTmplIdFromPageId(pageId) {
  * @param {unknown} err
  */
 function logRequestError(req, err) {
-    const {method, url, query, body} = req;
+    const { method, url, query, body } = req;
     const data = method === 'GET' ? query : body;
     console.error(`[RequestError] ${method} ${url} -- ${data}`, err);
 }
