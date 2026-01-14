@@ -19,7 +19,6 @@ const {
     TEST_USER_ID,
     PAGE_CONFIG_ROOT,
     modifyDomToHTML,
-    appendTextValueKey,
     writeJsonFile,
     writeFile,
     moveDir,
@@ -203,19 +202,7 @@ function savePageConfig(id, modifys) {
     Object.entries(modifys).forEach(([elId, elModifys]) => {
         const elConfig = (data[elId] || {})
 
-        Object.entries(elModifys).forEach(([_prop, modify]) => {
-            // tmp: 兼容 txt-文本元素的 value 字段
-            const prop = (() => {
-                if (elId.startsWith('txt-') && _prop === 'value') {
-                    writeJsonFile(path.join(SERVER_DATA_ROOT, `modify_${Date.now()}.json`), {
-                        pageId: id,
-                        modifys,
-                    });
-                    return 'text'
-                }
-                return _prop
-            })()
-
+        Object.entries(elModifys).forEach(([prop, modify]) => {
             const { type } = modify
             if (type === 'set') {
                 elConfig[prop] = modify.value
@@ -417,7 +404,7 @@ function setUpPageServices(app) {
             res.status(200).json({
                 success: true,
                 message: '查询页面配置成功',
-                data: appendTextValueKey(config),
+                data: config,
             });
         } catch (err) {
             res.status(200).json({

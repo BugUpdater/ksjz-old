@@ -15,7 +15,6 @@ const {
     TMPL_SITE_ROOT,
     modifyDomToHTML,
     getNodeIndex,
-    appendTextValueKey,
     moveDir,
     writeFile,
     writeJsonFile,
@@ -452,7 +451,7 @@ function setUpTemplateServices(app) {
             res.status(200).json({
                 success: true,
                 message: '查询模板配置成功',
-                data: appendTextValueKey(config),
+                data: config,
             });
         } catch (err) {
             res.status(200).json({

@@ -5,7 +5,6 @@ module.exports = {
     ...require('./path'),
     ...require('./file'),
     ...require('./dom'),
-    ...require('./config'),
     ...require('./size'),
     ...require('./encoding'),
 };
