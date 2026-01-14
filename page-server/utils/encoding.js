@@ -20,7 +20,6 @@ function isLatin1EncodedUTF8(str) {
 
         // Try to detect by checking for suspicious byte patterns
         const hasHighBytes = /[\x80-\xFF]/.test(str);
-        console.log('hasHighBytes:', hasHighBytes)
         if (!hasHighBytes) {
             return false; // Pure ASCII, no need to convert
         }
@@ -33,15 +32,12 @@ function isLatin1EncodedUTF8(str) {
         // but conversion fixes it, then it was Latin1-encoded
         // const hasReplacementChar = str.includes('�');
         const hasReplacementChar = /[^\u0000-\u007F\u4E00-\u9FA5\uFF00-\uFFEF]/.test(str);
-        console.log('hasReplacementChar:', hasReplacementChar)
         const looksGarbled = /[À-ÿ]{2,}/.test(str); // Multiple accented chars in a row
-        console.log('looksGarbled:', looksGarbled)
 
         // Check if converted string has valid UTF-8 sequences
         const buffer = Buffer.from(converted, 'utf8');
         const reconverted = buffer.toString('utf8');
         const isValidUTF8 = converted === reconverted;
-        console.log('isValidUTF8:', isValidUTF8)
 
         return isValidUTF8 && (hasReplacementChar || looksGarbled);
     } catch (err) {
