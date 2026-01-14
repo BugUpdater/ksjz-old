@@ -211,6 +211,7 @@ function writeModifyLog(id, changes) {
         timestamp: Date.now(),
         changes,
     });
+    const { modifyLogPath } = pagePathResolve(id);
     writeJsonFile(modifyLogPath, logs);
 }
 
