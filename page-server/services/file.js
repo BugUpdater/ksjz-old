@@ -10,7 +10,7 @@ const {
     mkdirIfNotExist,
     mbToBytes,
     formatBytes,
-    convertToUtf8,
+    // convertToUtf8,
 } = require('../utils');
 
 // Define file size limits by type (in bytes)
@@ -112,8 +112,10 @@ const storage = multer.diskStorage({
 
 // Custom file filter with type validation
 const fileFilter = (req, file, cb) => {
+    // 注释掉检测乱码并恢复utf8的 convertToUtf8 方法，因为检测乱码代码不可靠
+    // 新方案直接通过 patches/multer@2.0.2.patch 解决 multer 未指定 utf8 bug，参考: https://github.com/expressjs/multer/issues/1104#issuecomment-1196303460
     // Decode filename for proper Chinese character handling
-    file.originalname = convertToUtf8(file.originalname);
+    // file.originalname = convertToUtf8(file.originalname);
 
     // Check if file type is allowed
     const category = getFileCategory(file.mimetype, file.originalname);
