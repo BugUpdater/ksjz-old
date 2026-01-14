@@ -9,7 +9,6 @@ const { omit } = require('lodash');
 
 const {
     API_PREFIX,
-    SERVER_DATA_ROOT,
     getRandomString,
     tmplPathResolve,
     pagePathResolve,
@@ -194,6 +193,20 @@ function initPageConfig(tmplId, id, name, userId) {
     writePageConfig(id, config);
 }
 
+/**
+ * 记录修改日志
+ */
+function writeModifyLog(id, modifys) {
+    if (!Object.keys(modifys).length) {
+        return;
+    }
+
+    const { modifyLogPath } = pagePathResolve(id);
+    const logs = readJsonFile(modifyLogPath) || [];
+    logs.push(modifys);
+    writeJsonFile(modifyLogPath, logs);
+}
+
 function savePageConfig(id, modifys) {
     const { pageConfigPath } = pagePathResolve(id);
     const config = readJsonFile(pageConfigPath) || {};
@@ -216,11 +229,12 @@ function savePageConfig(id, modifys) {
         } else {
             delete data[elId]
         }
-    })
+    });
 
     config.data = data;
 
     writePageConfig(id, config);
+    writeModifyLog(id, modifys);
 }
 
 function renderPage(id) {

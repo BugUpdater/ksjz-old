@@ -18,6 +18,8 @@ const PAGE_CONFIG_ROOT = path.join(SERVER_DATA_ROOT, 'page');
 const DELETED_PAGE_CONFIG_ROOT = path.join(SERVER_DATA_ROOT, 'deleted-page');
 /** 自定义脚本根目录 */
 const CUSTOM_SCRIPT_ROOT = path.join(SERVER_DATA_ROOT, 'custom-script');
+/** 修改日志根目录 */
+const MODIFY_LOG_ROOT = path.join(SERVER_DATA_ROOT, 'modify-log');
 
 /** 文件上传根目录(子目录以用户id分类存放) */
 const UPLOAD_ROOT = path.resolve(__dirname, '../../uploads');
@@ -42,6 +44,7 @@ mkdirIfNotExist(
     PAGE_CONFIG_ROOT,
     DELETED_PAGE_CONFIG_ROOT,
     CUSTOM_SCRIPT_ROOT,
+    MODIFY_LOG_ROOT,
     UPLOAD_ROOT,
 )
 
@@ -68,11 +71,8 @@ function tmplPathResolve(tmplId) {
         /** 解析后的模板目录 (标记节点、注入脚本) -- 临时目录 (处理完成再移至 siteTmplDir) */
         tmplDir: path.join(SERVER_DATA_ROOT, tmplId),
 
-
         /** 解析后的模板目录 (标记节点、注入脚本) -- 站点目录 (暴露到公共访问) */
         siteTmplDir: path.join(TMPL_SITE_ROOT, tmplId),
-
-
     };
 
     /** 临时目录 模板配置路径 */
@@ -114,6 +114,8 @@ function pagePathResolve(pageId) {
         deletedPageConfigPath: path.join(DELETED_PAGE_CONFIG_ROOT, `${pageId}.json`),
         /** 自定义脚本路径 */
         customScriptPath: path.join(CUSTOM_SCRIPT_ROOT, `${pageId}.js`),
+        /** 修改日志路径 */
+        modifyLogPath: path.join(MODIFY_LOG_ROOT, `${pageId}.json`),
         /** 页面临时目录 (渲染后再移至 sitePageDir 防止渲染过程中页面不可访问) */
         pageDir: path.join(SERVER_DATA_ROOT, pageId),
         /** 页面站点目录 (暴露到公共访问) */
