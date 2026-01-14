@@ -50,32 +50,6 @@ function isLatin1EncodedUTF8(str) {
 }
 
 /**
- * More aggressive check - detects common mojibake patterns
- * @param {string} str - String to check
- * @returns {boolean}
- */
-function detectMojibake(str) {
-    // Common mojibake patterns for different languages
-    const patterns = [
-        // Chinese characters often appear as these patterns
-        /ä¸[­Š]/,           // 中
-        /æ–‡/,              // 文
-        /[Ã¤Ã¥Ã¦]{2,}/,    // Common CJK patterns
-
-        // Japanese
-        /ã[^\x00-\x7F]{2}/,
-
-        // Accented characters appearing doubled
-        /Ã[¡-¿]/,
-
-        // Cyrillic
-        /Ð[ŸÐ±-Ñ]/,
-    ];
-
-    return patterns.some(pattern => pattern.test(str));
-}
-
-/**
  * 处理中文名称乱码问题
  * Smart conversion - only converts if needed
  * `Buffer.from(str, 'latin1').toString('utf8')`
@@ -89,27 +63,9 @@ function detectMojibake(str) {
  */
 function convertToUtf8(str) {
     if (!str) return str;
-    // if (str) return str;
-
-    // Check if string is already valid UTF-8
-    try {
-        const buffer = Buffer.from(str, 'utf8');
-        const decoded = buffer.toString('utf8');
-
-        console.log('decoded === str:', decoded === str);
-        console.log('detectMojibake(str):', detectMojibake(str));
-        console.log('isLatin1EncodedUTF8(str):', isLatin1EncodedUTF8(str));
-
-        // If it round-trips correctly and doesn't look garbled, it's fine
-        if (decoded === str && !detectMojibake(str)) {
-            return str;
-        }
-    } catch (err) {
-        // Continue to conversion
-    }
 
     // Check if it's Latin1-encoded UTF-8
-    if (isLatin1EncodedUTF8(str) || detectMojibake(str)) {
+    if (isLatin1EncodedUTF8(str)) {
         return Buffer.from(str, 'latin1').toString('utf8');
     }
 
