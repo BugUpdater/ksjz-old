@@ -238,7 +238,7 @@ function savePageConfig(id, modifys, tmplId) {
 
         Object.entries(elModifys).forEach(([prop, modify]) => {
             const tmplValue = tmplElConfig[prop] || ''
-            const oldValue = elConfig[prop] || tmplValue
+            const oldValue = typeof elConfig[prop] === 'undefined' ? tmplValue : elConfig[prop]
 
             const { type, value } = modify
             if (type === 'set') {
