@@ -35,7 +35,7 @@ function getTmplIdFromPageId(pageId) {
 function logRequestError(req, err) {
     const { method, url, query, body } = req;
     const data = method === 'GET' ? query : body;
-    console.log(`[RequestError] ${method} ${url} ${JSON.stringify(data)} -->>`, err);
+    console.error(`[RequestError] ${method} ${url} ${JSON.stringify(data)} -->>`, err);
 }
 
 module.exports = {

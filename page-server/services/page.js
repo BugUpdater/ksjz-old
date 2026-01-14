@@ -656,7 +656,7 @@ function setUpPageServices(app) {
                 message: '修改日志查询成功',
                 data: {
                     id,
-                    logs2,
+                    logs,
                 },
             });
         } catch (err) {
