@@ -312,7 +312,7 @@ function setUpFileServices(app) {
     });
 
     // Get uploaded file
-    app.get(`${API_PREFIX}/file/:filename`, (req, res) => {
+    app.get(`${API_PREFIX}/file/download/:filename`, (req, res) => {
         try {
             const filename = req.params.filename;
             const uploadDir = getUploadDir(req);
@@ -376,6 +376,53 @@ function setUpFileServices(app) {
             res.status(200).json({
                 success: false,
                 message: '查询文件列表失败',
+                error: err.message
+            });
+        }
+    });
+
+    // Delete all files (use with caution!)
+    // curl -X DELETE http://localhost:8880/page-server/file/all
+    app.delete(`${API_PREFIX}/file/all`, (req, res) => {
+        try {
+            const uploadDir = getUploadDir(req);
+            const files = fs.readdirSync(uploadDir);
+
+            if (files.length === 0) {
+                return res.status(200).json({
+                    success: true,
+                    message: '没有文件待删除',
+                    deletedCount: 0
+                });
+            }
+
+            let deletedCount = 0;
+            const errors = [];
+
+            files.forEach(filename => {
+                const filepath = path.join(uploadDir, filename);
+                try {
+                    fs.unlinkSync(filepath);
+                    deletedCount++;
+                } catch (err) {
+                    errors.push({
+                        filename: filename,
+                        error: err.message
+                    });
+                }
+            });
+
+            res.status(200).json({
+                success: true,
+                message: `删除了 ${deletedCount} 个文件`,
+                deletedCount: deletedCount,
+                totalFiles: files.length,
+                errors: errors.length > 0 ? errors : undefined
+            });
+        } catch (err) {
+            res.status(200).json({
+                success: false,
+                message: '删除全部文件失败',
                 error: err.message
             });
         }
@@ -481,53 +528,6 @@ function setUpFileServices(app) {
             res.status(200).json({
                 success: false,
                 message: '删除文件失败',
-                error: err.message
-            });
-        }
-    });
-
-    // Delete all files (use with caution!)
-    // curl -X DELETE http://localhost:8880/page-server/file/all
-    app.delete(`${API_PREFIX}/file/all`, (req, res) => {
-        try {
-            const uploadDir = getUploadDir(req);
-            const files = fs.readdirSync(uploadDir);
-
-            if (files.length === 0) {
-                return res.status(200).json({
-                    success: true,
-                    message: '没有文件待删除',
-                    deletedCount: 0
-                });
-            }
-
-            let deletedCount = 0;
-            const errors = [];
-
-            files.forEach(filename => {
-                const filepath = path.join(uploadDir, filename);
-                try {
-                    fs.unlinkSync(filepath);
-                    deletedCount++;
-                } catch (err) {
-                    errors.push({
-                        filename: filename,
-                        error: err.message
-                    });
-                }
-            });
-
-            res.status(200).json({
-                success: true,
-                message: `删除了 ${deletedCount} 个文件`,
-                deletedCount: deletedCount,
-                totalFiles: files.length,
-                errors: errors.length > 0 ? errors : undefined
-            });
-        } catch (err) {
-            res.status(200).json({
-                success: false,
-                message: '删除全部文件失败',
                 error: err.message
             });
         }
