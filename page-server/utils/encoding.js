@@ -31,7 +31,8 @@ function isLatin1EncodedUTF8(str) {
         // Check if conversion produces valid characters
         // If the original has replacement characters or looks garbled,
         // but conversion fixes it, then it was Latin1-encoded
-        const hasReplacementChar = str.includes('�');
+        // const hasReplacementChar = str.includes('�');
+        const hasReplacementChar = /[^\u0000-\u007F\u4E00-\u9FA5\uFF00-\uFFEF]/.test(str);
         console.log('hasReplacementChar:', hasReplacementChar)
         const looksGarbled = /[À-ÿ]{2,}/.test(str); // Multiple accented chars in a row
         console.log('looksGarbled:', looksGarbled)
@@ -78,6 +79,11 @@ function detectMojibake(str) {
  * 处理中文名称乱码问题
  * Smart conversion - only converts if needed
  * `Buffer.from(str, 'latin1').toString('utf8')`
+ * @Ref
+ * - https://zhuanlan.zhihu.com/p/710781189
+ * - https://github.com/expressjs/multer/issues/1104#issuecomment-1196303460
+ * - https://github.com/expressjs/multer/issues/962
+ * - https://github.com/jhpung/multer-utf8/commit/5d4cdaae3cbc523e129f30dc7d60a8739a4a14db
  * @param {string} str - String to convert
  * @returns {string} Properly decoded string
  */
