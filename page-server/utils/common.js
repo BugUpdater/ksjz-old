@@ -1,4 +1,5 @@
 
+const express = require('express');
 const { pagePathResolve } = require('./path');
 const { readJsonFile } = require('./file');
 
@@ -26,10 +27,22 @@ function getTmplIdFromPageId(pageId) {
     return config.tmplId || ''
 }
 
+/**
+ * 统一格式化记录请求报错日志
+ * @param {express.Request} req
+ * @param {unknown} err
+ */
+function logRequestError(req, err) {
+    const {method, url, query, body} = req;
+    const data = method === 'GET' ? query : body;
+    console.error(`[RequestError] ${method} ${url} -- ${data}`, err);
+}
+
 module.exports = {
     API_PREFIX,
     getRandomString,
     getTmplIdFromPageId,
+    logRequestError,
     // todo: get userId from token
     TEST_USER_ID: 'tobqp',
 };

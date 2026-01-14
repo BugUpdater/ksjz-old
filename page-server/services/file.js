@@ -206,6 +206,7 @@ function setUpFileServices(app) {
                 data: getFileInfo(req.file)
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: '文件上传出错',
@@ -231,6 +232,7 @@ function setUpFileServices(app) {
                 files: req.files.map(getFileInfo)
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: '文件上传出错',
@@ -285,6 +287,7 @@ function setUpFileServices(app) {
                     data: getFileInfo(req.file)
                 });
             } catch (err) {
+            logRequestError(req, err);
                 res.status(200).json({
                     success: false,
                     message: '文件上传出错',
@@ -332,6 +335,7 @@ function setUpFileServices(app) {
 
             res.sendFile(path.resolve(filepath));
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: '获取文件失败',
@@ -375,6 +379,7 @@ function setUpFileServices(app) {
                 files: files
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: '查询文件列表失败',
@@ -407,6 +412,7 @@ function setUpFileServices(app) {
                     fs.unlinkSync(filepath);
                     deletedCount++;
                 } catch (err) {
+            logRequestError(req, err);
                     errors.push({
                         filename: filename,
                         error: err.message
@@ -422,6 +428,7 @@ function setUpFileServices(app) {
                 errors: errors.length > 0 ? errors : undefined
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: '删除全部文件失败',
@@ -464,6 +471,7 @@ function setUpFileServices(app) {
                 }
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: '删除文件失败',
@@ -527,6 +535,7 @@ function setUpFileServices(app) {
                 results: results
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: '删除文件失败',

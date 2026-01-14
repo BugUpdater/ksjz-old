@@ -21,6 +21,7 @@ const {
     writeJsonFile,
     writeFile,
     moveDir,
+    logRequestError,
 } = require('../utils');
 
 /**
@@ -423,6 +424,7 @@ function setUpPageServices(app) {
                 data: pages,
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: '查询页面列表出错',
@@ -459,6 +461,7 @@ function setUpPageServices(app) {
                 data: config,
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: '查询页面配置出错',
@@ -490,6 +493,7 @@ function setUpPageServices(app) {
                 data: { id: newId },
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: `页面创建出错`,
@@ -535,6 +539,7 @@ function setUpPageServices(app) {
                 data: { id },
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: `页面保存出错`,
@@ -583,6 +588,7 @@ function setUpPageServices(app) {
                 data: { id },
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: `自定义脚本保存出错`,
@@ -618,6 +624,7 @@ function setUpPageServices(app) {
                 },
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: `自定义脚本查询出错`,
@@ -653,6 +660,7 @@ function setUpPageServices(app) {
                 },
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: `自定义脚本查询出错`,
@@ -697,6 +705,7 @@ function setUpPageServices(app) {
                 data: { id },
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: `页面删除出错`,

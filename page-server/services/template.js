@@ -18,6 +18,7 @@ const {
     moveDir,
     writeFile,
     writeJsonFile,
+    logRequestError,
 } = require('../utils');
 
 /**
@@ -358,6 +359,7 @@ function setUpTemplateServices(app) {
 
             res.status(200).json(result);
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: `模板(${id})解析出错`,
@@ -381,6 +383,7 @@ function setUpTemplateServices(app) {
 
             res.status(200).json(result);
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: `模板(${id})位置文件生成出错`,
@@ -426,6 +429,7 @@ function setUpTemplateServices(app) {
                 data: tmpls,
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: '查询模板列表出错',
@@ -454,6 +458,7 @@ function setUpTemplateServices(app) {
                 data: config,
             });
         } catch (err) {
+            logRequestError(req, err);
             res.status(200).json({
                 success: false,
                 message: '查询模板配置出错',
