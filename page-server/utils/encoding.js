@@ -79,11 +79,16 @@ function detectMojibake(str) {
  */
 function convertToUtf8(str) {
     if (!str) return str;
+    // if (str) return str;
 
     // Check if string is already valid UTF-8
     try {
         const buffer = Buffer.from(str, 'utf8');
         const decoded = buffer.toString('utf8');
+
+        console.log('decoded === str:', decoded === str);
+        console.log('detectMojibake(str):', detectMojibake(str));
+        console.log('isLatin1EncodedUTF8(str):', isLatin1EncodedUTF8(str));
 
         // If it round-trips correctly and doesn't look garbled, it's fine
         if (decoded === str && !detectMojibake(str)) {
