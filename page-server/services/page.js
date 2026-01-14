@@ -208,7 +208,7 @@ function writeModifyLog(id, changes) {
 
     const logs = getModifyLog(id);
     logs.unshift({
-        time: Date.now(),
+        timestamp: Date.now(),
         changes,
     });
     writeJsonFile(modifyLogPath, logs);
