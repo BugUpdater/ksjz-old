@@ -191,6 +191,7 @@ const PageLog = () => {
       align: 'center',
       dataIndex: 'date',
       key: 'date',
+      width: 150,
       onCell: (record) => {
         if (record.isFirstTime) {
           return { rowSpan: record.dateChangesLength };
@@ -203,6 +204,7 @@ const PageLog = () => {
       align: 'center',
       dataIndex: 'time',
       key: 'time',
+      width: 100,
       onCell: (record) => {
         if (record.isFirstElId) {
           return { rowSpan: record.timeChangesLength };
@@ -215,6 +217,7 @@ const PageLog = () => {
       align: 'center',
       dataIndex: 'elId',
       key: 'elId',
+      width: 100,
       onCell: (record) => {
         if (record.isFirstChange) {
           return { rowSpan: record.elIdChangesLength };
@@ -226,6 +229,7 @@ const PageLog = () => {
       title: '类型',
       align: 'center',
       key: 'type',
+      width: 100,
       render: (_, record) => formatType(record),
     },
     {
@@ -233,6 +237,7 @@ const PageLog = () => {
       align: 'center',
       dataIndex: 'before',
       key: 'before',
+      width: 400,
       render: (text, record) => renderContent(pageId, text, record),
     },
     {
@@ -240,6 +245,7 @@ const PageLog = () => {
       align: 'center',
       dataIndex: 'after',
       key: 'after',
+      width: 400,
       render: (text, record) => renderContent(pageId, text, record),
     },
   ];
@@ -259,6 +265,7 @@ const PageLog = () => {
       </Flex>
 
       <Table<LogRecord>
+        className={styles.table}
         columns={columns}
         dataSource={logs}
         loading={loading}
