@@ -1,4 +1,5 @@
 import { createBrowserRouter } from "react-router";
+import { Spin } from "antd";
 
 import App from './App.tsx'
 
@@ -45,6 +46,7 @@ const router = createBrowserRouter([
                 Component: CustomScript,
               };
             },
+            HydrateFallback: () => <Spin size="large" />,
           },
           {
             path: "logs",
@@ -54,6 +56,7 @@ const router = createBrowserRouter([
                 Component: PageLog,
               };
             },
+            HydrateFallback: () => <Spin size="large" />,
           },
           // edit-page 全屏展示，不用公共的 导航layout
           // { path: "edit-page", Component: EditPage },
@@ -70,6 +73,7 @@ const router = createBrowserRouter([
         Component: EditPage,
       };
     },
+    HydrateFallback: () => <Spin size="large" />,
   },
 ]);
 
