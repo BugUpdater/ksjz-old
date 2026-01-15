@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Table, Image } from 'antd';
+import { Table, Image, Flex, Button } from 'antd';
 import type { TableProps } from 'antd';
 import { useMount } from "ahooks";
 import dayjs from 'dayjs';
@@ -166,14 +166,24 @@ const PageLog = () => {
   const [searchParams] = useSearchParams();
   const pageId = searchParams.get('pageId') || '';
   const [logs, setLogs] = useState<LogRecord[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  useMount(async () => {
-    const { success, data } = await getPageLog(pageId)
-    if (!success) {
-      return
+  const fetchList = async () => {
+    setLoading(true);
+    try {
+      const { success, data } = await getPageLog(pageId)
+      if (!success) {
+        return
+      }
+      setLogs(formatLogs(data?.logs || []))
+    } catch (error) {
+      console.log('PageLog fetchList error:', error)
+    } finally {
+      setLoading(false)
     }
-    setLogs(formatLogs(data?.logs || []))
-  });
+  };
+
+  useMount(fetchList);
 
   const columns: TableProps<LogRecord>['columns'] = [
     {
@@ -236,11 +246,22 @@ const PageLog = () => {
 
   return (
     <div>
-      <div className={styles.title}>pageId [{pageId}] -- 修改历史</div>
+      <Flex className={styles.header} align={'center'}>
+        <div className={styles.title}>pageId [{pageId}] -- 修改历史</div>
+        <Button
+          className={styles.refreshBtn}
+          type="primary"
+          size="small"
+          onClick={fetchList}
+        >
+          刷新
+        </Button>
+      </Flex>
 
       <Table<LogRecord>
         columns={columns}
         dataSource={logs}
+        loading={loading}
         pagination={false}
         bordered
         size={'middle'}
