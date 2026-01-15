@@ -6,6 +6,7 @@ import {
 } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 import { Layout, Menu, theme } from 'antd';
+import { addDisplayName } from '@build-page/utils/common';
 
 // import './BuildPage.css'
 
@@ -80,5 +81,7 @@ function BuildPage() {
     </Layout>
   )
 }
+
+addDisplayName(BuildPage, 'BuildPage')
 
 export default BuildPage

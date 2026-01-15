@@ -1,3 +1,5 @@
+import type { JSX } from "react"
+
 export const isDev = process.env.NODE_ENV === 'development'
 
 // dev edit-page
@@ -75,3 +77,8 @@ export const copyToClipboard = async (text: string) => {
         return false;
     }
 };
+
+export function addDisplayName(funcComponent: () => JSX.Element, name: string) {
+    const comp = (funcComponent as unknown as { displayName: string });
+    comp.displayName = name;
+}

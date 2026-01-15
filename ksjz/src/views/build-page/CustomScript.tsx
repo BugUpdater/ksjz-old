@@ -4,6 +4,7 @@ import { Button, Flex, message } from 'antd';
 import { useMount } from "ahooks";
 import { getPageScript, savePageScript } from "@/services/build-page";
 import { useMonacoEditor } from "@build-page/utils/editor";
+import { addDisplayName } from '@build-page/utils/common';
 
 import styles from './CustomScript.module.scss'
 
@@ -55,5 +56,7 @@ const CustomScript = () => {
     </div>
   )
 }
+
+addDisplayName(CustomScript, 'CustomScript')
 
 export default CustomScript

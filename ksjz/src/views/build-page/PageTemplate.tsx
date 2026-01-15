@@ -4,7 +4,7 @@ import { Card, Empty, Flex, message, Modal, Space, Spin, Tooltip } from 'antd';
 import { useBoolean, useMount } from "ahooks";
 import { createPage, getTemplateList, type Template } from "@/services/build-page";
 import { getEditPageUrl, getTemplateUrl } from "@build-page/utils/url"
-import { copyToClipboard, delay, makeStopPropagation } from "@build-page/utils/common"
+import { copyToClipboard, delay, makeStopPropagation, addDisplayName } from '@build-page/utils/common';
 
 import styles from './PageTemplate.module.scss'
 
@@ -136,5 +136,7 @@ function PageTemplate() {
     </div>
   )
 }
+
+addDisplayName(PageTemplate, 'PageTemplate')
 
 export default PageTemplate

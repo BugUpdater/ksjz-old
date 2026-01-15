@@ -13,7 +13,7 @@ import { Card, Empty, Flex, message, Modal, Space, Spin, Tooltip } from 'antd';
 import { useBoolean, useMount } from "ahooks";
 import { getPageList, type Page, deletePage } from "@/services/build-page";
 import { getPageUrl, getEditPageUrl, getDomainUrl } from "@build-page/utils/url"
-import { makeStopPropagation, isDev, devEditPagePath, copyToClipboard } from "@build-page/utils/common"
+import { makeStopPropagation, isDev, devEditPagePath, copyToClipboard, addDisplayName } from '@build-page/utils/common';
 
 import styles from './MyPage.module.scss'
 
@@ -158,5 +158,7 @@ function MyPage() {
     </div>
   )
 }
+
+addDisplayName(MyPage, 'MyPage')
 
 export default MyPage

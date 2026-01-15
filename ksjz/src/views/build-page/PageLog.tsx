@@ -9,6 +9,7 @@ import { getPageLog, type PageLog } from "@/services/build-page";
 import { DEFAULT_IMG } from '@build-page/utils/image';
 import { getPageUrl, toAbsoluteUrl } from '@build-page/utils/url';
 import { descSortStrings } from '@build-page/utils/string';
+import { addDisplayName } from '@build-page/utils/common';
 
 import styles from './PageLog.module.scss'
 
@@ -247,5 +248,7 @@ const PageLog = () => {
     </div>
   )
 }
+
+addDisplayName(PageLog, 'PageLog')
 
 export default PageLog
