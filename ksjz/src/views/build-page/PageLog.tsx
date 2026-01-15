@@ -124,7 +124,7 @@ const formatLogs = (logs: PageLog[]): LogRecord[] => {
     return acc.concat(dateRecords);
   }, [] as LogRecord[]);
 
-  console.log('logsWithSpanInfo:', logsWithSpanInfo);
+  // console.log('logsWithSpanInfo:', logsWithSpanInfo);
 
   return logsWithSpanInfo;
 }
@@ -244,6 +244,7 @@ const PageLog = () => {
         pagination={false}
         bordered
         size={'middle'}
+        rowKey={record => `${record.timestamp}-${record.elId}-${record.prop}`}
       />
     </div>
   )
