@@ -17,8 +17,8 @@ const apiBackends = {
 }
 
 /** 本地开发切换后端环境 */
-const backendType = 'local';
-// const backendType = 'server';
+// const backendType = 'local';
+const backendType = 'server';
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
