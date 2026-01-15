@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Button, message } from 'antd';
 import { useMount } from "ahooks";
 import { getPageScript, savePageScript } from "@/services/build-page";
 import { useMonacoEditor } from "@build-page/utils/editor";
 
 import styles from './CustomScript.module.scss'
-import { useSearchParams } from 'react-router';
 
 const CustomScript = () => {
   const [searchParams] = useSearchParams();

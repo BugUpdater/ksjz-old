@@ -90,6 +90,23 @@ export async function savePageScript(id: string, script: string) {
     return response.data;
 }
 
+export interface LogChange {
+    elId: string;
+    prop: string;
+    before: string | number;
+    after: string | number;
+}
+
+export interface PageLog {
+    timestamp: number;
+    changes: LogChange[];
+}
+
+export async function getPageLog(id: string) {
+    const response = await apiClient.get<ApiResponse<{ id: string, logs: PageLog[] }>>('/api/page-server/page/log', { params: { id } });
+    return response.data;
+}
+
 export interface UploadedFile {
     filename: string;
     originalname: string;

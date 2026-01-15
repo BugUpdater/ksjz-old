@@ -1,5 +1,8 @@
 export function getPageUrl(id: string) {
-    return `${window.location.protocol}//page-${id}.ksjz.store`
+    if (process.env.NODE_ENV === 'production') {
+        return `${window.location.protocol}//page-${id}.ksjz.store`
+    }
+    return '/test-edit-page/'
 }
 
 export function getDomainUrl(domain: string) {

@@ -46,6 +46,15 @@ const router = createBrowserRouter([
               };
             },
           },
+          {
+            path: "logs",
+            lazy: async () => {
+              const { default: PageLog } = await import("./views/build-page/PageLog.tsx");
+              return {
+                Component: PageLog,
+              };
+            },
+          },
           // edit-page 全屏展示，不用公共的 导航layout
           // { path: "edit-page", Component: EditPage },
         ],

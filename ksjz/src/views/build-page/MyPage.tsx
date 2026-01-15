@@ -1,6 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { CopyOutlined, DeleteOutlined, EditOutlined, ExclamationCircleFilled, EyeOutlined, JavaScriptOutlined } from '@ant-design/icons';
+import {
+  CopyOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  ExclamationCircleFilled,
+  EyeOutlined,
+  HistoryOutlined,
+  JavaScriptOutlined,
+} from '@ant-design/icons';
 import { Card, Empty, Flex, message, Modal, Space, Spin, Tooltip } from 'antd';
 import { useBoolean, useMount } from "ahooks";
 import { getPageList, type Page, deletePage } from "@/services/build-page";
@@ -64,6 +72,10 @@ const PageCard: React.FC<PageCardProps> = ({ id, name, tmplId, tmplName, domain,
     navigate(`/build-page/customScript?pageId=${id}`);
   });
 
+  const handleLog = makeStopPropagation(() => {
+    navigate(`/build-page/logs?pageId=${id}`);
+  });
+
   return (
     <Card
       className={styles.card}
@@ -84,6 +96,9 @@ const PageCard: React.FC<PageCardProps> = ({ id, name, tmplId, tmplName, domain,
         </Tooltip>,
         <Tooltip key="delete" title="删除">
           <DeleteOutlined onClick={handleDelete} />
+        </Tooltip>,
+        <Tooltip key="log" title="修改历史">
+          <HistoryOutlined onClick={handleLog} />
         </Tooltip>,
         showCustomScript ? (
           <Tooltip key="script" title="自定义脚本">

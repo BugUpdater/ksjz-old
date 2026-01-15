@@ -12,7 +12,7 @@ import type { ElementInfo } from './types';
 import { getPageConfig, getTemplateConfig, type PageConfig, type TemplateConfig, type ElementModifys, type PageModifys } from '@/services/build-page';
 
 const pageId = getPageId()
-const pageUrl = process.env.NODE_ENV === 'production' ? getPageUrl(pageId) : '/test-edit-page/'
+const pageUrl = getPageUrl(pageId)
 
 // 元素可见性阈值 (露出40%即认为可见)
 const appearThreshold = 0.4
