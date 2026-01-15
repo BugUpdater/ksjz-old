@@ -4,35 +4,128 @@ import { Table, Image } from 'antd';
 import type { TableProps } from 'antd';
 import { useMount } from "ahooks";
 import dayjs from 'dayjs';
-import { omit } from "lodash-es";
+import { groupBy, mapValues } from "lodash-es";
 import { getPageLog, type PageLog } from "@/services/build-page";
 import { DEFAULT_IMG } from '@build-page/utils/image';
 import { getPageUrl, toAbsoluteUrl } from '@build-page/utils/url';
+import { descSortStrings } from '@build-page/utils/string';
 
-// import styles from './PageLog.module.scss'
+import styles from './PageLog.module.scss'
 
-type LogRecord = Omit<PageLog, 'changes'> & PageLog['changes'][number] & {
-  changeLength: number;
-  isFirstChange: boolean;
+interface LogWithDateTime extends PageLog {
+  date: string
+  time: string
 }
 
-const flatLogs = (logs: PageLog[]): LogRecord[] => {
-  return logs.reduce((acc, log) => {
-    const commonFields = omit(log, 'changes');
+type FlattedLog = Omit<LogWithDateTime, 'changes'> & LogWithDateTime['changes'][number]
 
-    const { changes } = log;
-    const changeLength = changes.length;
+type LogRecord = FlattedLog & {
+  // 用于日期聚合
+  isFirstTime: boolean;
+  dateChangesLength: number;
 
-    changes.forEach((change, index) => {
-      acc.push({
-        ...commonFields,
+  // 用于时间聚合
+  isFirstElId: boolean;
+  timeChangesLength: number;
+
+  // 用于元素聚合
+  isFirstChange: boolean;
+  elIdChangesLength: number;
+}
+
+const appendDateTime = (log: PageLog
+): LogWithDateTime => {
+  const timeObj = dayjs(log.timestamp);
+  return {
+    ...log,
+    date: timeObj.format('YYYY-MM-DD ddd'),
+    time: timeObj.format('HH:mm:ss'),
+  }
+}
+
+const flatLogs = (logs: LogWithDateTime[]): FlattedLog[] => {
+  return logs
+    .map(item => {
+      const { changes, ...rest } = item;
+      return changes.map(change => ({
+        ...rest,
         ...change,
-        changeLength,
-        isFirstChange: index === 0,
+      }) as FlattedLog)
+    })
+    .flat();
+}
+
+const getElIdGroups = (logs: FlattedLog[]) => {
+  return groupBy(logs, 'elId');
+}
+
+const getTimeGroups = (timeList: LogWithDateTime[]) => {
+  const timeGroups = groupBy(timeList, 'time');
+  return mapValues(
+    timeGroups,
+    logs => {
+      const flattedLogs = flatLogs(logs);
+      return getElIdGroups(flattedLogs);
+    }
+  )
+}
+
+const formatLogs = (logs: PageLog[]): LogRecord[] => {
+  const dateTimeList = logs.map(appendDateTime);
+  const dateGroups = mapValues(
+    groupBy(dateTimeList, 'date'),
+    getTimeGroups
+  );
+  // console.log('dateGroups:', dateGroups);
+
+  const dateList = descSortStrings(Object.keys(dateGroups));
+
+  const logsWithSpanInfo = dateList.reduce((acc, date) => {
+    let dateRecords: LogRecord[] = [];
+    let dateChangesLength = 0;
+
+    const timeGroups = dateGroups[date];
+    const timeList = descSortStrings(Object.keys(timeGroups));
+
+    timeList.forEach(time => {
+      let timeRecords: LogRecord[] = [];
+      let timeChangesLength = 0;
+
+      const elIdGroups = timeGroups[time];
+      Object.keys(elIdGroups).forEach(elId => {
+        const elIdRecords = elIdGroups[elId] as LogRecord[];
+        const elIdChangesLength = elIdRecords.length;
+
+        dateChangesLength += elIdChangesLength;
+        timeChangesLength += elIdChangesLength;
+
+        if (elIdRecords.length) {
+          elIdRecords[0].isFirstChange = true;
+          elIdRecords[0].elIdChangesLength = elIdChangesLength;
+        }
+
+        timeRecords = timeRecords.concat(elIdRecords);
       });
+
+      if (timeRecords.length) {
+        timeRecords[0].isFirstElId = true;
+        timeRecords[0].timeChangesLength = timeChangesLength;
+      }
+
+      dateRecords = dateRecords.concat(timeRecords);
     });
-    return acc;
+
+    if (dateRecords.length) {
+      dateRecords[0].isFirstTime = true;
+      dateRecords[0].dateChangesLength = dateChangesLength;
+    }
+
+    return acc.concat(dateRecords);
   }, [] as LogRecord[]);
+
+  console.log('logsWithSpanInfo:', logsWithSpanInfo);
+
+  return logsWithSpanInfo;
 }
 
 const formatType = (record: LogRecord) => {
@@ -78,29 +171,62 @@ const PageLog = () => {
     if (!success) {
       return
     }
-    setLogs(flatLogs(data?.logs || []))
+    setLogs(formatLogs(data?.logs || []))
   });
 
   const columns: TableProps<LogRecord>['columns'] = [
     {
+      title: '日期',
+      align: 'center',
+      dataIndex: 'date',
+      key: 'date',
+      onCell: (record) => {
+        if (record.isFirstTime) {
+          return { rowSpan: record.dateChangesLength };
+        }
+        return { rowSpan: 0 };
+      },
+    },
+    {
       title: '时间',
-      dataIndex: 'timestamp',
-      key: 'timestamp',
-      render: (text) => dayjs(text).format('YYYY-MM-DD HH:mm:ss'),
+      align: 'center',
+      dataIndex: 'time',
+      key: 'time',
+      onCell: (record) => {
+        if (record.isFirstElId) {
+          return { rowSpan: record.timeChangesLength };
+        }
+        return { rowSpan: 0 };
+      },
+    },
+    {
+      title: '元素ID',
+      align: 'center',
+      dataIndex: 'elId',
+      key: 'elId',
+      onCell: (record) => {
+        if (record.isFirstChange) {
+          return { rowSpan: record.elIdChangesLength };
+        }
+        return { rowSpan: 0 };
+      },
     },
     {
       title: '类型',
+      align: 'center',
       key: 'type',
       render: (_, record) => formatType(record),
     },
     {
       title: '修改前',
+      align: 'center',
       dataIndex: 'before',
       key: 'before',
       render: (text, record) => renderContent(pageId, text, record),
     },
     {
       title: '修改后',
+      align: 'center',
       dataIndex: 'after',
       key: 'after',
       render: (text, record) => renderContent(pageId, text, record),
@@ -109,8 +235,15 @@ const PageLog = () => {
 
   return (
     <div>
-      pageId [{pageId}] -- 修改历史:
-      <Table<LogRecord> columns={columns} dataSource={logs} />
+      <div className={styles.title}>pageId [{pageId}] -- 修改历史</div>
+
+      <Table<LogRecord>
+        columns={columns}
+        dataSource={logs}
+        pagination={false}
+        bordered
+        size={'middle'}
+      />
     </div>
   )
 }

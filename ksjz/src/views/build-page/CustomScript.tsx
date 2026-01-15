@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Button, message } from 'antd';
+import { Button, Flex, message } from 'antd';
 import { useMount } from "ahooks";
 import { getPageScript, savePageScript } from "@/services/build-page";
 import { useMonacoEditor } from "@build-page/utils/editor";
@@ -37,16 +37,20 @@ const CustomScript = () => {
 
   return (
     <div>
-      pageId [{pageId}] -- 自定义脚本(JavaScript):
-      <Button
-        type="primary"
-        size="small"
-        disabled={content === savedScript}
-        loading={saving}
-        onClick={handleSave}
-      >
-        保存
-      </Button>
+      <Flex className={styles.header} align={'center'}>
+        <div className={styles.title}>pageId [{pageId}] -- 自定义脚本(JavaScript)</div>
+        <Button
+          className={styles.saveBtn}
+          type="primary"
+          size="small"
+          disabled={content === savedScript}
+          loading={saving}
+          onClick={handleSave}
+        >
+          保存
+        </Button>
+      </Flex>
+
       <div className={styles.editor} ref={containerRef} />
     </div>
   )
