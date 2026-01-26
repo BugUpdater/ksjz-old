@@ -21,6 +21,7 @@ import {
   type ElementModifys,
   type PageModifys,
 } from '@/services/build-page';
+import { ConfigContext, type IConfigContext } from './ConfigContext';
 
 const pageId = getPageId();
 const pageUrl = getPageUrl(pageId);
@@ -60,6 +61,7 @@ const handleIframeInit = (
 };
 
 let messageBridge: PostMessageBridge;
+let messageBridgeInited = false;
 
 const initMessageBridge = (win: Window) => {
   if (!win || messageBridge) {
@@ -67,19 +69,59 @@ const initMessageBridge = (win: Window) => {
   }
 
   messageBridge = new PostMessageBridge(win, [new URL(pageUrl).origin]);
-
-  messageBridge.on('KSJZ_READY', async (message) => {
-    console.log('[EditPage] 接收到 KSJZ_READY 消息:', message);
-    const rsp = await messageBridge.send<ActionMessage>({
-      type: 'KSJZ_ACTION',
-      actionType: 'GET_RENDER_DATA',
-    });
-    if (rsp) {
-      const { result: renderData } = rsp;
-      console.log('renderData:', renderData);
-    }
+  messageBridge.on('KSJZ_READY', () => {
+    messageBridgeInited = true;
   });
 };
+
+const getModuleConfig = async (moduleKey: string) => {
+  if (!messageBridgeInited) {
+    console.warn('messageBridge 未初始化完成，无法获取模块配置');
+    return {};
+  }
+
+  const rsp = await messageBridge.send<ActionMessage>({
+    type: 'KSJZ_ACTION',
+    actionType: 'GET_RENDER_DATA',
+    payload: { moduleKey },
+  });
+  if (!rsp) {
+    return {};
+  }
+
+  const { result: moduleConfig } = rsp;
+  return moduleConfig || {};
+};
+
+const setModuleConfig = async (
+  moduleKey: string,
+  moduleConfig: Record<string, any>,
+) => {
+  if (!messageBridgeInited) {
+    console.warn('messageBridge 未初始化完成，无法设置模块配置');
+    return;
+  }
+
+  const rsp = await messageBridge.send<ActionMessage>({
+    type: 'KSJZ_ACTION',
+    actionType: 'SET_RENDER_DATA',
+    payload: { moduleKey, moduleConfig },
+  });
+  return rsp;
+};
+
+// setTimeout(async () => {
+//   const config = await getModuleConfig('video-glightbox__features');
+//   console.log('11111 config:', config);
+//   const newConfig = {
+//     ...config,
+//     video: 'assets/img/portfolio/branding-1.jpg',
+//   };
+//   const rsp = await setModuleConfig('video-glightbox__features', newConfig);
+//   console.log('22222 set config rsp:', rsp);
+//   const resultConfig = await getModuleConfig('video-glightbox__features');
+//   console.log('3333 resultConfig:', resultConfig);
+// }, 5000);
 
 const getDefaultPageConfig = (): PageConfig => ({
   id: '',
@@ -364,6 +406,11 @@ function EditPage() {
     setPageModifys(newModifys);
   };
 
+  const contextValue: IConfigContext = {
+    getModuleConfig,
+    setModuleConfig,
+  };
+
   return (
     <div className={styles.container}>
       <Splitter>
@@ -373,21 +420,23 @@ function EditPage() {
 
         <Splitter.Panel collapsible defaultSize={500} min={500} max={'80%'}>
           {iframeInited ? (
-            <EditPanel
-              pageId={pageId}
-              pageUrl={pageUrl}
-              tmplConfig={tmplConfig}
-              pageConfig={pageConfig}
-              pageModifys={pageModifys}
-              pageModifysRef={pageModifysRef}
-              iframeWin={iframeWin}
-              iframeDoc={iframeDoc}
-              visibleMap={visibleMap}
-              timerManagerRef={timerManagerRef}
-              onModify={handleModify}
-              onOperateComplete={handleOperateComplete}
-              onRefresh={fetchConfig}
-            />
+            <ConfigContext value={contextValue}>
+              <EditPanel
+                pageId={pageId}
+                pageUrl={pageUrl}
+                tmplConfig={tmplConfig}
+                pageConfig={pageConfig}
+                pageModifys={pageModifys}
+                pageModifysRef={pageModifysRef}
+                iframeWin={iframeWin}
+                iframeDoc={iframeDoc}
+                visibleMap={visibleMap}
+                timerManagerRef={timerManagerRef}
+                onModify={handleModify}
+                onOperateComplete={handleOperateComplete}
+                onRefresh={fetchConfig}
+              />
+            </ConfigContext>
           ) : (
             <Spin tip='页面解析中'>
               <div style={{ padding: 200 }} />

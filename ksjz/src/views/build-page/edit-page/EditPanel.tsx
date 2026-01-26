@@ -14,6 +14,7 @@ import { ArrowRightOutlined, ExclamationCircleOutlined, FileSyncOutlined, PlusOu
 import { uploadFile, savePage, type PageConfig, type TemplateConfig, type ElementModifys, type PageModifys } from "@/services/build-page";
 
 import styles from './EditPanel.module.scss'
+import { useConfigContext } from './ConfigContext';
 
 const { TextArea } = Input;
 
@@ -569,6 +570,12 @@ const cardCompoentMap: Record<ElementInfo['type'], (props: CardProps<never>) => 
 const VisiblePanel = (props: EditPanelProps) => {
   const { visibleMap, tmplConfig } = props;
   const visibleElements = formatElementList(visibleMap, tmplConfig)
+
+  const {getModuleConfig} = useConfigContext();
+  useMount(async () => {
+    const config = await getModuleConfig('video-glightbox__features');
+    console.log('video-glightbox__features config from ConfigContext:', config);
+  });
 
   if (!visibleElements.length) {
     return <Empty styles={{ image: { marginTop: 64 } }} />
