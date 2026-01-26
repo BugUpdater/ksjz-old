@@ -631,9 +631,14 @@ const VisiblePanel = (props: EditPanelProps) => {
   const visibleElements = formatElementList(visibleMap, tmplConfig);
 
   const { getModuleConfig } = useConfigContext();
-  useMount(async () => {
-    const config = await getModuleConfig('video-glightbox__features');
-    console.log('video-glightbox__features config from ConfigContext:', config);
+  useMount(() => {
+    setTimeout(async () => {
+      const config = await getModuleConfig('video-glightbox__features');
+      console.log(
+        'video-glightbox__features config from ConfigContext:',
+        config,
+      );
+    }, 10000);
   });
 
   if (!visibleElements.length) {
