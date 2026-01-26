@@ -24,7 +24,7 @@ import {
 import { ConfigContext, type IConfigContext } from './ConfigContext';
 
 const pageId = getPageId();
-const pageUrl = getPageUrl(pageId);
+const pageUrl = getPageUrl(pageId, true);
 
 // 元素可见性阈值 (露出40%即认为可见)
 const appearThreshold = 0.4;

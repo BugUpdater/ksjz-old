@@ -1,9 +1,10 @@
-export function getPageUrl(id: string) {
+export function getPageUrl(id: string, isEditMode = false) {
+  const editModeSuffix = isEditMode ? '?ksjz_edit_mode=1' : '';
   if (process.env.NODE_ENV === 'production') {
-    return `${window.location.protocol}//page-${id}.ksjz.store`;
+    return `${window.location.protocol}//page-${id}.ksjz.store${editModeSuffix}`;
   }
-  // return '/test-edit-page/'
-  return 'http://localhost:5256/?ksjz_edit_mode=1';
+  return `${window.location.origin}/test-edit-page/${editModeSuffix}`;
+  // return `http://localhost:5256/${editModeSuffix}`;
 }
 
 export function getDomainUrl(domain: string) {
