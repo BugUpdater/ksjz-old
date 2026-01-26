@@ -8,6 +8,7 @@ import styles from './index.module.scss'
 import { getPageId } from "@build-page/utils/common"
 import { getPageUrl } from '@build-page/utils/url';
 import { getTimerManager, type TimerManager } from '@build-page/utils/animation';
+import PostMessageBridge, { type ActionMessage } from '@/utils/messageHandler';
 import type { ElementInfo } from './types';
 import { getPageConfig, getTemplateConfig, type PageConfig, type TemplateConfig, type ElementModifys, type PageModifys } from '@/services/build-page';
 
@@ -42,6 +43,27 @@ const handleIframeInit = (win: Window, doc: Document, visibleCb: (entry: Interse
   })
 
   return observer
+}
+
+let messageBridge: PostMessageBridge;
+
+const initMessageBridge = (win: Window) => {
+  if (!win || messageBridge) {
+    return
+  }
+
+  messageBridge = new PostMessageBridge(win, [
+    new URL(pageUrl).origin
+  ]);
+
+  messageBridge.on('KSJZ_READY', async (message) => {
+    console.log('[EditPage] 接收到 KSJZ_READY 消息:', message);
+    const rsp = await messageBridge.send<ActionMessage>({ type: 'KSJZ_ACTION', actionType: 'GET_RENDER_DATA' });
+    if (rsp) {
+      const { result: renderData } = rsp;
+      console.log('renderData:', renderData);
+    }
+  });
 }
 
 const getDefaultPageConfig = (): PageConfig => ({
@@ -189,6 +211,9 @@ function EditPage() {
     if (iframeEl) {
       const { contentWindow: win } = iframeEl
       iframeWin.current = win
+
+      // 跨域时，后面的load事件不会触发，拿到 win对象就初始化 PostMessageBridge
+      win && initMessageBridge(win);
 
       win?.addEventListener('load', () => {
         // doc 在上面跟 win一起获取，会得到 about: blank 的初始文档，要放load这里
