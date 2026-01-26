@@ -43,6 +43,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
+      port: 5255,
       proxy: {
         // 图片上传接口固定用 服务端的接口以获得有效图片链接 (测试本地upload接口时可以注释掉)
         '/api/page-server/file': {
