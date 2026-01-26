@@ -1,19 +1,52 @@
-import { useMemo, useRef, useState, type JSX } from "react";
-import { useMount, useUnmount } from "ahooks";
-import { Button, Card, Tabs, type TabsProps, Image, type UploadFile, type GetProp, type UploadProps, message, Upload, Space, Empty, Input, Flex, Tooltip } from "antd";
-import { pick } from "lodash-es";
-import { isDev } from "@build-page/utils/common"
+import { useMemo, useRef, useState, type JSX } from 'react';
+import { useMount, useUnmount } from 'ahooks';
+import {
+  Button,
+  Card,
+  Tabs,
+  type TabsProps,
+  Image,
+  type UploadFile,
+  type GetProp,
+  type UploadProps,
+  message,
+  Upload,
+  Space,
+  Empty,
+  Input,
+  Flex,
+  Tooltip,
+} from 'antd';
+import { pick } from 'lodash-es';
+import { isDev } from '@build-page/utils/common';
 import { toAbsoluteUrl, isBlobUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
 import type { TimerManager } from '@build-page/utils/animation';
-import { addHighlightRect, getMultiLineTextRects, removeAllHighlightRect } from "@build-page/utils/dom";
+import {
+  addHighlightRect,
+  getMultiLineTextRects,
+  removeAllHighlightRect,
+} from '@build-page/utils/dom';
 
-import type { ElementInfo } from "./types";
-import { ArrowRightOutlined, ExclamationCircleOutlined, FileSyncOutlined, PlusOutlined, ToolTwoTone } from "@ant-design/icons";
-import { uploadFile, savePage, type PageConfig, type TemplateConfig, type ElementModifys, type PageModifys } from "@/services/build-page";
+import type { ElementInfo } from './types';
+import {
+  ArrowRightOutlined,
+  ExclamationCircleOutlined,
+  FileSyncOutlined,
+  PlusOutlined,
+  ToolTwoTone,
+} from '@ant-design/icons';
+import {
+  uploadFile,
+  savePage,
+  type PageConfig,
+  type TemplateConfig,
+  type ElementModifys,
+  type PageModifys,
+} from '@/services/build-page';
 
-import styles from './EditPanel.module.scss'
+import styles from './EditPanel.module.scss';
 import { useConfigContext } from './ConfigContext';
 
 const { TextArea } = Input;
@@ -23,47 +56,56 @@ const getTmplTextNode = (el: HTMLElement, index: number) => {
     return null;
   }
 
-  const textNode = (el.childNodes[index]) as Text;
+  const textNode = el.childNodes[index] as Text;
   return textNode;
-}
+};
 
-const formatElementList = (visibleMap: Map<string, ElementInfo>, tmplConfig: TemplateConfig) => {
-  const list = [...visibleMap.values()]
+const formatElementList = (
+  visibleMap: Map<string, ElementInfo>,
+  tmplConfig: TemplateConfig,
+) => {
+  const list = [...visibleMap.values()];
 
   const getTargetEl = (info: ElementInfo) => {
-    const { id, el, type } = info
+    const { id, el, type } = info;
     if (type === 'txt') {
       const { index } = tmplConfig.data[id] || {};
-      return getTmplTextNode(el, index as number)
+      return getTmplTextNode(el, index as number);
     }
     return el;
-  }
+  };
 
-  list.sort(
-    (info1, info2) => {
-      const el1 = getTargetEl(info1)
-      const el2 = getTargetEl(info2)
-      if (!el1 || !el2) {
-        return 0;
-      }
-
-      // Node.DOCUMENT_POSITION_FOLLOWING --> el2 在 el1 之后 --> 保持不变(return -1)，反之交换(return 1)
-      return el1.compareDocumentPosition(el2) & 4 /** Node.DOCUMENT_POSITION_FOLLOWING */
-        ? -1
-        : 1
+  list.sort((info1, info2) => {
+    const el1 = getTargetEl(info1);
+    const el2 = getTargetEl(info2);
+    if (!el1 || !el2) {
+      return 0;
     }
-  )
 
-  // 将正在操作中的元素尽量固定在刚操作时的位置上
-  const orderedList = list.filter(info => typeof info.cardIndexWhenOperate !== 'number')
-  const operatingItems = list.filter(info => typeof info.cardIndexWhenOperate === 'number')
-  operatingItems.forEach(info => {
-    const insertIndex = Math.min(info.cardIndexWhenOperate as number, orderedList.length)
-    orderedList.splice(insertIndex, 0, info)
+    // Node.DOCUMENT_POSITION_FOLLOWING --> el2 在 el1 之后 --> 保持不变(return -1)，反之交换(return 1)
+    return el1.compareDocumentPosition(el2) &
+      4 /** Node.DOCUMENT_POSITION_FOLLOWING */
+      ? -1
+      : 1;
   });
 
-  return orderedList
-}
+  // 将正在操作中的元素尽量固定在刚操作时的位置上
+  const orderedList = list.filter(
+    (info) => typeof info.cardIndexWhenOperate !== 'number',
+  );
+  const operatingItems = list.filter(
+    (info) => typeof info.cardIndexWhenOperate === 'number',
+  );
+  operatingItems.forEach((info) => {
+    const insertIndex = Math.min(
+      info.cardIndexWhenOperate as number,
+      orderedList.length,
+    );
+    orderedList.splice(insertIndex, 0, info);
+  });
+
+  return orderedList;
+};
 
 /**
  * 本地图片数据缓存
@@ -93,25 +135,37 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
   } = props;
   const { id, el } = info;
 
-  const { src: tmplImgSrc = '' } = (tmplConfig.data[id] || {});
+  const { src: tmplImgSrc = '' } = tmplConfig.data[id] || {};
   const tmplImgUrl = toAbsoluteUrl(String(tmplImgSrc), pageUrl);
-  const { src: pageImgSrc = '' } = (pageConfig.data[id] || {});
-  const pageImgUrl = pageImgSrc ? toAbsoluteUrl(String(pageImgSrc), pageUrl) : '';
+  const { src: pageImgSrc = '' } = pageConfig.data[id] || {};
+  const pageImgUrl = pageImgSrc
+    ? toAbsoluteUrl(String(pageImgSrc), pageUrl)
+    : '';
 
-  const [fileList, setFileList] = useState<UploadFile[]>(pageImgUrl ? [{
-    uid: '-1',
-    name: 'image.png',
-    status: 'done',
-    url: pageImgUrl,
-  }] : []);
+  const [fileList, setFileList] = useState<UploadFile[]>(
+    pageImgUrl
+      ? [
+          {
+            uid: '-1',
+            name: 'image.png',
+            status: 'done',
+            url: pageImgUrl,
+          },
+        ]
+      : [],
+  );
   const [saving, setSaving] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
-  const localUrlRef = useRef('')
+  const localUrlRef = useRef('');
 
   // 宽高尺寸
-  const [{ width: tmplWidth, height: tmplHeight }, setTmplDimensions] = useState({ width: 0, height: 0 });
-  const [{ width: imgWidth, height: imgHeight }, setImgDimensions] = useState({ width: 0, height: 0 });
+  const [{ width: tmplWidth, height: tmplHeight }, setTmplDimensions] =
+    useState({ width: 0, height: 0 });
+  const [{ width: imgWidth, height: imgHeight }, setImgDimensions] = useState({
+    width: 0,
+    height: 0,
+  });
 
   // 宽高比例
   const tmplRatio = simplifyRatio(tmplWidth, tmplHeight);
@@ -125,29 +179,29 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
   });
 
   const handleUpload = async () => {
-    const [file] = fileList
+    const [file] = fileList;
     if (!(file && file.url && isBlobUrl(file.url))) {
       return;
     }
 
-    const fileData = localImageData.get(file.url)
+    const fileData = localImageData.get(file.url);
     if (!fileData) {
       return;
     }
 
-    const { success, data } = await uploadFile(fileData)
+    const { success, data } = await uploadFile(fileData);
     const url = success && data && data.url;
     if (!url) {
-      return { error: '图片上传失败' }
+      return { error: '图片上传失败' };
     }
 
     // 清掉本地缓存
     localImageData.delete(file.url);
-    URL.revokeObjectURL(file.url)
+    URL.revokeObjectURL(file.url);
 
     console.log('uploadFile file url:', url);
 
-    setFileList(fileList => {
+    setFileList((fileList) => {
       if (fileList.length) {
         fileList[0].url = url;
       }
@@ -159,9 +213,9 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       src: {
         type: 'set',
         value: url,
-      }
+      },
     });
-  }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -179,7 +233,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
     }
 
     // 上传图片后，更新 pageModifys 需要 setState，这里用 pageModifysRef.current 以获取最新 pageModifys
-    const currentModifys = pick((pageModifysRef.current), id);
+    const currentModifys = pick(pageModifysRef.current, id);
     const { success } = await savePage(pageId, currentModifys);
     if (success) {
       // 不直接操作 pageModifys 而是触发刷新重新请求最新置，间接更新 pageModifys
@@ -188,7 +242,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       message.success('保存成功');
     }
     setSaving(false);
-  }
+  };
 
   const handlePreview = async (file: UploadFile) => {
     // if (!file.url && !file.preview) {
@@ -226,8 +280,8 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
         src: {
           type: 'set',
           value: localUrl,
-        }
-      })
+        },
+      });
 
       return false;
     },
@@ -239,7 +293,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
 
       if (file.url && isBlobUrl(file.url)) {
         localImageData.delete(file.url);
-        URL.revokeObjectURL(file.url)
+        URL.revokeObjectURL(file.url);
       }
       setImgDimensions({ width: 0, height: 0 });
 
@@ -247,7 +301,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       props.onModify?.(id, {
         src: {
           type: 'remove',
-        }
+        },
       });
     },
     onPreview: handlePreview,
@@ -257,7 +311,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
   };
 
   const uploadButton = (
-    <button style={{ border: 0, background: 'none' }} type="button">
+    <button style={{ border: 0, background: 'none' }} type='button'>
       <PlusOutlined />
       <div style={{ marginTop: 8 }}>选择</div>
     </button>
@@ -265,13 +319,16 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
 
   const handleTmplImgLoad: React.ReactEventHandler<HTMLImageElement> = (e) => {
     const imgEl = e.target as HTMLImageElement;
-    setTmplDimensions({ width: imgEl.naturalWidth || 0, height: imgEl.naturalHeight || 0 });
-  }
+    setTmplDimensions({
+      width: imgEl.naturalWidth || 0,
+      height: imgEl.naturalHeight || 0,
+    });
+  };
 
   const deleteOperatingTimer = useRef<NodeJS.Timeout | null>(null);
 
   const handleMouseEnter: React.MouseEventHandler<HTMLDivElement> = () => {
-    console.log('ImgCard mouse in id:', id)
+    console.log('ImgCard mouse in id:', id);
     if (deleteOperatingTimer.current) {
       clearTimeout(deleteOperatingTimer.current);
       deleteOperatingTimer.current = null;
@@ -282,58 +339,56 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
     visibleMap.get(id)!.cardIndexWhenOperate = cardIndex;
 
     addHighlightRect(el.getBoundingClientRect());
-  }
+  };
 
   const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
     // 3秒延迟取消操作中标记，通知父组件操作完成，由父组件决定是否移除元素(如果元素再次进入可见区域则不移除)
     deleteOperatingTimer.current && clearTimeout(deleteOperatingTimer.current);
     deleteOperatingTimer.current = setTimeout(() => {
-      console.log('ImgCard mouse out id:', id)
+      console.log('ImgCard mouse out id:', id);
       visibleMap.get(id)!.operating = false;
       visibleMap.get(id)!.cardIndexWhenOperate = undefined;
       props.onOperateComplete?.(id);
     }, 2000);
 
     removeAllHighlightRect();
-  }
+  };
 
-  const renderDesc = (width: number, height: number, ratio: readonly [number, number]) => {
+  const renderDesc = (
+    width: number,
+    height: number,
+    ratio: readonly [number, number],
+  ) => {
     if (width === 0 || height === 0) {
-      return null
+      return null;
     }
     return (
       <>
-        <div
-          className={styles.desc}
-        >
+        <div className={styles.desc}>
           尺寸 {width} x {height}
         </div>
-        <div
-          className={styles.desc}
-        >
-          比例 {ratio.join(' : ')}
-        </div>
+        <div className={styles.desc}>比例 {ratio.join(' : ')}</div>
       </>
-    )
-  }
+    );
+  };
 
   return (
     <Card
       className={styles.card}
       data-tmpl-el-id={id}
-      size="small"
-      title="图片"
-      extra={(
+      size='small'
+      title='图片'
+      extra={
         <Button
-          type="primary"
-          size="small"
+          type='primary'
+          size='small'
           disabled={!pageModifys[id]}
           loading={saving}
           onClick={handleSave}
         >
           保存
         </Button>
-      )}
+      }
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
@@ -341,8 +396,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
         <ExclamationCircleOutlined />
         <span className={styles.hintText}>
           选择图片时，尽量与模板图片
-          <span className={styles.bold}>尺寸</span>
-          或
+          <span className={styles.bold}>尺寸</span>或
           <span className={styles.bold}>比例</span>
           保持一致，以达到最佳效果
         </span>
@@ -386,8 +440,8 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
         </div>
       </div>
     </Card>
-  )
-}
+  );
+};
 
 const TxtCard = (props: CardProps) => {
   const {
@@ -406,7 +460,9 @@ const TxtCard = (props: CardProps) => {
   const { index, text: tmplText = '' } = tmplConfig.data[id] || {};
   const { text: pageText } = pageConfig.data[id] || {};
 
-  const [txtValue, setTxtValue] = useState((typeof pageText === 'string' ? pageText : tmplText) as string);
+  const [txtValue, setTxtValue] = useState(
+    (typeof pageText === 'string' ? pageText : tmplText) as string,
+  );
   const [saving, setSaving] = useState(false);
 
   const updateTextNode = (text: string) => {
@@ -414,10 +470,10 @@ const TxtCard = (props: CardProps) => {
     if (textNode && typeof textNode.nodeValue === 'string') {
       textNode.nodeValue = textNode.nodeValue.replace(
         textNode.nodeValue.trim(),
-        text
+        text,
       );
     }
-  }
+  };
 
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const text = (e.target.value || '').trim();
@@ -428,8 +484,8 @@ const TxtCard = (props: CardProps) => {
       text: {
         type: 'set',
         value: text,
-      }
-    })
+      },
+    });
   };
 
   const handleRestore = () => {
@@ -440,15 +496,15 @@ const TxtCard = (props: CardProps) => {
     props.onModify?.(id, {
       text: {
         type: 'remove',
-      }
-    })
-  }
+      },
+    });
+  };
 
   const handleSave = async () => {
     setSaving(true);
 
     // 用 pageModifysRef.current 以获取最新 pageModifys
-    const currentModifys = pick((pageModifysRef.current), id);
+    const currentModifys = pick(pageModifysRef.current, id);
     const { success } = await savePage(pageId, currentModifys);
     if (success) {
       // 不直接操作 pageModifys 而是触发刷新重新请求最新置，间接更新 pageModifys
@@ -457,12 +513,12 @@ const TxtCard = (props: CardProps) => {
       message.success('保存成功');
     }
     setSaving(false);
-  }
+  };
 
   const deleteOperatingTimer = useRef<NodeJS.Timeout | null>(null);
 
   const handleMouseEnter: React.MouseEventHandler<HTMLDivElement> = () => {
-    console.log('ImgCard mouse in id:', id)
+    console.log('ImgCard mouse in id:', id);
     if (deleteOperatingTimer.current) {
       clearTimeout(deleteOperatingTimer.current);
       deleteOperatingTimer.current = null;
@@ -476,11 +532,12 @@ const TxtCard = (props: CardProps) => {
     if (textNode) {
       const rects = getMultiLineTextRects(textNode);
       if (rects.length) {
-        rects.forEach(rect => addHighlightRect(rect))
+        rects.forEach((rect) => addHighlightRect(rect));
       } else {
         // 空节点，取前后兄弟元素的中点作为位置(无兄弟元素以父元素兜底)，宽高按样式取最小宽度和最小高度
         const parentRect = textNode.parentElement!.getBoundingClientRect();
-        const prevRect = textNode.previousElementSibling?.getBoundingClientRect();
+        const prevRect =
+          textNode.previousElementSibling?.getBoundingClientRect();
         const nextRect = textNode.nextElementSibling?.getBoundingClientRect();
         const prevRight = prevRect ? prevRect.right : parentRect.left;
         const prevBottom = prevRect ? prevRect.bottom : parentRect.top;
@@ -490,35 +547,35 @@ const TxtCard = (props: CardProps) => {
         addHighlightRect({
           left: (prevRight + nextLeft) / 2,
           top: (prevBottom + nextTop) / 2,
-        } as DOMRect)
+        } as DOMRect);
       }
     }
-  }
+  };
 
   const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
     // 3秒延迟取消操作中标记，通知父组件操作完成，由父组件决定是否移除元素(如果元素再次进入可见区域则不移除)
     deleteOperatingTimer.current && clearTimeout(deleteOperatingTimer.current);
     deleteOperatingTimer.current = setTimeout(() => {
-      console.log('ImgCard mouse out id:', id)
+      console.log('ImgCard mouse out id:', id);
       visibleMap.get(id)!.operating = false;
       visibleMap.get(id)!.cardIndexWhenOperate = undefined;
       props.onOperateComplete?.(id);
     }, 2000);
 
     removeAllHighlightRect();
-  }
+  };
 
   return (
     <Card
       className={styles.card}
       data-tmpl-el-id={id}
-      size="small"
-      title="文本"
-      extra={(
+      size='small'
+      title='文本'
+      extra={
         <Space>
           <Button
-            type="primary"
-            size="small"
+            type='primary'
+            size='small'
             disabled={!pageModifys[id]}
             loading={saving}
             onClick={handleSave}
@@ -526,77 +583,84 @@ const TxtCard = (props: CardProps) => {
             保存
           </Button>
         </Space>
-      )}
+      }
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      <Flex gap="small">
-        <Flex style={{ height: 32 }} align="center">
-          <Tooltip title="恢复模板文本">
+      <Flex gap='small'>
+        <Flex style={{ height: 32 }} align='center'>
+          <Tooltip title='恢复模板文本'>
             <Button
-              type="link"
-              size="small"
+              type='link'
+              size='small'
               disabled={txtValue === tmplText}
               icon={<FileSyncOutlined />}
               onClick={handleRestore}
             />
           </Tooltip>
-
         </Flex>
 
         <TextArea
-          className="hover-clear-input"
+          className='hover-clear-input'
           value={txtValue}
           allowClear
           autoSize={{ maxRows: 10 }}
-          variant="filled"
-          placeholder="请输入"
+          variant='filled'
+          placeholder='请输入'
           onChange={handleTextChange}
         />
       </Flex>
     </Card>
-  )
-}
+  );
+};
 
-const cardCompoentMap: Record<ElementInfo['type'], (props: CardProps<never>) => JSX.Element> = {
+const cardCompoentMap: Record<
+  ElementInfo['type'],
+  (props: CardProps<never>) => JSX.Element
+> = {
   // 图片
-  'img': ImgCard,
+  img: ImgCard,
   // 文本
-  'txt': TxtCard,
+  txt: TxtCard,
   // 链接
-  'link': (props: CardProps) => <div>link element: {props.info.id}</div>,
-}
+  link: (props: CardProps) => <div>link element: {props.info.id}</div>,
+};
 
 const VisiblePanel = (props: EditPanelProps) => {
   const { visibleMap, tmplConfig } = props;
-  const visibleElements = formatElementList(visibleMap, tmplConfig)
+  const visibleElements = formatElementList(visibleMap, tmplConfig);
 
-  const {getModuleConfig} = useConfigContext();
+  const { getModuleConfig } = useConfigContext();
   useMount(async () => {
     const config = await getModuleConfig('video-glightbox__features');
     console.log('video-glightbox__features config from ConfigContext:', config);
   });
 
   if (!visibleElements.length) {
-    return <Empty styles={{ image: { marginTop: 64 } }} />
+    return <Empty styles={{ image: { marginTop: 64 } }} />;
   }
 
   return (
     <div>
       {visibleElements.map((info, index) => {
-        const { type, id } = info
-        const CardComponent = cardCompoentMap[type]
+        const { type, id } = info;
+        const CardComponent = cardCompoentMap[type];
 
         if (CardComponent) {
           return (
-            <CardComponent key={id} cardIndex={index} {...props} info={info as Parameters<typeof CardComponent>[0]['info']} />
-          )
+            <CardComponent
+              key={id}
+              cardIndex={index}
+              {...props}
+              info={info as Parameters<typeof CardComponent>[0]['info']}
+            />
+          );
         }
-        return null
+        return null;
       })}
     </div>
-  )
-}
+  );
+};
 
 interface EditPanelProps {
   pageId: string;
@@ -610,8 +674,8 @@ interface EditPanelProps {
   visibleMap: Map<string, ElementInfo>;
   timerManagerRef: React.RefObject<TimerManager | null>;
   onModify?: (id: string, modifys: ElementModifys) => void;
-  onOperateComplete?: (tmplElId: string) => void
-  onRefresh?: () => Promise<void>
+  onOperateComplete?: (tmplElId: string) => void;
+  onRefresh?: () => Promise<void>;
 }
 
 function EditPanel(props: EditPanelProps) {
@@ -624,23 +688,23 @@ function EditPanel(props: EditPanelProps) {
     visibleMap,
     timerManagerRef,
   } = props;
-  const [fixedList, setFixedList] = useState<ElementInfo[]>([])
-  const [disabledStopAnimate, setDisabledStopAnimate] = useState(false)
+  const [fixedList, setFixedList] = useState<ElementInfo[]>([]);
+  const [disabledStopAnimate, setDisabledStopAnimate] = useState(false);
 
   useMount(() => {
     setTimeout(() => {
-      setFixedList([])
-      console.log('置顶元素/钉住元素/固定元素 fixedList:', fixedList)
+      setFixedList([]);
+      console.log('置顶元素/钉住元素/固定元素 fixedList:', fixedList);
     }, 1000);
-  })
+  });
 
   // revokeObjectURL
   useUnmount(() => {
     for (const [key] of localImageData) {
-      URL.revokeObjectURL(key)
+      URL.revokeObjectURL(key);
     }
-    localImageData.clear()
-  })
+    localImageData.clear();
+  });
 
   const items = useMemo(() => {
     const tabs: TabsProps['items'] = [
@@ -659,18 +723,18 @@ function EditPanel(props: EditPanelProps) {
         label: '所有元素',
         children: <p>所有元素(开发中...)</p>,
       },
-    ]
+    ];
 
     return tabs;
-  }, [props])
+  }, [props]);
 
   function test() {
-    console.log('visibleMap:', visibleMap)
-    console.log('tmplConfig:', tmplConfig)
-    console.log('pageConfig:', pageConfig)
-    console.log('pageModifys:', pageModifys)
-    console.log('pageModifysRef:', pageModifysRef)
-    console.log('localImageData:', localImageData)
+    console.log('visibleMap:', visibleMap);
+    console.log('tmplConfig:', tmplConfig);
+    console.log('pageConfig:', pageConfig);
+    console.log('pageModifys:', pageModifys);
+    console.log('pageModifysRef:', pageModifysRef);
+    console.log('localImageData:', localImageData);
   }
 
   const handleStopPageAnimate: React.MouseEventHandler<HTMLElement> = () => {
@@ -690,29 +754,29 @@ function EditPanel(props: EditPanelProps) {
       // todo: 暂时不禁用
       Math.random() < 0 && setDisabledStopAnimate(true);
     }
-  }
+  };
 
   return (
     <div className={styles.editPanel}>
-      <Flex className={styles.header} align="center" justify="space-between">
+      <Flex className={styles.header} align='center' justify='space-between'>
         <Flex>
           <ToolTwoTone />
-          <div data-page-id={pageId} className={styles.title}>编辑面板</div>
+          <div data-page-id={pageId} className={styles.title}>
+            编辑面板
+          </div>
         </Flex>
 
         <Button
-          type="primary"
-          size="small"
+          type='primary'
+          size='small'
           disabled={disabledStopAnimate}
-          onClick={handleStopPageAnimate}>
+          onClick={handleStopPageAnimate}
+        >
           关闭页面动画
         </Button>
       </Flex>
 
-      <Tabs
-        items={items}
-        defaultActiveKey={'visible'}
-      />
+      <Tabs items={items} defaultActiveKey={'visible'} />
 
       {isDev && (
         <Button onClick={test} className={styles.testBtn}>
@@ -720,7 +784,7 @@ function EditPanel(props: EditPanelProps) {
         </Button>
       )}
     </div>
-  )
+  );
 }
 
-export default EditPanel
+export default EditPanel;
