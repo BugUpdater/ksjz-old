@@ -3,7 +3,7 @@ export function getPageUrl(id: string, isEditMode = false) {
   if (process.env.NODE_ENV === 'production') {
     return `${window.location.protocol}//page-${id}.ksjz.store${editModeSuffix}`;
   }
-  return `${window.location.origin}/test-edit-page/${editModeSuffix}`;
+  return `/test-edit-page/${editModeSuffix}`;
   // return `http://localhost:5256/${editModeSuffix}`;
 }
 

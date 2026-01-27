@@ -68,7 +68,9 @@ const initMessageBridge = (win: Window) => {
     return;
   }
 
-  messageBridge = new PostMessageBridge(win, [new URL(pageUrl).origin]);
+  messageBridge = new PostMessageBridge(win, [
+    new URL(pageUrl, location.href).origin,
+  ]);
   messageBridge.on('KSJZ_READY', () => {
     messageBridgeInited = true;
   });
