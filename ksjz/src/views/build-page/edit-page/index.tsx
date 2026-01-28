@@ -12,7 +12,7 @@ import {
   type TimerManager,
 } from '@build-page/utils/animation';
 import PostMessageBridge, { type ActionMessage } from '@/utils/messageHandler';
-import type { ElementInfo } from './types';
+import type { ElementInfo, ModuleConfig } from './types';
 import {
   getPageConfig,
   getTemplateConfig,
@@ -181,9 +181,9 @@ function EditPage() {
   );
 
   const [visibleModules, setVisibleModules] = useState<string[]>([]);
-  const [moduleConfigs, setModuleConfigs] = useState<
-    Map<string, Record<string, any>>
-  >(new Map());
+  const [moduleConfigs, setModuleConfigs] = useState<Map<string, ModuleConfig>>(
+    new Map(),
+  );
 
   const listenModuleVisible = async (info: VisibleChangeInfo) => {
     const { moduleKey, isVisible, acrossSide } = info;
@@ -218,7 +218,7 @@ function EditPage() {
 
   const handleModuleConfigChange = async (
     moduleKey: string,
-    moduleConfig: Record<string, any>,
+    moduleConfig: ModuleConfig,
   ) => {
     moduleConfigs.set(moduleKey, moduleConfig);
     setModuleConfigs(new Map(moduleConfigs));

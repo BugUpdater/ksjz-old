@@ -29,7 +29,7 @@ import {
   removeAllHighlightRect,
 } from '@build-page/utils/dom';
 
-import type { ElementInfo } from './types';
+import type { ElementInfo, ModuleConfig } from './types';
 import {
   ArrowRightOutlined,
   ExclamationCircleOutlined,
@@ -47,6 +47,7 @@ import {
 } from '@/services/build-page';
 
 import styles from './EditPanel.module.scss';
+import VideoGlightbox from './modules/VideoGlightbox';
 
 const { TextArea } = Input;
 
@@ -615,13 +616,9 @@ const TxtCard = (props: CardProps) => {
 
 const moduleCompoentMap: Record<
   string,
-  (config: Record<string, any>) => React.ReactNode
+  (config: ModuleConfig) => React.ReactNode
 > = {
-  'video-glightbox': (config) => (
-    <div>
-      {config.moduleKey}--{config.video}--{config.cover}
-    </div>
-  ),
+  'video-glightbox': VideoGlightbox,
 };
 
 const cardCompoentMap: Record<
@@ -689,13 +686,13 @@ interface EditPanelProps {
   visibleMap: Map<string, ElementInfo>;
   timerManagerRef: React.RefObject<TimerManager | null>;
   visibleModules: string[];
-  moduleConfigs: Map<string, Record<string, any>>;
+  moduleConfigs: Map<string, ModuleConfig>;
   onModify?: (id: string, modifys: ElementModifys) => void;
   onOperateComplete?: (tmplElId: string) => void;
   onRefresh?: () => Promise<void>;
   onModuleConfigChange?: (
     moduleKey: string,
-    moduleConfig: Record<string, any>,
+    moduleConfig: ModuleConfig,
   ) => void;
 }
 
