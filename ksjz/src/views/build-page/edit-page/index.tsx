@@ -169,6 +169,7 @@ function EditPage() {
   const [pageConfig, setPageConfig] = useState<PageConfig>(
     getDefaultPageConfig(),
   );
+  const [configInited, setConfigInited] = useState(false);
 
   const [pageModifys, setPageModifys] = useState<PageModifys>({});
   // 存放跨渲染最新的 pageModifys
@@ -429,6 +430,8 @@ function EditPage() {
       pageConfig.tmplId,
     );
     tmplSuccess && setTmplConfig(tmplConfig);
+
+    !configInited && setConfigInited(true);
   };
 
   useMount(fetchConfig);
@@ -485,7 +488,7 @@ function EditPage() {
         </Splitter.Panel>
 
         <Splitter.Panel collapsible defaultSize={500} min={500} max={'80%'}>
-          {iframeInited ? (
+          {iframeInited && configInited ? (
             <EditPageContext value={contextValue}>
               <EditPanel
                 pageId={pageId}
