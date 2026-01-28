@@ -9,7 +9,7 @@ export interface Template {
 }
 
 export interface TemplateConfig extends Template {
-  data: Record<string, Record<string, string | number>>;
+  data: Record<string, Record<string, any>>;
 }
 
 export async function getTemplateList() {
@@ -39,7 +39,7 @@ export interface Page {
 }
 
 export interface PageConfig extends Page {
-  data: Record<string, Record<string, string | number>>;
+  data: Record<string, Record<string, any>>;
 }
 
 export async function getPageList() {
@@ -75,14 +75,14 @@ export async function deletePage(id: string) {
 
 export interface SetModify {
   type: 'set';
-  value: string | number;
+  value: any;
 }
 export interface RemoveModify {
   type: 'remove';
   /**
    * 与已保存配置对比后得到的实际移除值(非当前操作移除的值，当前移除值可能是上一次的草稿)
    */
-  value?: string | number;
+  value?: any;
 }
 
 export type Modify = SetModify | RemoveModify;
@@ -117,8 +117,8 @@ export async function savePageScript(id: string, script: string) {
 export interface LogChange {
   elId: string;
   prop: string;
-  before: string | number;
-  after: string | number;
+  before: any;
+  after: any;
 }
 
 export interface PageLog {
