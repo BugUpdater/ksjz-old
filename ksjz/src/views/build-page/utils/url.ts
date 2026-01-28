@@ -20,7 +20,9 @@ export function getTemplateUrl(id: string) {
 }
 
 export function toAbsoluteUrl(url: string, baseUrl?: string): string {
-  !url && (url = '');
+  if (!url) {
+    return '';
+  }
 
   if (url.startsWith('http')) {
     return url;

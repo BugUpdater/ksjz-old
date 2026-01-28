@@ -55,7 +55,7 @@ function VideoGlightbox(_config: ModuleConfig) {
     });
   };
 
-  const absoluteCover = cover ? toAbsoluteUrl(String(cover), pageUrl) : '';
+  const absoluteCover = toAbsoluteUrl(cover, pageUrl);
 
   const [fileList, setFileList] = useState<UploadFile[]>(
     absoluteCover
