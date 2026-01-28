@@ -12,7 +12,7 @@ import {
   type TimerManager,
 } from '@build-page/utils/animation';
 import PostMessageBridge, { type ActionMessage } from '@/utils/messageHandler';
-import type { ElementInfo, ModuleConfig } from './types';
+import type { ElementInfo, ModuleConfig } from '@build-page/edit-page/types';
 import {
   getPageConfig,
   getTemplateConfig,
@@ -21,6 +21,10 @@ import {
   type ElementModifys,
   type PageModifys,
 } from '@/services/build-page';
+import {
+  EditPageContext,
+  type IEditPageContext,
+} from '@build-page/edit-page/EditPageContext';
 
 const pageId = getPageId();
 const pageUrl = getPageUrl(pageId, true);
@@ -467,6 +471,12 @@ function EditPage() {
     setPageModifys(newModifys);
   };
 
+  const contextValue: IEditPageContext = {
+    pageId,
+    pageUrl,
+    handleModuleConfigChange,
+  };
+
   return (
     <div className={styles.container}>
       <Splitter>
@@ -476,24 +486,26 @@ function EditPage() {
 
         <Splitter.Panel collapsible defaultSize={500} min={500} max={'80%'}>
           {iframeInited ? (
-            <EditPanel
-              pageId={pageId}
-              pageUrl={pageUrl}
-              tmplConfig={tmplConfig}
-              pageConfig={pageConfig}
-              pageModifys={pageModifys}
-              pageModifysRef={pageModifysRef}
-              iframeWin={iframeWin}
-              iframeDoc={iframeDoc}
-              visibleMap={visibleMap}
-              timerManagerRef={timerManagerRef}
-              visibleModules={visibleModules}
-              moduleConfigs={moduleConfigs}
-              onModify={handleModify}
-              onOperateComplete={handleOperateComplete}
-              onRefresh={fetchConfig}
-              onModuleConfigChange={handleModuleConfigChange}
-            />
+            <EditPageContext value={contextValue}>
+              <EditPanel
+                pageId={pageId}
+                pageUrl={pageUrl}
+                tmplConfig={tmplConfig}
+                pageConfig={pageConfig}
+                pageModifys={pageModifys}
+                pageModifysRef={pageModifysRef}
+                iframeWin={iframeWin}
+                iframeDoc={iframeDoc}
+                visibleMap={visibleMap}
+                timerManagerRef={timerManagerRef}
+                visibleModules={visibleModules}
+                moduleConfigs={moduleConfigs}
+                onModify={handleModify}
+                onOperateComplete={handleOperateComplete}
+                onRefresh={fetchConfig}
+                onModuleConfigChange={handleModuleConfigChange}
+              />
+            </EditPageContext>
           ) : (
             <Spin tip='页面解析中'>
               <div style={{ padding: 200 }} />

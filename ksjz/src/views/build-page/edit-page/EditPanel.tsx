@@ -29,7 +29,7 @@ import {
   removeAllHighlightRect,
 } from '@build-page/utils/dom';
 
-import type { ElementInfo, ModuleConfig } from './types';
+import type { ElementInfo, ModuleConfig } from '@build-page/edit-page/types';
 import {
   ArrowRightOutlined,
   ExclamationCircleOutlined,

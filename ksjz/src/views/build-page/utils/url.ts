@@ -28,6 +28,9 @@ export function toAbsoluteUrl(url: string, baseUrl?: string): string {
   if (url.startsWith('//')) {
     return `${window.location.protocol}${url}`;
   }
+  if (isBlobUrl(url)) {
+    return url;
+  }
   return new URL(
     url,
     baseUrl ? toAbsoluteUrl(baseUrl) : window.location.href,
@@ -35,5 +38,5 @@ export function toAbsoluteUrl(url: string, baseUrl?: string): string {
 }
 
 export function isBlobUrl(url: string) {
-  return url && url.startsWith('blob:');
+  return !!(url && url.startsWith('blob:'));
 }
