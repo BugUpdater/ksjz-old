@@ -21,7 +21,6 @@ import {
   type ElementModifys,
   type PageModifys,
 } from '@/services/build-page';
-import { ConfigContext, type IConfigContext } from './ConfigContext';
 
 const pageId = getPageId();
 const pageUrl = getPageUrl(pageId, true);
@@ -63,7 +62,16 @@ const handleIframeInit = (
 let messageBridge: PostMessageBridge;
 let messageBridgeInited = false;
 
-const initMessageBridge = (win: Window) => {
+interface VisibleChangeInfo {
+  moduleKey: string;
+  isVisible: boolean;
+  acrossSide: string;
+}
+
+const initMessageBridge = (
+  win: Window,
+  listenModuleVisible: (info: VisibleChangeInfo) => void,
+) => {
   if (!win || messageBridge) {
     return;
   }
@@ -74,9 +82,16 @@ const initMessageBridge = (win: Window) => {
   messageBridge.on('KSJZ_READY', () => {
     messageBridgeInited = true;
   });
+  messageBridge.on<ActionMessage>('KSJZ_ACTION', (data) => {
+    console.log('get KSJZ_ACTION data:', data.actionType, data.payload, data);
+    if (data.actionType === 'MODULE_VISIBLE_CHANGE') {
+      const { payload } = data;
+      payload && listenModuleVisible(payload);
+    }
+  });
 };
 
-const getModuleConfig = async (moduleKey: string) => {
+const getPageModuleConfig = async (moduleKey: string) => {
   if (!messageBridgeInited) {
     console.warn('messageBridge 未初始化完成，无法获取模块配置');
     return {};
@@ -95,7 +110,7 @@ const getModuleConfig = async (moduleKey: string) => {
   return moduleConfig || {};
 };
 
-const setModuleConfig = async (
+const setPageModuleConfig = async (
   moduleKey: string,
   moduleConfig: Record<string, any>,
 ) => {
@@ -104,24 +119,23 @@ const setModuleConfig = async (
     return;
   }
 
-  const rsp = await messageBridge.send<ActionMessage>({
+  await messageBridge.send<ActionMessage>({
     type: 'KSJZ_ACTION',
     actionType: 'SET_RENDER_DATA',
     payload: { moduleKey, moduleConfig },
   });
-  return rsp;
 };
 
 // setTimeout(async () => {
-//   const config = await getModuleConfig('video-glightbox__features');
+//   const config = await getPageModuleConfig('video-glightbox__features');
 //   console.log('11111 config:', config);
 //   const newConfig = {
 //     ...config,
 //     video: 'assets/img/portfolio/branding-1.jpg',
 //   };
-//   const rsp = await setModuleConfig('video-glightbox__features', newConfig);
+//   const rsp = await setPageModuleConfig('video-glightbox__features', newConfig);
 //   console.log('22222 set config rsp:', rsp);
-//   const resultConfig = await getModuleConfig('video-glightbox__features');
+//   const resultConfig = await getPageModuleConfig('video-glightbox__features');
 //   console.log('3333 resultConfig:', resultConfig);
 // }, 5000);
 
@@ -165,6 +179,51 @@ function EditPage() {
   const [visibleMap, setVisibleElements] = useState<Map<string, ElementInfo>>(
     new Map(),
   );
+
+  const [visibleModules, setVisibleModules] = useState<string[]>([]);
+  const [moduleConfigs, setModuleConfigs] = useState<
+    Map<string, Record<string, any>>
+  >(new Map());
+
+  const listenModuleVisible = async (info: VisibleChangeInfo) => {
+    const { moduleKey, isVisible, acrossSide } = info;
+    if (!moduleKey) {
+      return;
+    }
+
+    const index = visibleModules.indexOf(moduleKey);
+    const isExist = index !== -1;
+
+    // 获取模块配置缓存起来
+    if (isVisible && !moduleConfigs.has(moduleKey)) {
+      const config = await getPageModuleConfig(moduleKey);
+      moduleConfigs.set(moduleKey, config);
+      setModuleConfigs(new Map(moduleConfigs));
+    }
+
+    const newVisibleModules = [...visibleModules];
+    if (isVisible && !isExist) {
+      // 变为可见
+      if (acrossSide === 'top') {
+        newVisibleModules.unshift(moduleKey);
+      } else {
+        newVisibleModules.push(moduleKey);
+      }
+    } else if (!isVisible && isExist) {
+      // 变为不可见
+      newVisibleModules.splice(index, 1);
+    }
+    setVisibleModules(newVisibleModules);
+  };
+
+  const handleModuleConfigChange = async (
+    moduleKey: string,
+    moduleConfig: Record<string, any>,
+  ) => {
+    moduleConfigs.set(moduleKey, moduleConfig);
+    setModuleConfigs(new Map(moduleConfigs));
+    await setPageModuleConfig(moduleKey, moduleConfig);
+  };
 
   const deleteVisibleElement = (tmplElId: string) => {
     visibleMap.delete(tmplElId);
@@ -285,7 +344,7 @@ function EditPage() {
       iframeWin.current = win;
 
       // 跨域时，后面的load事件不会触发，拿到 win对象就初始化 PostMessageBridge
-      win && initMessageBridge(win);
+      win && initMessageBridge(win, listenModuleVisible);
 
       win?.addEventListener('load', () => {
         // doc 在上面跟 win一起获取，会得到 about: blank 的初始文档，要放load这里
@@ -408,11 +467,6 @@ function EditPage() {
     setPageModifys(newModifys);
   };
 
-  const contextValue: IConfigContext = {
-    getModuleConfig,
-    setModuleConfig,
-  };
-
   return (
     <div className={styles.container}>
       <Splitter>
@@ -422,23 +476,24 @@ function EditPage() {
 
         <Splitter.Panel collapsible defaultSize={500} min={500} max={'80%'}>
           {iframeInited ? (
-            <ConfigContext value={contextValue}>
-              <EditPanel
-                pageId={pageId}
-                pageUrl={pageUrl}
-                tmplConfig={tmplConfig}
-                pageConfig={pageConfig}
-                pageModifys={pageModifys}
-                pageModifysRef={pageModifysRef}
-                iframeWin={iframeWin}
-                iframeDoc={iframeDoc}
-                visibleMap={visibleMap}
-                timerManagerRef={timerManagerRef}
-                onModify={handleModify}
-                onOperateComplete={handleOperateComplete}
-                onRefresh={fetchConfig}
-              />
-            </ConfigContext>
+            <EditPanel
+              pageId={pageId}
+              pageUrl={pageUrl}
+              tmplConfig={tmplConfig}
+              pageConfig={pageConfig}
+              pageModifys={pageModifys}
+              pageModifysRef={pageModifysRef}
+              iframeWin={iframeWin}
+              iframeDoc={iframeDoc}
+              visibleMap={visibleMap}
+              timerManagerRef={timerManagerRef}
+              visibleModules={visibleModules}
+              moduleConfigs={moduleConfigs}
+              onModify={handleModify}
+              onOperateComplete={handleOperateComplete}
+              onRefresh={fetchConfig}
+              onModuleConfigChange={handleModuleConfigChange}
+            />
           ) : (
             <Spin tip='页面解析中'>
               <div style={{ padding: 200 }} />

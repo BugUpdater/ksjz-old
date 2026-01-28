@@ -46,8 +46,8 @@ export type MessageData =
   | ResultMessage
   | ErrorMessage;
 
-export type MessageHandler<T = any> = (
-  data: MessageData,
+export type MessageHandler<D extends MessageData = MessageData, T = any> = (
+  data: D,
   origin: string,
 ) => T | Promise<T>;
 
@@ -121,11 +121,14 @@ class PostMessageBridge {
    * 注册消息处理函数
    * @note 回调函数返回 Promise.reject 时，会发送 KSJZ_ERROR 消息，否则返回数据作为 KSJZ_RESULT 消息的结果
    */
-  on(type: MessageType, handler: MessageHandler) {
+  on<D extends MessageData = MessageData, T = any>(
+    type: MessageType,
+    handler: MessageHandler<D, T>,
+  ) {
     if (!this.handlers.has(type)) {
       this.handlers.set(type, []);
     }
-    const handlers = this.handlers.get(type)!;
+    const handlers = this.handlers.get(type)! as MessageHandler<D, T>[];
     if (handlers.includes(handler)) {
       return this;
     }

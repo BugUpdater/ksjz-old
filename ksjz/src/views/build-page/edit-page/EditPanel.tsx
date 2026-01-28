@@ -47,7 +47,6 @@ import {
 } from '@/services/build-page';
 
 import styles from './EditPanel.module.scss';
-import { useConfigContext } from './ConfigContext';
 
 const { TextArea } = Input;
 
@@ -614,6 +613,17 @@ const TxtCard = (props: CardProps) => {
   );
 };
 
+const moduleCompoentMap: Record<
+  string,
+  (config: Record<string, any>) => React.ReactNode
+> = {
+  'video-glightbox': (config) => (
+    <div>
+      {config.moduleKey}--{config.video}--{config.cover}
+    </div>
+  ),
+};
+
 const cardCompoentMap: Record<
   ElementInfo['type'],
   (props: CardProps<never>) => JSX.Element
@@ -627,26 +637,26 @@ const cardCompoentMap: Record<
 };
 
 const VisiblePanel = (props: EditPanelProps) => {
-  const { visibleMap, tmplConfig } = props;
+  const { visibleMap, tmplConfig, visibleModules, moduleConfigs } = props;
   const visibleElements = formatElementList(visibleMap, tmplConfig);
 
-  const { getModuleConfig } = useConfigContext();
-  useMount(() => {
-    setTimeout(async () => {
-      const config = await getModuleConfig('video-glightbox__features');
-      console.log(
-        'video-glightbox__features config from ConfigContext:',
-        config,
-      );
-    }, 10000);
-  });
-
-  if (!visibleElements.length) {
+  if (!visibleElements.length && !visibleModules.length) {
     return <Empty styles={{ image: { marginTop: 64 } }} />;
   }
 
   return (
     <div>
+      {visibleModules.map((moduleKey) => {
+        const config = moduleConfigs.get(moduleKey);
+        const [type] = moduleKey.split('__');
+        const ModuleCompoent = moduleCompoentMap[type];
+
+        if (!config || !ModuleCompoent) {
+          return null;
+        }
+        return <ModuleCompoent key={moduleKey} {...config} />;
+      })}
+
       {visibleElements.map((info, index) => {
         const { type, id } = info;
         const CardComponent = cardCompoentMap[type];
@@ -678,9 +688,15 @@ interface EditPanelProps {
   iframeDoc: React.RefObject<Document | null>;
   visibleMap: Map<string, ElementInfo>;
   timerManagerRef: React.RefObject<TimerManager | null>;
+  visibleModules: string[];
+  moduleConfigs: Map<string, Record<string, any>>;
   onModify?: (id: string, modifys: ElementModifys) => void;
   onOperateComplete?: (tmplElId: string) => void;
   onRefresh?: () => Promise<void>;
+  onModuleConfigChange?: (
+    moduleKey: string,
+    moduleConfig: Record<string, any>,
+  ) => void;
 }
 
 function EditPanel(props: EditPanelProps) {
