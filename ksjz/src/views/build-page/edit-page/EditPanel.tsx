@@ -456,9 +456,9 @@ const TxtCard = (props: CardProps) => {
   const { index, text: tmplText = '' } = elTmplConfig;
   const { text: pageText } = elPageConfig;
 
-  const [txtValue, setTxtValue] = useState(
-    (typeof pageText === 'string' ? pageText : tmplText) as string,
-  );
+  const txtValue =
+    typeof pageText === 'string' ? pageText : (tmplText as string);
+
   const [saving, setSaving] = useState(false);
 
   const updateTextNode = (text: string) => {
@@ -473,17 +473,12 @@ const TxtCard = (props: CardProps) => {
 
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const text = (e.target.value || '').trim();
-    setTxtValue(text);
     updateTextNode(text);
-
     updateConfig({ text });
   };
 
   const handleRestore = () => {
-    const text = tmplText as string;
-    setTxtValue(text);
-    updateTextNode(text);
-
+    updateTextNode(tmplText);
     updateConfig({ text: undefined });
   };
 

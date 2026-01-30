@@ -435,30 +435,36 @@ function EditPage() {
     id: string,
     elPageConfig: Record<string, any>,
   ) => {
-    setPageConfig((prev) => ({ ...prev, [id]: elPageConfig || {} }));
+    setPageConfig((prev) => ({
+      ...prev,
+      data: {
+        ...prev.data,
+        [id]: elPageConfig || {},
+      },
+    }));
   };
 
   const handleModify = (id: string, modifys: ElementModifys) => {
     console.log('接收到修改请求 modifys:', id, modifys);
 
     // 更新页面配置
-    setPageConfig((prev) => {
-      const newConfig = { ...prev };
-      const elConfig = newConfig.data[id] || {};
+    // setPageConfig((prev) => {
+    //   const newConfig = { ...prev };
+    //   const elConfig = newConfig.data[id] || {};
 
-      Object.entries(modifys).forEach(([prop, modify]) => {
-        const { type } = modify;
-        if (type === 'set') {
-          elConfig[prop] = modify.value;
-        } else if (type === 'remove') {
-          delete elConfig[prop];
-        }
-      });
+    //   Object.entries(modifys).forEach(([prop, modify]) => {
+    //     const { type } = modify;
+    //     if (type === 'set') {
+    //       elConfig[prop] = modify.value;
+    //     } else if (type === 'remove') {
+    //       delete elConfig[prop];
+    //     }
+    //   });
 
-      newConfig.data[id] = elConfig;
+    //   newConfig.data[id] = elConfig;
 
-      return newConfig;
-    });
+    //   return newConfig;
+    // });
 
     // 保存修改记录，对同个元素同个属性的修改会覆盖旧值(set 和 remove 操作互斥)
     const newModifys = formatPageModifys(
