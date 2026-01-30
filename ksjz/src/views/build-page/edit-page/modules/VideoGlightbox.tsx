@@ -11,7 +11,7 @@ import {
 } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { addDisplayName } from '@build-page/utils/common';
-import type { ModuleConfig } from '@build-page/edit-page/types';
+import type { ModuleConfig, ModuleProps } from '@build-page/edit-page/types';
 import { DEFAULT_IMG } from '@build-page/utils/image';
 import {
   uploadFile,
@@ -42,18 +42,11 @@ type VideoGlightboxConfig = ModuleConfig<{
   video: string;
 }>;
 
-function VideoGlightbox(_config: ModuleConfig) {
-  const config = _config as VideoGlightboxConfig;
-  const { pageId, pageUrl, handleModuleConfigChange } = useEditPageContext();
+function VideoGlightbox(_props: ModuleProps) {
+  const { config, updateConfig } = _props as ModuleProps<VideoGlightboxConfig>;
+  const { pageId, pageUrl } = useEditPageContext();
 
   const { moduleKey, video, cover } = config;
-
-  const updateConfig = (newConfig: Partial<VideoGlightboxConfig>) => {
-    return handleModuleConfigChange<VideoGlightboxConfig>(moduleKey, {
-      ...config,
-      ...newConfig,
-    });
-  };
 
   const absoluteCover = toAbsoluteUrl(cover, pageUrl);
 

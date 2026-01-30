@@ -29,3 +29,8 @@ export type ModuleConfig<T extends Record<string, any> = object> = {
 };
 
 export type RenderData = Record<ModuleKey, ModuleConfig>;
+
+export interface ModuleProps<C extends ModuleConfig = ModuleConfig> {
+  config: C;
+  updateConfig: <T = C>(newConfig: Partial<T>) => Promise<void>;
+}

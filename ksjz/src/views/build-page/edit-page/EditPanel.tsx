@@ -28,8 +28,13 @@ import {
   getMultiLineTextRects,
   removeAllHighlightRect,
 } from '@build-page/utils/dom';
+import { useEditPageContext } from '@build-page/edit-page/EditPageContext';
 
-import type { ElementInfo, ModuleConfig } from '@build-page/edit-page/types';
+import type {
+  ElementInfo,
+  ModuleConfig,
+  ModuleProps,
+} from '@build-page/edit-page/types';
 import {
   ArrowRightOutlined,
   ExclamationCircleOutlined,
@@ -116,6 +121,8 @@ const localImageData = new Map<string, File>();
 interface CardProps<T = HTMLElement> extends EditPanelProps {
   cardIndex: number;
   info: ElementInfo<T>;
+  elTmplConfig: Record<string, any>;
+  elPageConfig: Record<string, any>;
 }
 
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
@@ -124,8 +131,8 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
   const {
     pageId,
     pageUrl,
-    tmplConfig,
-    pageConfig,
+    elTmplConfig,
+    elPageConfig,
     pageModifys,
     pageModifysRef,
     info,
@@ -135,9 +142,9 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
   } = props;
   const { id, el } = info;
 
-  const { src: tmplImgSrc = '' } = tmplConfig.data[id] || {};
+  const { src: tmplImgSrc = '' } = elTmplConfig;
   const tmplImgUrl = toAbsoluteUrl(String(tmplImgSrc), pageUrl);
-  const { src: pageImgSrc = '' } = pageConfig.data[id] || {};
+  const { src: pageImgSrc = '' } = elPageConfig;
   const pageImgUrl = pageImgSrc
     ? toAbsoluteUrl(String(pageImgSrc), pageUrl)
     : '';
@@ -446,8 +453,8 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
 const TxtCard = (props: CardProps) => {
   const {
     pageId,
-    tmplConfig,
-    pageConfig,
+    elTmplConfig,
+    elPageConfig,
     pageModifys,
     pageModifysRef,
     info,
@@ -457,8 +464,8 @@ const TxtCard = (props: CardProps) => {
   } = props;
   const { id, el } = info;
 
-  const { index, text: tmplText = '' } = tmplConfig.data[id] || {};
-  const { text: pageText } = pageConfig.data[id] || {};
+  const { index, text: tmplText = '' } = elTmplConfig;
+  const { text: pageText } = elPageConfig;
 
   const [txtValue, setTxtValue] = useState(
     (typeof pageText === 'string' ? pageText : tmplText) as string,
@@ -616,7 +623,7 @@ const TxtCard = (props: CardProps) => {
 
 const moduleCompoentMap: Record<
   string,
-  (config: ModuleConfig) => React.ReactNode
+  (props: ModuleProps) => React.ReactNode
 > = {
   'video-glightbox': VideoGlightbox,
 };
@@ -634,7 +641,10 @@ const cardCompoentMap: Record<
 };
 
 const VisiblePanel = (props: EditPanelProps) => {
-  const { visibleMap, tmplConfig, visibleModules, moduleConfigs } = props;
+  const { visibleMap, tmplConfig, pageConfig, visibleModules, moduleConfigs } =
+    props;
+  const { handleModuleConfigChange } = useEditPageContext();
+
   const visibleElements = formatElementList(visibleMap, tmplConfig);
 
   if (!visibleElements.length && !visibleModules.length) {
@@ -651,24 +661,43 @@ const VisiblePanel = (props: EditPanelProps) => {
         if (!config || !ModuleCompoent) {
           return null;
         }
-        return <ModuleCompoent key={moduleKey} {...config} />;
+
+        const updateConfig = (newConfig: Partial<ModuleConfig>) => {
+          return handleModuleConfigChange(moduleKey, {
+            ...config,
+            ...newConfig,
+          });
+        };
+
+        return (
+          <ModuleCompoent
+            key={moduleKey}
+            config={config}
+            updateConfig={updateConfig}
+          />
+        );
       })}
 
       {visibleElements.map((info, index) => {
         const { type, id } = info;
+        const elTmplConfig = tmplConfig.data[id];
+        const elPageConfig = pageConfig.data[id] || {};
         const CardComponent = cardCompoentMap[type];
 
-        if (CardComponent) {
-          return (
-            <CardComponent
-              key={id}
-              cardIndex={index}
-              {...props}
-              info={info as Parameters<typeof CardComponent>[0]['info']}
-            />
-          );
+        if (!elTmplConfig || !CardComponent) {
+          return null;
         }
-        return null;
+
+        return (
+          <CardComponent
+            key={id}
+            {...props}
+            cardIndex={index}
+            info={info as Parameters<typeof CardComponent>[0]['info']}
+            elTmplConfig={elTmplConfig}
+            elPageConfig={elPageConfig}
+          />
+        );
       })}
     </div>
   );
@@ -690,10 +719,6 @@ interface EditPanelProps {
   onModify?: (id: string, modifys: ElementModifys) => void;
   onOperateComplete?: (tmplElId: string) => void;
   onRefresh?: () => Promise<void>;
-  onModuleConfigChange?: (
-    moduleKey: string,
-    moduleConfig: ModuleConfig,
-  ) => void;
 }
 
 function EditPanel(props: EditPanelProps) {
