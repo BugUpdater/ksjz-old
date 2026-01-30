@@ -140,6 +140,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
     visibleMap,
     cardIndex,
     onRefresh,
+    updateConfig,
   } = props;
   const { id, el } = info;
 
@@ -217,12 +218,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
     });
 
     el.setAttribute('src', url);
-    props.onModify?.(id, {
-      src: {
-        type: 'set',
-        value: url,
-      },
-    });
+    updateConfig({ src: url });
   };
 
   const handleSave = async () => {
@@ -284,12 +280,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       setImgDimensions(dimensions);
 
       el.setAttribute('src', localUrl);
-      props.onModify?.(id, {
-        src: {
-          type: 'set',
-          value: localUrl,
-        },
-      });
+      updateConfig({ src: localUrl });
 
       return false;
     },
@@ -306,11 +297,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       setImgDimensions({ width: 0, height: 0 });
 
       el.setAttribute('src', String(tmplImgSrc));
-      props.onModify?.(id, {
-        src: {
-          type: 'remove',
-        },
-      });
+      updateConfig({ src: undefined });
     },
     onPreview: handlePreview,
     onChange: handleChange,
@@ -462,6 +449,7 @@ const TxtCard = (props: CardProps) => {
     visibleMap,
     cardIndex,
     onRefresh,
+    updateConfig,
   } = props;
   const { id, el } = info;
 
@@ -488,12 +476,7 @@ const TxtCard = (props: CardProps) => {
     setTxtValue(text);
     updateTextNode(text);
 
-    props.onModify?.(id, {
-      text: {
-        type: 'set',
-        value: text,
-      },
-    });
+    updateConfig({ text });
   };
 
   const handleRestore = () => {
@@ -501,11 +484,7 @@ const TxtCard = (props: CardProps) => {
     setTxtValue(text);
     updateTextNode(text);
 
-    props.onModify?.(id, {
-      text: {
-        type: 'remove',
-      },
-    });
+    updateConfig({ text: undefined });
   };
 
   const handleSave = async () => {
@@ -726,7 +705,6 @@ interface EditPanelProps {
   timerManagerRef: React.RefObject<TimerManager | null>;
   visibleModules: string[];
   moduleConfigs: Map<string, ModuleConfig>;
-  onModify?: (id: string, modifys: ElementModifys) => void;
   onOperateComplete?: (tmplElId: string) => void;
   onRefresh?: () => Promise<void>;
 }

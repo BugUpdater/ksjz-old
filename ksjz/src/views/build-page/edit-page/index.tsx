@@ -506,7 +506,6 @@ function EditPage() {
                 timerManagerRef={timerManagerRef}
                 visibleModules={visibleModules}
                 moduleConfigs={moduleConfigs}
-                onModify={handleModify}
                 onOperateComplete={handleOperateComplete}
                 onRefresh={fetchConfig}
               />

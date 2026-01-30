@@ -96,14 +96,7 @@ function VideoGlightbox(_props: ModuleProps) {
       return fileList;
     });
 
-    // el.setAttribute('src', url);
     await updateConfig({ cover: url });
-    // props.onModify?.(id, {
-    //   src: {
-    //     type: 'set',
-    //     value: url,
-    //   },
-    // });
   };
 
   const handleSave = async () => {
@@ -160,14 +153,7 @@ function VideoGlightbox(_props: ModuleProps) {
       // file 数据如果页面滚动后卡片卸载了会丢失，需要保存到 localImageData
       localImageData.set(localUrl, file as FileType);
 
-      // el.setAttribute('src', localUrl);
       await updateConfig({ cover: localUrl });
-      // props.onModify?.(id, {
-      //   src: {
-      //     type: 'set',
-      //     value: localUrl,
-      //   },
-      // });
 
       return false;
     },
@@ -181,13 +167,6 @@ function VideoGlightbox(_props: ModuleProps) {
         localImageData.delete(file.url);
         URL.revokeObjectURL(file.url);
       }
-
-      // el.setAttribute('src', String(tmplImgSrc));
-      // props.onModify?.(id, {
-      //   src: {
-      //     type: 'remove',
-      //   },
-      // });
     },
     onPreview: handlePreview,
     onChange: handleChange,
