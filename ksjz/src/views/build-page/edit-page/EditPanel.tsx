@@ -17,7 +17,6 @@ import {
   Flex,
   Tooltip,
 } from 'antd';
-import { pick } from 'lodash-es';
 import { isDev } from '@build-page/utils/common';
 import { toAbsoluteUrl, isBlobUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
@@ -44,10 +43,8 @@ import {
 } from '@ant-design/icons';
 import {
   uploadFile,
-  savePage,
   type PageConfig,
   type TemplateConfig,
-  type ElementModifys,
   type PageModifys,
 } from '@/services/build-page';
 
@@ -124,29 +121,29 @@ interface CardProps<T = HTMLElement> extends EditPanelProps {
   elTmplConfig: Record<string, any>;
   elPageConfig: Record<string, any>;
   updateConfig: (newConfig: Record<string, any>) => void;
+  saveModify: () => Promise<void>;
 }
 
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
 
 const ImgCard = (props: CardProps<HTMLImageElement>) => {
   const {
-    pageId,
     pageUrl,
     elTmplConfig,
     elPageConfig,
     pageModifys,
-    pageModifysRef,
     info,
     visibleMap,
     cardIndex,
-    onRefresh,
     updateConfig,
+    saveModify,
   } = props;
   const { id, el } = info;
 
   const { src: tmplImgSrc = '' } = elTmplConfig;
   const tmplImgUrl = toAbsoluteUrl(String(tmplImgSrc), pageUrl);
   const { src: pageImgSrc = '' } = elPageConfig;
+
   const pageImgUrl = pageImgSrc
     ? toAbsoluteUrl(String(pageImgSrc), pageUrl)
     : '';
@@ -236,15 +233,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       }
     }
 
-    // 上传图片后，更新 pageModifys 需要 setState，这里用 pageModifysRef.current 以获取最新 pageModifys
-    const currentModifys = pick(pageModifysRef.current, id);
-    const { success } = await savePage(pageId, currentModifys);
-    if (success) {
-      // 不直接操作 pageModifys 而是触发刷新重新请求最新置，间接更新 pageModifys
-      // delete pageModifysRef.current[id]
-      onRefresh?.();
-      message.success('保存成功');
-    }
+    await saveModify();
     setSaving(false);
   };
 
@@ -440,16 +429,14 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
 
 const TxtCard = (props: CardProps) => {
   const {
-    pageId,
     elTmplConfig,
     elPageConfig,
     pageModifys,
-    pageModifysRef,
     info,
     visibleMap,
     cardIndex,
-    onRefresh,
     updateConfig,
+    saveModify,
   } = props;
   const { id, el } = info;
 
@@ -484,16 +471,7 @@ const TxtCard = (props: CardProps) => {
 
   const handleSave = async () => {
     setSaving(true);
-
-    // 用 pageModifysRef.current 以获取最新 pageModifys
-    const currentModifys = pick(pageModifysRef.current, id);
-    const { success } = await savePage(pageId, currentModifys);
-    if (success) {
-      // 不直接操作 pageModifys 而是触发刷新重新请求最新置，间接更新 pageModifys
-      // delete pageModifysRef.current[id]
-      onRefresh?.();
-      message.success('保存成功');
-    }
+    await saveModify();
     setSaving(false);
   };
 
@@ -618,7 +596,7 @@ const cardCompoentMap: Record<
 const VisiblePanel = (props: EditPanelProps) => {
   const { visibleMap, tmplConfig, pageConfig, visibleModules, moduleConfigs } =
     props;
-  const { handleModuleConfigChange, handleElPageConfigChange } =
+  const { handleModuleConfigChange, handleElPageConfigChange, handleSavePage } =
     useEditPageContext();
 
   const visibleElements = formatElementList(visibleMap, tmplConfig);
@@ -671,6 +649,8 @@ const VisiblePanel = (props: EditPanelProps) => {
           });
         };
 
+        const saveModify = () => handleSavePage(id);
+
         return (
           <CardComponent
             key={id}
@@ -680,6 +660,7 @@ const VisiblePanel = (props: EditPanelProps) => {
             elTmplConfig={elTmplConfig}
             elPageConfig={elPageConfig}
             updateConfig={updateConfig}
+            saveModify={saveModify}
           />
         );
       })}
@@ -693,7 +674,6 @@ interface EditPanelProps {
   tmplConfig: TemplateConfig;
   pageConfig: PageConfig;
   pageModifys: PageModifys;
-  pageModifysRef: React.RefObject<PageModifys>;
   iframeWin: React.RefObject<Window | null>;
   iframeDoc: React.RefObject<Document | null>;
   visibleMap: Map<string, ElementInfo>;
@@ -701,7 +681,6 @@ interface EditPanelProps {
   visibleModules: string[];
   moduleConfigs: Map<string, ModuleConfig>;
   onOperateComplete?: (tmplElId: string) => void;
-  onRefresh?: () => Promise<void>;
 }
 
 function EditPanel(props: EditPanelProps) {
@@ -710,7 +689,6 @@ function EditPanel(props: EditPanelProps) {
     tmplConfig,
     pageConfig,
     pageModifys,
-    pageModifysRef,
     visibleMap,
     timerManagerRef,
   } = props;
@@ -759,7 +737,6 @@ function EditPanel(props: EditPanelProps) {
     console.log('tmplConfig:', tmplConfig);
     console.log('pageConfig:', pageConfig);
     console.log('pageModifys:', pageModifys);
-    console.log('pageModifysRef:', pageModifysRef);
     console.log('localImageData:', localImageData);
   }
 

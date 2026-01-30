@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Spin, Splitter } from 'antd';
+import { message, Spin, Splitter } from 'antd';
 import { useMount } from 'ahooks';
-import { cloneDeep } from 'lodash-es';
+import { cloneDeep, pick } from 'lodash-es';
 
 import EditPanel from './EditPanel';
 import styles from './index.module.scss';
@@ -20,6 +20,7 @@ import {
   type TemplateConfig,
   type ElementModifys,
   type PageModifys,
+  savePage,
 } from '@/services/build-page';
 import {
   EditPageContext,
@@ -136,6 +137,75 @@ const setPreviewPageConfig = async (
   });
 };
 
+/**
+ * 比较新旧页面配置，生成页面修改内容
+ */
+const generatePageModifys = (
+  savedPageConfig: PageConfig,
+  pageConfig: PageConfig,
+  tmplConfig: TemplateConfig,
+  elId?: string,
+) => {
+  const modifys: PageModifys = {};
+
+  Object.entries(pageConfig.data).forEach(([currentElId, currentElConfig]) => {
+    if (elId && elId !== currentElId) {
+      return;
+    }
+
+    const savedElConfig = savedPageConfig.data[currentElId] || {};
+    const elModifys: ElementModifys = {};
+
+    // 检查修改和删除的属性
+    Object.entries(currentElConfig).forEach(([prop, value]) => {
+      const savedValue = savedElConfig[prop];
+      const setRemoveModify = () => {
+        elModifys[prop] = {
+          type: 'remove',
+          value: savedValue,
+        };
+      };
+
+      const isChanged = typeof value !== 'undefined' && value !== savedValue;
+
+      if (isChanged) {
+        const tmplValue = tmplConfig.data[currentElId]?.[prop];
+        if (value === tmplValue) {
+          // 设置了和模板一样的值，直接使用模板配置，也归为移除自定义页面配置
+          setRemoveModify();
+        } else {
+          elModifys[prop] = {
+            type: 'set',
+            value,
+          };
+        }
+      }
+
+      const isRemoved =
+        typeof value === 'undefined' && typeof savedValue !== 'undefined';
+
+      if (isRemoved) {
+        setRemoveModify();
+      }
+    });
+
+    Object.entries(savedElConfig).forEach(([prop, savedValue]) => {
+      if (!(prop in currentElConfig)) {
+        elModifys[prop] = {
+          type: 'remove',
+          value: savedValue,
+        };
+      }
+    });
+
+    if (Object.keys(elModifys).length) {
+      modifys[currentElId] = elModifys;
+    }
+  });
+
+  return modifys;
+};
+
 const getDefaultPageConfig = (): PageConfig => ({
   id: '',
   name: '',
@@ -167,9 +237,11 @@ function EditPage() {
   const [pageModifys, setPageModifys] = useState<PageModifys>({});
   // 存放跨渲染最新的 pageModifys
   const pageModifysRef = useRef(pageModifys);
-  useEffect(() => {
-    pageModifysRef.current = pageModifys;
-  }, [pageModifys]);
+
+  const updatePageModifys = (modifys: PageModifys) => {
+    pageModifysRef.current = modifys;
+    setPageModifys(modifys);
+  };
 
   const iframeWin = useRef<Window>(null);
   const iframeDoc = useRef<Document>(null);
@@ -364,45 +436,6 @@ function EditPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** 与已保存配置比较，格式化出最终修改内容 */
-  const formatPageModifys = (value: PageModifys, id?: string) => {
-    const pageModifys = cloneDeep(value);
-
-    Object.entries(pageModifys).forEach(([elId, elModifys]) => {
-      if (id && id !== elId) {
-        return;
-      }
-
-      const savedConfig = savedPageConfig.current.data[elId] || {};
-
-      Object.entries(elModifys).forEach(([prop, modify]) => {
-        const { type } = modify;
-        if (type === 'set') {
-          // 修改后值与已保存值相同，移除该修改记录
-          if (modify.value === savedConfig[prop]) {
-            delete elModifys[prop];
-          }
-        } else if (type === 'remove') {
-          // 删除的属性在已保存配置中不存在，移除该修改记录
-          if (!(prop in savedConfig)) {
-            delete elModifys[prop];
-          } else {
-            // 拿到实际移除的已生效url
-            modify.value = savedConfig[prop];
-          }
-        }
-      });
-
-      if (Object.keys(elModifys).length) {
-        pageModifys[elId] = elModifys;
-      } else {
-        delete pageModifys[elId];
-      }
-    });
-
-    return pageModifys;
-  };
-
   const fetchConfig = async () => {
     const { success, data: pageConfig } = await getPageConfig(pageId);
     if (!success) {
@@ -412,12 +445,7 @@ function EditPage() {
     // 页面配置
     savedPageConfig.current = pageConfig;
     setPageConfig(cloneDeep(pageConfig));
-    // 已有页面修改时，检查并更新修改
-    if (Object.keys(pageModifysRef.current)) {
-      const newModifys = formatPageModifys(pageModifysRef.current);
-      pageModifysRef.current = newModifys;
-      setPageModifys(newModifys);
-    }
+    updatePageModifys({});
 
     // 模板配置
     const { success: tmplSuccess, data: tmplConfig } = await getTemplateConfig(
@@ -432,54 +460,56 @@ function EditPage() {
 
   // 监听单个元素配置修改
   const handleElPageConfigChange = (
-    id: string,
+    elId: string,
     elPageConfig: Record<string, any>,
   ) => {
-    setPageConfig((prev) => ({
-      ...prev,
+    const newPageConfig = {
+      ...pageConfig,
       data: {
-        ...prev.data,
-        [id]: elPageConfig || {},
+        ...pageConfig.data,
+        [elId]: elPageConfig || {},
       },
-    }));
+    };
+    setPageConfig(newPageConfig);
+
+    const newModifys = generatePageModifys(
+      savedPageConfig.current,
+      newPageConfig,
+      tmplConfig,
+      elId,
+    );
+    updatePageModifys(newModifys);
   };
 
-  const handleModify = (id: string, modifys: ElementModifys) => {
-    console.log('接收到修改请求 modifys:', id, modifys);
+  // 保存页面，传入 elId 仅保存对应元素的配置
+  const handleSavePage = async (elId?: string) => {
+    // 用 pageModifysRef.current 以获取最新 pageModifys
+    // (比如 上传图片后用图片url setPageModifys，如果马上保存，这里直接拿 pageModifys 仍然是 blob:链接)
+    const modifysToSave = elId
+      ? pick(pageModifysRef.current, elId)
+      : pageModifysRef.current;
 
-    // 更新页面配置
-    // setPageConfig((prev) => {
-    //   const newConfig = { ...prev };
-    //   const elConfig = newConfig.data[id] || {};
+    if (!Object.keys(modifysToSave).length) {
+      return;
+    }
 
-    //   Object.entries(modifys).forEach(([prop, modify]) => {
-    //     const { type } = modify;
-    //     if (type === 'set') {
-    //       elConfig[prop] = modify.value;
-    //     } else if (type === 'remove') {
-    //       delete elConfig[prop];
-    //     }
-    //   });
-
-    //   newConfig.data[id] = elConfig;
-
-    //   return newConfig;
-    // });
-
-    // 保存修改记录，对同个元素同个属性的修改会覆盖旧值(set 和 remove 操作互斥)
-    const newModifys = formatPageModifys(
-      {
-        ...pageModifys,
-        [id]: {
-          ...(pageModifys[id] || {}),
-          ...modifys,
-        },
-      },
-      id,
-    );
-
-    pageModifysRef.current = newModifys;
-    setPageModifys(newModifys);
+    try {
+      const { success } = await savePage(pageId, modifysToSave);
+      if (success) {
+        // 不直接触发刷新请求最新置，防止并发操作时被其它来源的修改弄乱当前配置和对应修改
+        if (elId) {
+          savedPageConfig.current.data[elId] = pageConfig.data[elId];
+          delete pageModifysRef.current[elId];
+          updatePageModifys({ ...pageModifysRef.current });
+        } else {
+          savedPageConfig.current.data = pageConfig.data;
+          updatePageModifys({});
+        }
+        message.success('保存成功');
+      }
+    } catch (error) {
+      console.error('handleSavePage error:', error);
+    }
   };
 
   const contextValue: IEditPageContext = {
@@ -487,6 +517,7 @@ function EditPage() {
     pageUrl,
     handleModuleConfigChange,
     handleElPageConfigChange,
+    handleSavePage,
   };
 
   return (
@@ -505,7 +536,6 @@ function EditPage() {
                 tmplConfig={tmplConfig}
                 pageConfig={pageConfig}
                 pageModifys={pageModifys}
-                pageModifysRef={pageModifysRef}
                 iframeWin={iframeWin}
                 iframeDoc={iframeDoc}
                 visibleMap={visibleMap}
@@ -513,7 +543,6 @@ function EditPage() {
                 visibleModules={visibleModules}
                 moduleConfigs={moduleConfigs}
                 onOperateComplete={handleOperateComplete}
-                onRefresh={fetchConfig}
               />
             </EditPageContext>
           ) : (

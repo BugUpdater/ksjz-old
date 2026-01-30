@@ -12,6 +12,7 @@ export interface IEditPageContext {
     id: string,
     elPageConfig: Record<string, any>,
   ) => void;
+  handleSavePage: (elId?: string) => Promise<void>;
 }
 
 export const EditPageContext = createContext<IEditPageContext>(
