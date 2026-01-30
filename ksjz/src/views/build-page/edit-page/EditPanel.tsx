@@ -123,6 +123,7 @@ interface CardProps<T = HTMLElement> extends EditPanelProps {
   info: ElementInfo<T>;
   elTmplConfig: Record<string, any>;
   elPageConfig: Record<string, any>;
+  updateConfig: (newConfig: Record<string, any>) => void;
 }
 
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
@@ -643,7 +644,8 @@ const cardCompoentMap: Record<
 const VisiblePanel = (props: EditPanelProps) => {
   const { visibleMap, tmplConfig, pageConfig, visibleModules, moduleConfigs } =
     props;
-  const { handleModuleConfigChange } = useEditPageContext();
+  const { handleModuleConfigChange, handleElPageConfigChange } =
+    useEditPageContext();
 
   const visibleElements = formatElementList(visibleMap, tmplConfig);
 
@@ -688,6 +690,13 @@ const VisiblePanel = (props: EditPanelProps) => {
           return null;
         }
 
+        const updateConfig = (newConfig: Record<string, any>) => {
+          return handleElPageConfigChange(id, {
+            ...elPageConfig,
+            ...newConfig,
+          });
+        };
+
         return (
           <CardComponent
             key={id}
@@ -696,6 +705,7 @@ const VisiblePanel = (props: EditPanelProps) => {
             info={info as Parameters<typeof CardComponent>[0]['info']}
             elTmplConfig={elTmplConfig}
             elPageConfig={elPageConfig}
+            updateConfig={updateConfig}
           />
         );
       })}
