@@ -430,6 +430,14 @@ function EditPage() {
 
   useMount(fetchConfig);
 
+  // 监听单个元素配置修改
+  const handleElPageConfigChange = (
+    id: string,
+    elPageConfig: Record<string, any>,
+  ) => {
+    setPageConfig((prev) => ({ ...prev, [id]: elPageConfig || {} }));
+  };
+
   const handleModify = (id: string, modifys: ElementModifys) => {
     console.log('接收到修改请求 modifys:', id, modifys);
 
@@ -472,6 +480,7 @@ function EditPage() {
     pageId,
     pageUrl,
     handleModuleConfigChange,
+    handleElPageConfigChange,
   };
 
   return (
@@ -500,7 +509,6 @@ function EditPage() {
                 onModify={handleModify}
                 onOperateComplete={handleOperateComplete}
                 onRefresh={fetchConfig}
-                onModuleConfigChange={handleModuleConfigChange}
               />
             </EditPageContext>
           ) : (

@@ -8,6 +8,10 @@ export interface IEditPageContext {
     moduleKey: string,
     moduleConfig: T,
   ) => Promise<void>;
+  handleElPageConfigChange: (
+    id: string,
+    elPageConfig: Record<string, any>,
+  ) => void;
 }
 
 export const EditPageContext = createContext<IEditPageContext>(
