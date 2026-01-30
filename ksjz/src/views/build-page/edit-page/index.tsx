@@ -95,7 +95,10 @@ const initMessageBridge = (
   });
 };
 
-const getPageModuleConfig = async (moduleKey: string) => {
+/**
+ * 获取预览页面的模块配置
+ */
+const getPreviewPageConfig = async (moduleKey: string) => {
   if (!messageBridgeInited) {
     console.warn('messageBridge 未初始化完成，无法获取模块配置');
     return {};
@@ -114,7 +117,10 @@ const getPageModuleConfig = async (moduleKey: string) => {
   return moduleConfig || {};
 };
 
-const setPageModuleConfig = async (
+/**
+ * 设置预览页面的模块配置
+ */
+const setPreviewPageConfig = async (
   moduleKey: string,
   moduleConfig: Record<string, any>,
 ) => {
@@ -129,19 +135,6 @@ const setPageModuleConfig = async (
     payload: { moduleKey, moduleConfig },
   });
 };
-
-// setTimeout(async () => {
-//   const config = await getPageModuleConfig('video-glightbox__features');
-//   console.log('11111 config:', config);
-//   const newConfig = {
-//     ...config,
-//     video: 'assets/img/portfolio/branding-1.jpg',
-//   };
-//   const rsp = await setPageModuleConfig('video-glightbox__features', newConfig);
-//   console.log('22222 set config rsp:', rsp);
-//   const resultConfig = await getPageModuleConfig('video-glightbox__features');
-//   console.log('3333 resultConfig:', resultConfig);
-// }, 5000);
 
 const getDefaultPageConfig = (): PageConfig => ({
   id: '',
@@ -201,7 +194,7 @@ function EditPage() {
 
     // 获取模块配置缓存起来
     if (isVisible && !moduleConfigs.has(moduleKey)) {
-      const config = await getPageModuleConfig(moduleKey);
+      const config = await getPreviewPageConfig(moduleKey);
       moduleConfigs.set(moduleKey, config);
       setModuleConfigs(new Map(moduleConfigs));
     }
@@ -227,7 +220,8 @@ function EditPage() {
   ) => {
     moduleConfigs.set(moduleKey, moduleConfig);
     setModuleConfigs(new Map(moduleConfigs));
-    await setPageModuleConfig(moduleKey, moduleConfig);
+
+    await setPreviewPageConfig(moduleKey, moduleConfig);
   };
 
   const deleteVisibleElement = (tmplElId: string) => {
