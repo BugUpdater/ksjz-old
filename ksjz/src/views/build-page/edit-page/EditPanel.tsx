@@ -450,16 +450,13 @@ const TxtCard = (props: CardProps) => {
 
   const updateTextNode = (text: string) => {
     const textNode = getTmplTextNode(el, index as number);
-    if (textNode && typeof textNode.nodeValue === 'string') {
-      textNode.nodeValue = textNode.nodeValue.replace(
-        textNode.nodeValue.trim(),
-        text,
-      );
+    if (textNode) {
+      textNode.nodeValue = text;
     }
   };
 
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const text = (e.target.value || '').trim();
+    const text = e.target.value || '';
     updateTextNode(text);
     updateConfig({ text });
   };
@@ -471,6 +468,14 @@ const TxtCard = (props: CardProps) => {
 
   const handleSave = async () => {
     setSaving(true);
+
+    // 保存时再检查首尾空白符号 (输入过程中保留，以便输入中间带空格的字符串)
+    const trimValue = txtValue.trim();
+    if (trimValue !== txtValue) {
+      updateTextNode(trimValue);
+      updateConfig({ text: trimValue });
+    }
+
     await saveModify();
     setSaving(false);
   };
