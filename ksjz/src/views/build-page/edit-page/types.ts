@@ -75,4 +75,5 @@ export type PageModifys = Record<string, ModuleModifys>;
 export interface ModuleProps<C extends ModuleConfig = ModuleConfig> {
   config: C;
   updateConfig: <T = C>(newConfig: Partial<T>) => Promise<void>;
+  saveModify: () => Promise<void>;
 }

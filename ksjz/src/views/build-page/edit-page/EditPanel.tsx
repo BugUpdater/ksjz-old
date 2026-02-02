@@ -33,7 +33,6 @@ import type {
   ElementInfo,
   ModuleConfig,
   ModuleProps,
-  PageConfig,
   TmplConfig,
   PageModifys,
 } from '@build-page/edit-page/types';
@@ -118,7 +117,7 @@ interface CardProps<T = HTMLElement> extends EditPanelProps {
   info: ElementInfo<T>;
   elTmplConfig: Record<string, any>;
   elPageConfig: Record<string, any>;
-  updateConfig: (newConfig: Record<string, any>) => void;
+  updateConfig: (newConfig: Partial<ModuleConfig>) => Promise<void>;
   saveModify: () => Promise<void>;
 }
 
@@ -182,13 +181,12 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
     }
   });
 
-  const handleUpload = async () => {
-    const [file] = fileList;
-    if (!(file && file.url && isBlobUrl(file.url))) {
+  const uploadImage = async (blobUrl: string) => {
+    if (!blobUrl) {
       return;
     }
 
-    const fileData = localImageData.get(file.url);
+    const fileData = localImageData.get(blobUrl);
     if (!fileData) {
       return;
     }
@@ -200,8 +198,8 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
     }
 
     // 清掉本地缓存
-    localImageData.delete(file.url);
-    URL.revokeObjectURL(file.url);
+    localImageData.delete(blobUrl);
+    URL.revokeObjectURL(blobUrl);
 
     console.log('uploadFile file url:', url);
 
@@ -213,7 +211,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
     });
 
     el.setAttribute('src', url);
-    updateConfig({ src: url });
+    await updateConfig({ src: url });
   };
 
   const handleSave = async () => {
@@ -223,11 +221,14 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
 
     // 上传图片
     if (srcModify && srcModify.type === 'set') {
-      const { error } = (await handleUpload()) || {};
-      if (error) {
-        message.warning(error);
-        setSaving(false);
-        return;
+      const imgUrl = srcModify.value || '';
+      if (isBlobUrl(imgUrl)) {
+        const { error } = (await uploadImage(imgUrl)) || {};
+        if (error) {
+          message.warning(error);
+          setSaving(false);
+          return;
+        }
       }
     }
 
@@ -597,13 +598,9 @@ const cardCompoentMap: Record<
 };
 
 const VisiblePanel = (props: EditPanelProps) => {
-  const { visibleMap, tmplConfig, pageConfig, visibleModules } = props;
-  const {
-    renderData,
-    handleModuleConfigChange,
-    handleElPageConfigChange,
-    handleSavePage,
-  } = useEditPageContext();
+  const { visibleMap, visibleModules } = props;
+  const { tmplConfig, renderData, handleModuleConfigChange, handleSavePage } =
+    useEditPageContext();
 
   const visibleElements = formatElementList(visibleMap, tmplConfig);
 
@@ -629,11 +626,14 @@ const VisiblePanel = (props: EditPanelProps) => {
           });
         };
 
+        const saveModify = () => handleSavePage(moduleKey);
+
         return (
           <ModuleCompoent
             key={moduleKey}
             config={config}
             updateConfig={updateConfig}
+            saveModify={saveModify}
           />
         );
       })}
@@ -641,15 +641,15 @@ const VisiblePanel = (props: EditPanelProps) => {
       {visibleElements.map((info, index) => {
         const { type, id } = info;
         const elTmplConfig = tmplConfig.data[id];
-        const elPageConfig = pageConfig.data[id] || {};
+        const elPageConfig = renderData[id] || {};
         const CardComponent = cardCompoentMap[type];
 
         if (!elTmplConfig || !CardComponent) {
           return null;
         }
 
-        const updateConfig = (newConfig: Record<string, any>) => {
-          return handleElPageConfigChange(id, {
+        const updateConfig = (newConfig: Partial<ModuleConfig>) => {
+          return handleModuleConfigChange(id, {
             ...elPageConfig,
             ...newConfig,
           });
@@ -677,8 +677,6 @@ const VisiblePanel = (props: EditPanelProps) => {
 interface EditPanelProps {
   pageId: string;
   pageUrl: string;
-  tmplConfig: TmplConfig;
-  pageConfig: PageConfig;
   pageModifys: PageModifys;
   iframeWin: React.RefObject<Window | null>;
   iframeDoc: React.RefObject<Document | null>;
@@ -689,14 +687,9 @@ interface EditPanelProps {
 }
 
 function EditPanel(props: EditPanelProps) {
-  const {
-    pageId,
-    tmplConfig,
-    pageConfig,
-    pageModifys,
-    visibleMap,
-    timerManagerRef,
-  } = props;
+  const { pageId, pageModifys, visibleMap, timerManagerRef } = props;
+  const { tmplConfig, pageConfig } = useEditPageContext();
+
   const [fixedList, setFixedList] = useState<ElementInfo[]>([]);
   const [disabledStopAnimate, setDisabledStopAnimate] = useState(false);
 

@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { message, Spin, Splitter } from 'antd';
-import { useMount } from 'ahooks';
 import { cloneDeep, pick } from 'lodash-es';
 
 import EditPanel from './EditPanel';
 import styles from './index.module.scss';
-import { getPageId } from '@build-page/utils/common';
+import {
+  getPageId,
+  getRenderDataFromConfig,
+  isPageModule,
+} from '@build-page/utils/common';
 import { getPageUrl } from '@build-page/utils/url';
 import {
   getTimerManager,
@@ -20,12 +23,9 @@ import type {
   TmplConfig,
   ModuleModifys,
   PageModifys,
+  PageType,
 } from '@build-page/edit-page/types';
-import {
-  getPageConfig,
-  getTemplateConfig,
-  savePage,
-} from '@/services/build-page';
+import { getTemplateConfig, savePage } from '@/services/build-page';
 import {
   EditPageContext,
   type IEditPageContext,
@@ -152,57 +152,59 @@ const setPreviewPageModuleConfig = async (
  * 比较新旧页面配置，生成页面修改内容
  */
 const generatePageModifys = (
-  savedPageConfig: PageConfig,
-  pageConfig: PageConfig,
-  elId?: string,
+  savedRenderData: RenderData,
+  renderData: RenderData,
+  moduleKey?: string,
 ) => {
   const modifys: PageModifys = {};
 
-  Object.entries(pageConfig.data).forEach(([currentElId, currentElConfig]) => {
-    if (elId && elId !== currentElId) {
-      return;
-    }
-
-    const savedElConfig = savedPageConfig.data[currentElId] || {};
-    const elModifys: ModuleModifys = {};
-
-    // 检查修改和删除的属性
-    Object.entries(currentElConfig).forEach(([prop, value]) => {
-      const savedValue = savedElConfig[prop];
-
-      const isChanged = typeof value !== 'undefined' && value !== savedValue;
-
-      if (isChanged) {
-        elModifys[prop] = {
-          type: 'set',
-          value,
-        };
+  Object.entries(renderData).forEach(
+    ([currentModuleKey, currentModuleConfig]) => {
+      if (moduleKey && moduleKey !== currentModuleKey) {
+        return;
       }
 
-      const isRemoved =
-        typeof value === 'undefined' && typeof savedValue !== 'undefined';
+      const savedModuleConfig = savedRenderData[currentModuleKey] || {};
+      const moduleModifys: ModuleModifys = {};
 
-      if (isRemoved) {
-        elModifys[prop] = {
-          type: 'remove',
-          value: savedValue,
-        };
+      // 检查修改和删除的属性
+      Object.entries(currentModuleConfig).forEach(([prop, value]) => {
+        const savedValue = savedModuleConfig[prop];
+
+        const isChanged = typeof value !== 'undefined' && value !== savedValue;
+
+        if (isChanged) {
+          moduleModifys[prop] = {
+            type: 'set',
+            value,
+          };
+        }
+
+        const isRemoved =
+          typeof value === 'undefined' && typeof savedValue !== 'undefined';
+
+        if (isRemoved) {
+          moduleModifys[prop] = {
+            type: 'remove',
+            value: savedValue,
+          };
+        }
+      });
+
+      Object.entries(savedModuleConfig).forEach(([prop, savedValue]) => {
+        if (!(prop in currentModuleConfig)) {
+          moduleModifys[prop] = {
+            type: 'remove',
+            value: savedValue,
+          };
+        }
+      });
+
+      if (Object.keys(moduleModifys).length) {
+        modifys[currentModuleKey] = moduleModifys;
       }
-    });
-
-    Object.entries(savedElConfig).forEach(([prop, savedValue]) => {
-      if (!(prop in currentElConfig)) {
-        elModifys[prop] = {
-          type: 'remove',
-          value: savedValue,
-        };
-      }
-    });
-
-    if (Object.keys(elModifys).length) {
-      modifys[currentElId] = elModifys;
-    }
-  });
+    },
+  );
 
   return modifys;
 };
@@ -221,14 +223,13 @@ function EditPage() {
   const pageIframe = useRef<HTMLIFrameElement>(null);
   const timerManagerRef = useRef<TimerManager>(null);
 
+  const [pageType, setPageType] = useState<PageType>('page');
+  console.log('pageType:', pageType);
   const [tmplConfig, setTmplConfig] = useState<TmplConfig>({
     id: '',
     name: '',
     data: {},
   });
-  // 已保存的页面配置，用于对比修改
-  const savedPageConfig = useRef<PageConfig>(getDefaultPageConfig());
-  // 本地实时修改的页面配置
   const [pageConfig, setPageConfig] = useState<PageConfig>(
     getDefaultPageConfig(),
   );
@@ -244,7 +245,7 @@ function EditPage() {
   // 已保存的渲染数据，用于对比修改
   const savedRenderData = useRef<RenderData>({});
   // 本地实时修改的渲染数据
-  const [renderData, setRenderData] = useState<RenderData | null>(null);
+  const [renderData, setRenderData] = useState<RenderData>(null!);
 
   // savedRenderData 和 renderData 比较出的修改内容
   const [pageModifys, setPageModifys] = useState<PageModifys>({});
@@ -270,10 +271,23 @@ function EditPage() {
 
     const { pageType, tmplConfig, pageConfig } = result;
 
-    const data =
-      pageType === 'tmpl' && tmplConfig ? tmplConfig.data : pageConfig.data;
+    const data = getRenderDataFromConfig(pageType, tmplConfig, pageConfig);
     savedRenderData.current = data;
     setRenderData(cloneDeep(data));
+
+    setPageType(pageType);
+
+    if (pageType === 'tmpl') {
+      setTmplConfig(tmplConfig);
+    } else {
+      setPageConfig(pageConfig);
+
+      const { success: tmplSuccess, data: tmplConfig } =
+        await getTemplateConfig(pageConfig.tmplId);
+      tmplSuccess && setTmplConfig(tmplConfig);
+    }
+
+    !configInited && setConfigInited(true);
   };
 
   const listenModuleVisible = async (info: VisibleChangeInfo) => {
@@ -441,28 +455,6 @@ function EditPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const fetchConfig = async () => {
-    const { success, data: pageConfig } = await getPageConfig(pageId);
-    if (!success) {
-      return;
-    }
-
-    // 页面配置
-    savedPageConfig.current = pageConfig;
-    setPageConfig(cloneDeep(pageConfig));
-    updatePageModifys({});
-
-    // 模板配置
-    const { success: tmplSuccess, data: tmplConfig } = await getTemplateConfig(
-      pageConfig.tmplId,
-    );
-    tmplSuccess && setTmplConfig(tmplConfig);
-
-    !configInited && setConfigInited(true);
-  };
-
-  useMount(fetchConfig);
-
   const handleModuleConfigChange = async (
     moduleKey: string,
     moduleConfig: ModuleConfig,
@@ -473,37 +465,24 @@ function EditPage() {
     };
     setRenderData(newRenderData);
 
-    await setPreviewPageModuleConfig(moduleKey, moduleConfig);
-  };
-
-  // 监听单个元素配置修改
-  const handleElPageConfigChange = (
-    elId: string,
-    elPageConfig: ModuleConfig,
-  ) => {
-    const newPageConfig = {
-      ...pageConfig,
-      data: {
-        ...pageConfig.data,
-        [elId]: elPageConfig || {},
-      },
-    };
-    setPageConfig(newPageConfig);
+    if (isPageModule(moduleKey)) {
+      await setPreviewPageModuleConfig(moduleKey, moduleConfig);
+    }
 
     const newModifys = generatePageModifys(
-      savedPageConfig.current,
-      newPageConfig,
-      elId,
+      savedRenderData.current,
+      newRenderData,
+      moduleKey,
     );
     updatePageModifys(newModifys);
   };
 
-  // 保存页面，传入 elId 仅保存对应元素的配置
-  const handleSavePage = async (elId?: string) => {
+  // 保存页面，传入 moduleKey 仅保存对应模块的配置
+  const handleSavePage = async (moduleKey?: string) => {
     // 用 pageModifysRef.current 以获取最新 pageModifys
     // (比如 上传图片后用图片url setPageModifys，如果马上保存，这里直接拿 pageModifys 仍然是 blob:链接)
-    const modifysToSave = elId
-      ? pick(pageModifysRef.current, elId)
+    const modifysToSave = moduleKey
+      ? pick(pageModifysRef.current, moduleKey)
       : pageModifysRef.current;
 
     if (!Object.keys(modifysToSave).length) {
@@ -514,12 +493,12 @@ function EditPage() {
       const { success } = await savePage(pageId, modifysToSave);
       if (success) {
         // 不直接触发刷新请求最新置，防止并发操作时被其它来源的修改弄乱当前配置和对应修改
-        if (elId) {
-          savedPageConfig.current.data[elId] = pageConfig.data[elId];
-          delete pageModifysRef.current[elId];
+        if (moduleKey) {
+          savedRenderData.current[moduleKey] = renderData[moduleKey];
+          delete pageModifysRef.current[moduleKey];
           updatePageModifys({ ...pageModifysRef.current });
         } else {
-          savedPageConfig.current.data = pageConfig.data;
+          savedRenderData.current = renderData;
           updatePageModifys({});
         }
         message.success('保存成功');
@@ -532,9 +511,12 @@ function EditPage() {
   const contextValue: IEditPageContext = {
     pageId,
     pageUrl,
+    pageType,
+    tmplConfig,
+    pageConfig,
     renderData: renderData!,
+    pageModifys,
     handleModuleConfigChange,
-    handleElPageConfigChange,
     handleSavePage,
   };
 
@@ -551,8 +533,6 @@ function EditPage() {
               <EditPanel
                 pageId={pageId}
                 pageUrl={pageUrl}
-                tmplConfig={tmplConfig}
-                pageConfig={pageConfig}
                 pageModifys={pageModifys}
                 iframeWin={iframeWin}
                 iframeDoc={iframeDoc}

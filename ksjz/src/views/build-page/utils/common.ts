@@ -107,3 +107,7 @@ export function getRenderDataFromConfig(
   }
   return pageConfig.data || {};
 }
+
+export function isPageModule(moduleKey: string) {
+  return moduleKey.includes('__');
+}

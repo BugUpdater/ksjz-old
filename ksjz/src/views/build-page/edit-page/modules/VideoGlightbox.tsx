@@ -43,8 +43,9 @@ type VideoGlightboxConfig = ModuleConfig<{
 }>;
 
 function VideoGlightbox(_props: ModuleProps) {
-  const { config, updateConfig } = _props as ModuleProps<VideoGlightboxConfig>;
-  const { pageId, pageUrl } = useEditPageContext();
+  const { config, updateConfig, saveModify } =
+    _props as ModuleProps<VideoGlightboxConfig>;
+  const { pageId, pageUrl, pageModifys } = useEditPageContext();
 
   const { moduleKey, video, cover } = config;
 
@@ -102,26 +103,22 @@ function VideoGlightbox(_props: ModuleProps) {
   const handleSave = async () => {
     setSaving(true);
 
+    const { cover: coverModify } = pageModifys[moduleKey];
+
     // 上传图片
-    const imgUrl = fileList[0]?.url || '';
-    if (isBlobUrl(imgUrl)) {
-      const { error } = (await uploadImage(imgUrl)) || {};
-      if (error) {
-        message.warning(error);
-        setSaving(false);
-        return;
+    if (coverModify && coverModify.type === 'set') {
+      const imgUrl = coverModify.value || '';
+      if (isBlobUrl(imgUrl)) {
+        const { error } = (await uploadImage(imgUrl)) || {};
+        if (error) {
+          message.warning(error);
+          setSaving(false);
+          return;
+        }
       }
     }
 
-    // 上传图片后，更新 pageModifys 需要 setState，这里用 pageModifysRef.current 以获取最新 pageModifys
-    // const currentModifys = pick(pageModifysRef.current, id);
-    // const { success } = await savePage(pageId, currentModifys);
-    // if (success) {
-    //   // 不直接操作 pageModifys 而是触发刷新重新请求最新置，间接更新 pageModifys
-    //   // delete pageModifysRef.current[id]
-    //   onRefresh?.();
-    //   message.success('保存成功');
-    // }
+    await saveModify();
     setSaving(false);
   };
 
@@ -191,7 +188,7 @@ function VideoGlightbox(_props: ModuleProps) {
         <Button
           type='primary'
           size='small'
-          // disabled={!pageModifys[id]}
+          disabled={!pageModifys[moduleKey]}
           loading={saving}
           onClick={handleSave}
         >
