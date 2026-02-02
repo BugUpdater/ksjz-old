@@ -93,6 +93,17 @@ const initMessageBridge = (
       const { payload } = data;
       payload && listenModuleVisible(payload);
     }
+    if (data.actionType === 'ELEMENT_VISIBLE_CHANGE') {
+      // const { payload } = data;
+      // console.log(
+      //   'ELEMENT_VISIBLE_CHANGE payload:',
+      //   payload.isVisible,
+      //   payload.acrossSide,
+      //   payload.info.id,
+      //   payload.info.type,
+      //   payload,
+      // );
+    }
   });
 };
 
@@ -286,16 +297,6 @@ function EditPage() {
     setVisibleModules(newVisibleModules);
   };
 
-  const handleModuleConfigChange = async (
-    moduleKey: string,
-    moduleConfig: ModuleConfig,
-  ) => {
-    moduleConfigs.set(moduleKey, moduleConfig);
-    setModuleConfigs(new Map(moduleConfigs));
-
-    await setPreviewPageConfig(moduleKey, moduleConfig);
-  };
-
   const deleteVisibleElement = (tmplElId: string) => {
     visibleMap.delete(tmplElId);
     setVisibleElements(new Map(visibleMap));
@@ -457,6 +458,16 @@ function EditPage() {
   };
 
   useMount(fetchConfig);
+
+  const handleModuleConfigChange = async (
+    moduleKey: string,
+    moduleConfig: ModuleConfig,
+  ) => {
+    moduleConfigs.set(moduleKey, moduleConfig);
+    setModuleConfigs(new Map(moduleConfigs));
+
+    await setPreviewPageConfig(moduleKey, moduleConfig);
+  };
 
   // 监听单个元素配置修改
   const handleElPageConfigChange = (
