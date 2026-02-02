@@ -15,7 +15,7 @@ export type ModuleConfig<T extends Record<string, any> = object> = {
   /**
    * 模块唯一标识，格式: 模块类型__唯一id
    */
-  moduleKey: ModuleKey;
+  moduleKey: string;
   /**
    * 是否移除该模块
    */
@@ -28,7 +28,7 @@ export type ModuleConfig<T extends Record<string, any> = object> = {
   [P in keyof T]: T[P];
 };
 
-export type RenderData = Record<ModuleKey, ModuleConfig>;
+export type RenderData = Record<string, ModuleConfig>;
 
 export interface ModuleProps<C extends ModuleConfig = ModuleConfig> {
   config: C;

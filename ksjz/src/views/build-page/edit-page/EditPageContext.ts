@@ -1,9 +1,10 @@
 import { createContext, useContext } from 'react';
-import type { ModuleConfig } from '@build-page/edit-page/types';
+import type { ModuleConfig, RenderData } from '@build-page/edit-page/types';
 
 export interface IEditPageContext {
   pageId: string;
   pageUrl: string;
+  renderData: RenderData;
   handleModuleConfigChange: <T extends ModuleConfig = ModuleConfig>(
     moduleKey: string,
     moduleConfig: T,

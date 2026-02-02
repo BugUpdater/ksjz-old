@@ -599,10 +599,13 @@ const cardCompoentMap: Record<
 };
 
 const VisiblePanel = (props: EditPanelProps) => {
-  const { visibleMap, tmplConfig, pageConfig, visibleModules, moduleConfigs } =
-    props;
-  const { handleModuleConfigChange, handleElPageConfigChange, handleSavePage } =
-    useEditPageContext();
+  const { visibleMap, tmplConfig, pageConfig, visibleModules } = props;
+  const {
+    renderData,
+    handleModuleConfigChange,
+    handleElPageConfigChange,
+    handleSavePage,
+  } = useEditPageContext();
 
   const visibleElements = formatElementList(visibleMap, tmplConfig);
 
@@ -613,7 +616,7 @@ const VisiblePanel = (props: EditPanelProps) => {
   return (
     <div>
       {visibleModules.map((moduleKey) => {
-        const config = moduleConfigs.get(moduleKey);
+        const config = renderData[moduleKey];
         const [type] = moduleKey.split('__');
         const ModuleCompoent = moduleCompoentMap[type];
 
@@ -684,7 +687,6 @@ interface EditPanelProps {
   visibleMap: Map<string, ElementInfo>;
   timerManagerRef: React.RefObject<TimerManager | null>;
   visibleModules: string[];
-  moduleConfigs: Map<string, ModuleConfig>;
   onOperateComplete?: (tmplElId: string) => void;
 }
 

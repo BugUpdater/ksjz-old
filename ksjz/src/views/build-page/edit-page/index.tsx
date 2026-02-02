@@ -12,7 +12,11 @@ import {
   type TimerManager,
 } from '@build-page/utils/animation';
 import PostMessageBridge, { type ActionMessage } from '@/utils/messageHandler';
-import type { ElementInfo, ModuleConfig } from '@build-page/edit-page/types';
+import type {
+  ElementInfo,
+  ModuleConfig,
+  RenderData,
+} from '@build-page/edit-page/types';
 import {
   getPageConfig,
   getTemplateConfig,
@@ -75,6 +79,7 @@ interface VisibleChangeInfo {
 
 const initMessageBridge = (
   win: Window,
+  handleMessageBridgeReady: () => void,
   listenModuleVisible: (info: VisibleChangeInfo) => void,
 ) => {
   if (!win || messageBridge) {
@@ -86,6 +91,7 @@ const initMessageBridge = (
   ]);
   messageBridge.on('KSJZ_READY', () => {
     messageBridgeInited = true;
+    handleMessageBridgeReady();
   });
   messageBridge.on<ActionMessage>('KSJZ_ACTION', (data) => {
     console.log('get KSJZ_ACTION data:', data.actionType, data.payload, data);
@@ -110,7 +116,7 @@ const initMessageBridge = (
 /**
  * 获取预览页面的模块配置
  */
-const getPreviewPageConfig = async (moduleKey: string) => {
+const getPreviewPageConfig = async (moduleKey?: string) => {
   if (!messageBridgeInited) {
     console.warn('messageBridge 未初始化完成，无法获取模块配置');
     return {};
@@ -119,14 +125,13 @@ const getPreviewPageConfig = async (moduleKey: string) => {
   const rsp = await messageBridge.send<ActionMessage>({
     type: 'KSJZ_ACTION',
     actionType: 'GET_RENDER_DATA',
-    payload: { moduleKey },
+    payload: moduleKey ? { moduleKey } : undefined,
   });
   if (!rsp) {
     return {};
   }
 
-  const { result: moduleConfig } = rsp;
-  return moduleConfig || {};
+  return rsp.result || {};
 };
 
 /**
@@ -261,10 +266,21 @@ function EditPage() {
     new Map(),
   );
 
+  // 已保存的渲染数据，用于对比修改
+  const savedRenderData = useRef<RenderData>({});
+  // 本地实时修改的渲染数据
+  const [renderData, setRenderData] = useState<RenderData | null>(null);
   const [visibleModules, setVisibleModules] = useState<string[]>([]);
-  const [moduleConfigs, setModuleConfigs] = useState<Map<string, ModuleConfig>>(
-    new Map(),
-  );
+
+  const handleMessageBridgeReady = async () => {
+    if (renderData) {
+      return;
+    }
+
+    const data = await getPreviewPageConfig();
+    savedRenderData.current = data;
+    setRenderData(cloneDeep(data));
+  };
 
   const listenModuleVisible = async (info: VisibleChangeInfo) => {
     const { moduleKey, isVisible, acrossSide } = info;
@@ -274,13 +290,6 @@ function EditPage() {
 
     const index = visibleModules.indexOf(moduleKey);
     const isExist = index !== -1;
-
-    // 获取模块配置缓存起来
-    if (isVisible && !moduleConfigs.has(moduleKey)) {
-      const config = await getPreviewPageConfig(moduleKey);
-      moduleConfigs.set(moduleKey, config);
-      setModuleConfigs(new Map(moduleConfigs));
-    }
 
     const newVisibleModules = [...visibleModules];
     if (isVisible && !isExist) {
@@ -416,7 +425,8 @@ function EditPage() {
       iframeWin.current = win;
 
       // 跨域时，后面的load事件不会触发，拿到 win对象就初始化 PostMessageBridge
-      win && initMessageBridge(win, listenModuleVisible);
+      win &&
+        initMessageBridge(win, handleMessageBridgeReady, listenModuleVisible);
 
       win?.addEventListener('load', () => {
         // doc 在上面跟 win一起获取，会得到 about: blank 的初始文档，要放load这里
@@ -463,8 +473,11 @@ function EditPage() {
     moduleKey: string,
     moduleConfig: ModuleConfig,
   ) => {
-    moduleConfigs.set(moduleKey, moduleConfig);
-    setModuleConfigs(new Map(moduleConfigs));
+    const newRenderData = {
+      ...renderData,
+      [moduleKey]: moduleConfig || {},
+    };
+    setRenderData(newRenderData);
 
     await setPreviewPageConfig(moduleKey, moduleConfig);
   };
@@ -526,6 +539,7 @@ function EditPage() {
   const contextValue: IEditPageContext = {
     pageId,
     pageUrl,
+    renderData: renderData!,
     handleModuleConfigChange,
     handleElPageConfigChange,
     handleSavePage,
@@ -539,7 +553,7 @@ function EditPage() {
         </Splitter.Panel>
 
         <Splitter.Panel collapsible defaultSize={500} min={500} max={'80%'}>
-          {iframeInited && configInited ? (
+          {iframeInited && configInited && renderData ? (
             <EditPageContext value={contextValue}>
               <EditPanel
                 pageId={pageId}
@@ -552,7 +566,6 @@ function EditPage() {
                 visibleMap={visibleMap}
                 timerManagerRef={timerManagerRef}
                 visibleModules={visibleModules}
-                moduleConfigs={moduleConfigs}
                 onOperateComplete={handleOperateComplete}
               />
             </EditPageContext>
