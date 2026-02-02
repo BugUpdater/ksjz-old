@@ -33,6 +33,9 @@ import type {
   ElementInfo,
   ModuleConfig,
   ModuleProps,
+  PageConfig,
+  TmplConfig,
+  PageModifys,
 } from '@build-page/edit-page/types';
 import {
   ArrowRightOutlined,
@@ -41,12 +44,7 @@ import {
   PlusOutlined,
   ToolTwoTone,
 } from '@ant-design/icons';
-import {
-  uploadFile,
-  type PageConfig,
-  type TemplateConfig,
-  type PageModifys,
-} from '@/services/build-page';
+import { uploadFile } from '@/services/build-page';
 
 import styles from './EditPanel.module.scss';
 import VideoGlightbox from './modules/VideoGlightbox';
@@ -64,7 +62,7 @@ const getTmplTextNode = (el: HTMLElement, index: number) => {
 
 const formatElementList = (
   visibleMap: Map<string, ElementInfo>,
-  tmplConfig: TemplateConfig,
+  tmplConfig: TmplConfig,
 ) => {
   const list = [...visibleMap.values()];
 
@@ -679,7 +677,7 @@ const VisiblePanel = (props: EditPanelProps) => {
 interface EditPanelProps {
   pageId: string;
   pageUrl: string;
-  tmplConfig: TemplateConfig;
+  tmplConfig: TmplConfig;
   pageConfig: PageConfig;
   pageModifys: PageModifys;
   iframeWin: React.RefObject<Window | null>;

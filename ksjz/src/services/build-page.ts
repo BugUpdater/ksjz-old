@@ -1,49 +1,31 @@
 import axios, { AxiosError } from 'axios';
 import { message } from 'antd';
 import { apiClient, type ApiResponse } from '@/utils/axios';
-
-export interface Template {
-  id: string;
-  name: string;
-  parseId: string;
-}
-
-export interface TemplateConfig extends Template {
-  data: Record<string, Record<string, any>>;
-}
+import type {
+  PageBaseConfig,
+  PageConfig,
+  TmplBaseConfig,
+  TmplConfig,
+  PageModifys,
+} from '@build-page/edit-page/types';
 
 export async function getTemplateList() {
-  const response = await apiClient.get<ApiResponse<Template[]>>(
+  const response = await apiClient.get<ApiResponse<TmplBaseConfig[]>>(
     '/api/page-server/template/list',
   );
   return response.data;
 }
 
 export async function getTemplateConfig(id: string) {
-  const response = await apiClient.get<ApiResponse<TemplateConfig>>(
+  const response = await apiClient.get<ApiResponse<TmplConfig>>(
     '/api/page-server/template/config',
     { params: { id } },
   );
   return response.data;
 }
 
-export interface Page {
-  id: string;
-  name: string;
-  title?: string;
-  tmplId: string;
-  tmplName: string;
-  userId: string;
-  domain?: string;
-  modified: boolean;
-}
-
-export interface PageConfig extends Page {
-  data: Record<string, Record<string, any>>;
-}
-
 export async function getPageList() {
-  const response = await apiClient.get<ApiResponse<Page[]>>(
+  const response = await apiClient.get<ApiResponse<PageBaseConfig[]>>(
     '/api/page-server/page/list',
   );
   return response.data;
@@ -72,21 +54,6 @@ export async function deletePage(id: string) {
   );
   return response.data;
 }
-
-export interface SetModify {
-  type: 'set';
-  value: any;
-}
-export interface RemoveModify {
-  type: 'remove';
-  value: any;
-}
-
-export type Modify = SetModify | RemoveModify;
-
-export type ElementModifys = Record<string, Modify>;
-
-export type PageModifys = Record<string, ElementModifys>;
 
 export async function savePage(id: string, modifys: PageModifys) {
   const response = await apiClient.post<ApiResponse>(

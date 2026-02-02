@@ -1,22 +1,33 @@
 import React, { useState } from 'react';
-import { CopyOutlined, EyeOutlined, HeartOutlined, PlusOutlined } from '@ant-design/icons';
+import {
+  CopyOutlined,
+  EyeOutlined,
+  HeartOutlined,
+  PlusOutlined,
+} from '@ant-design/icons';
 import { Card, Empty, Flex, message, Modal, Space, Spin, Tooltip } from 'antd';
-import { useBoolean, useMount } from "ahooks";
-import { createPage, getTemplateList, type Template } from "@/services/build-page";
-import { getEditPageUrl, getTemplateUrl } from "@build-page/utils/url"
-import { copyToClipboard, delay, makeStopPropagation, addDisplayName } from '@build-page/utils/common';
+import { useBoolean, useMount } from 'ahooks';
+import { createPage, getTemplateList } from '@/services/build-page';
+import { getEditPageUrl, getTemplateUrl } from '@build-page/utils/url';
+import {
+  copyToClipboard,
+  delay,
+  makeStopPropagation,
+  addDisplayName,
+} from '@build-page/utils/common';
+import type { TmplBaseConfig } from '@build-page/edit-page/types';
 
-import styles from './PageTemplate.module.scss'
+import styles from './PageTemplate.module.scss';
 
 const { Meta } = Card;
 const { confirm } = Modal;
 
-interface TemplateCardProps extends Template {
+interface TemplateCardProps extends TmplBaseConfig {
   onRefresh(): void;
 }
 
 const TemplateCard: React.FC<TemplateCardProps> = ({ id, name, onRefresh }) => {
-  const [createTips, setCreateTips] = useState('')
+  const [createTips, setCreateTips] = useState('');
 
   const url = getTemplateUrl(id);
 
@@ -70,18 +81,18 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ id, name, onRefresh }) => {
       cover={
         <img
           draggable={false}
-          alt="example"
-          src="https://gw.alipayobjects.com/zos/rmsportal/JiqGstEfoWAOHiTxclqi.png"
+          alt='example'
+          src='https://gw.alipayobjects.com/zos/rmsportal/JiqGstEfoWAOHiTxclqi.png'
         />
       }
       actions={[
-        <Tooltip key="view" title="查看">
+        <Tooltip key='view' title='查看'>
           <EyeOutlined onClick={navigateToTemplate} />
         </Tooltip>,
-        <Tooltip key="create" title="新建页面">
+        <Tooltip key='create' title='新建页面'>
           <PlusOutlined onClick={handleCreatePage} />
         </Tooltip>,
-        <Tooltip key="collect" title="收藏">
+        <Tooltip key='collect' title='收藏'>
           <HeartOutlined onClick={handleCollect} />
         </Tooltip>,
       ]}
@@ -90,11 +101,12 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ id, name, onRefresh }) => {
       <Meta
         title={`${name || id} (ID: ${id})`}
         description={
-
           <Flex vertical>
             <Flex>
               <Space>
-                <a className={styles.link} onClick={navigateToTemplate}>{url}</a>
+                <a className={styles.link} onClick={navigateToTemplate}>
+                  {url}
+                </a>
                 <CopyOutlined className={styles.copyBtn} onClick={handleCopy} />
               </Space>
             </Flex>
@@ -102,41 +114,42 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ id, name, onRefresh }) => {
         }
       />
 
-      <Spin spinning={!!createTips} tip={createTips} size="large" fullscreen />
+      <Spin spinning={!!createTips} tip={createTips} size='large' fullscreen />
     </Card>
-  )
+  );
 };
 
 function PageTemplate() {
-  const [templateList, setTemplateList] = useState<Template[]>([])
-  const [loading, { setTrue: makeLoading, setFalse: cancelLoading }] = useBoolean(true)
+  const [templateList, setTemplateList] = useState<TmplBaseConfig[]>([]);
+  const [loading, { setTrue: makeLoading, setFalse: cancelLoading }] =
+    useBoolean(true);
 
   const fetchList = async () => {
     makeLoading();
     const { success, data } = await getTemplateList();
     success && setTemplateList(data || []);
     cancelLoading();
-  }
+  };
 
-  useMount(fetchList)
+  useMount(fetchList);
 
   if (loading) {
-    return <Spin size="large" delay={500} />
+    return <Spin size='large' delay={500} />;
   }
 
   if (!templateList.length) {
-    return <Empty styles={{ image: { marginTop: 48 } }} />
+    return <Empty styles={{ image: { marginTop: 48 } }} />;
   }
 
   return (
     <div className={styles.listContainer}>
-      {templateList.map(tmpl => (
+      {templateList.map((tmpl) => (
         <TemplateCard key={tmpl.id} {...tmpl} onRefresh={fetchList} />
       ))}
     </div>
-  )
+  );
 }
 
-addDisplayName(PageTemplate, 'PageTemplate')
+addDisplayName(PageTemplate, 'PageTemplate');
 
-export default PageTemplate
+export default PageTemplate;

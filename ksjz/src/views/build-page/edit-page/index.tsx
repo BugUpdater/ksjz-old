@@ -16,14 +16,14 @@ import type {
   ElementInfo,
   ModuleConfig,
   RenderData,
+  PageConfig,
+  TmplConfig,
+  ModuleModifys,
+  PageModifys,
 } from '@build-page/edit-page/types';
 import {
   getPageConfig,
   getTemplateConfig,
-  type PageConfig,
-  type TemplateConfig,
-  type ElementModifys,
-  type PageModifys,
   savePage,
 } from '@/services/build-page';
 import {
@@ -114,9 +114,9 @@ const initMessageBridge = (
 };
 
 /**
- * 获取预览页面的模块配置
+ * 获取预览页面的配置
  */
-const getPreviewPageConfig = async (moduleKey?: string) => {
+const getPreviewPageConfig = async () => {
   if (!messageBridgeInited) {
     console.warn('messageBridge 未初始化完成，无法获取模块配置');
     return {};
@@ -124,20 +124,15 @@ const getPreviewPageConfig = async (moduleKey?: string) => {
 
   const rsp = await messageBridge.send<ActionMessage>({
     type: 'KSJZ_ACTION',
-    actionType: 'GET_RENDER_DATA',
-    payload: moduleKey ? { moduleKey } : undefined,
+    actionType: 'GET_PAGE_CONFIG',
   });
-  if (!rsp) {
-    return {};
-  }
-
-  return rsp.result || {};
+  return rsp?.result || {};
 };
 
 /**
  * 设置预览页面的模块配置
  */
-const setPreviewPageConfig = async (
+const setPreviewPageModuleConfig = async (
   moduleKey: string,
   moduleConfig: Record<string, any>,
 ) => {
@@ -159,7 +154,6 @@ const setPreviewPageConfig = async (
 const generatePageModifys = (
   savedPageConfig: PageConfig,
   pageConfig: PageConfig,
-  tmplConfig: TemplateConfig,
   elId?: string,
 ) => {
   const modifys: PageModifys = {};
@@ -170,38 +164,29 @@ const generatePageModifys = (
     }
 
     const savedElConfig = savedPageConfig.data[currentElId] || {};
-    const elModifys: ElementModifys = {};
+    const elModifys: ModuleModifys = {};
 
     // 检查修改和删除的属性
     Object.entries(currentElConfig).forEach(([prop, value]) => {
       const savedValue = savedElConfig[prop];
-      const setRemoveModify = () => {
-        elModifys[prop] = {
-          type: 'remove',
-          value: savedValue,
-        };
-      };
 
       const isChanged = typeof value !== 'undefined' && value !== savedValue;
 
       if (isChanged) {
-        const tmplValue = tmplConfig.data[currentElId]?.[prop];
-        if (value === tmplValue) {
-          // 设置了和模板一样的值，直接使用模板配置，也归为移除自定义页面配置
-          setRemoveModify();
-        } else {
-          elModifys[prop] = {
-            type: 'set',
-            value,
-          };
-        }
+        elModifys[prop] = {
+          type: 'set',
+          value,
+        };
       }
 
       const isRemoved =
         typeof value === 'undefined' && typeof savedValue !== 'undefined';
 
       if (isRemoved) {
-        setRemoveModify();
+        elModifys[prop] = {
+          type: 'remove',
+          value: savedValue,
+        };
       }
     });
 
@@ -236,10 +221,9 @@ function EditPage() {
   const pageIframe = useRef<HTMLIFrameElement>(null);
   const timerManagerRef = useRef<TimerManager>(null);
 
-  const [tmplConfig, setTmplConfig] = useState<TemplateConfig>({
+  const [tmplConfig, setTmplConfig] = useState<TmplConfig>({
     id: '',
     name: '',
-    parseId: '',
     data: {},
   });
   // 已保存的页面配置，用于对比修改
@@ -249,15 +233,6 @@ function EditPage() {
     getDefaultPageConfig(),
   );
   const [configInited, setConfigInited] = useState(false);
-
-  const [pageModifys, setPageModifys] = useState<PageModifys>({});
-  // 存放跨渲染最新的 pageModifys
-  const pageModifysRef = useRef(pageModifys);
-
-  const updatePageModifys = (modifys: PageModifys) => {
-    pageModifysRef.current = modifys;
-    setPageModifys(modifys);
-  };
 
   const iframeWin = useRef<Window>(null);
   const iframeDoc = useRef<Document>(null);
@@ -270,6 +245,17 @@ function EditPage() {
   const savedRenderData = useRef<RenderData>({});
   // 本地实时修改的渲染数据
   const [renderData, setRenderData] = useState<RenderData | null>(null);
+
+  // savedRenderData 和 renderData 比较出的修改内容
+  const [pageModifys, setPageModifys] = useState<PageModifys>({});
+  // 存放跨渲染最新的 pageModifys
+  const pageModifysRef = useRef(pageModifys);
+
+  const updatePageModifys = (modifys: PageModifys) => {
+    pageModifysRef.current = modifys;
+    setPageModifys(modifys);
+  };
+
   const [visibleModules, setVisibleModules] = useState<string[]>([]);
 
   const handleMessageBridgeReady = async () => {
@@ -277,7 +263,15 @@ function EditPage() {
       return;
     }
 
-    const data = await getPreviewPageConfig();
+    const result = await getPreviewPageConfig();
+    if (!result) {
+      return;
+    }
+
+    const { pageType, tmplConfig, pageConfig } = result;
+
+    const data =
+      pageType === 'tmpl' && tmplConfig ? tmplConfig.data : pageConfig.data;
     savedRenderData.current = data;
     setRenderData(cloneDeep(data));
   };
@@ -479,13 +473,13 @@ function EditPage() {
     };
     setRenderData(newRenderData);
 
-    await setPreviewPageConfig(moduleKey, moduleConfig);
+    await setPreviewPageModuleConfig(moduleKey, moduleConfig);
   };
 
   // 监听单个元素配置修改
   const handleElPageConfigChange = (
     elId: string,
-    elPageConfig: Record<string, any>,
+    elPageConfig: ModuleConfig,
   ) => {
     const newPageConfig = {
       ...pageConfig,
@@ -499,7 +493,6 @@ function EditPage() {
     const newModifys = generatePageModifys(
       savedPageConfig.current,
       newPageConfig,
-      tmplConfig,
       elId,
     );
     updatePageModifys(newModifys);

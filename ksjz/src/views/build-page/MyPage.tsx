@@ -10,12 +10,23 @@ import {
   JavaScriptOutlined,
 } from '@ant-design/icons';
 import { Card, Empty, Flex, message, Modal, Space, Spin, Tooltip } from 'antd';
-import { useBoolean, useMount } from "ahooks";
-import { getPageList, type Page, deletePage } from "@/services/build-page";
-import { getPageUrl, getEditPageUrl, getDomainUrl } from "@build-page/utils/url"
-import { makeStopPropagation, isDev, devEditPagePath, copyToClipboard, addDisplayName } from '@build-page/utils/common';
+import { useBoolean, useMount } from 'ahooks';
+import { getPageList, deletePage } from '@/services/build-page';
+import {
+  getPageUrl,
+  getEditPageUrl,
+  getDomainUrl,
+} from '@build-page/utils/url';
+import {
+  makeStopPropagation,
+  isDev,
+  devEditPagePath,
+  copyToClipboard,
+  addDisplayName,
+} from '@build-page/utils/common';
+import type { PageBaseConfig } from '@build-page/edit-page/types';
 
-import styles from './MyPage.module.scss'
+import styles from './MyPage.module.scss';
 
 const { Meta } = Card;
 const { confirm } = Modal;
@@ -24,11 +35,18 @@ const { confirm } = Modal;
 const showCustomScript = !!localStorage.getItem('debug_show_custom_script');
 // localStorage.setItem('debug_show_custom_script', '1');
 
-interface PageCardProps extends Page {
+interface PageCardProps extends PageBaseConfig {
   onRefresh(): void;
 }
 
-const PageCard: React.FC<PageCardProps> = ({ id, name, tmplId, tmplName, domain, onRefresh }) => {
+const PageCard: React.FC<PageCardProps> = ({
+  id,
+  name,
+  tmplId,
+  tmplName,
+  domain,
+  onRefresh,
+}) => {
   const url = domain ? getDomainUrl(domain) : getPageUrl(id);
   const editUrl = isDev ? devEditPagePath : getEditPageUrl(id);
   const navigate = useNavigate();
@@ -49,12 +67,12 @@ const PageCard: React.FC<PageCardProps> = ({ id, name, tmplId, tmplName, domain,
   const confirmDelete = async () => {
     const { success } = await deletePage(id);
     if (success) {
-      onRefresh?.()
-      message.success('删除成功')
+      onRefresh?.();
+      message.success('删除成功');
     } else {
-      message.warning('删除失败')
+      message.warning('删除失败');
     }
-  }
+  };
 
   const handleDelete = makeStopPropagation(() => {
     confirm({
@@ -83,25 +101,25 @@ const PageCard: React.FC<PageCardProps> = ({ id, name, tmplId, tmplName, domain,
       cover={
         <img
           draggable={false}
-          alt="example"
-          src="https://gw.alipayobjects.com/zos/rmsportal/JiqGstEfoWAOHiTxclqi.png"
+          alt='example'
+          src='https://gw.alipayobjects.com/zos/rmsportal/JiqGstEfoWAOHiTxclqi.png'
         />
       }
       actions={[
-        <Tooltip key="view" title="查看">
+        <Tooltip key='view' title='查看'>
           <EyeOutlined onClick={navigateToPage} />
         </Tooltip>,
-        <Tooltip key="edit" title="编辑">
+        <Tooltip key='edit' title='编辑'>
           <EditOutlined onClick={handleEditPage} />
         </Tooltip>,
-        <Tooltip key="delete" title="删除">
+        <Tooltip key='delete' title='删除'>
           <DeleteOutlined onClick={handleDelete} />
         </Tooltip>,
-        <Tooltip key="log" title="修改历史">
+        <Tooltip key='log' title='修改历史'>
           <HistoryOutlined onClick={handleLog} />
         </Tooltip>,
         showCustomScript ? (
-          <Tooltip key="script" title="自定义脚本">
+          <Tooltip key='script' title='自定义脚本'>
             <JavaScriptOutlined onClick={handleScript} />
           </Tooltip>
         ) : null,
@@ -114,51 +132,54 @@ const PageCard: React.FC<PageCardProps> = ({ id, name, tmplId, tmplName, domain,
           <Flex vertical>
             <Flex>
               <Space>
-                <a className={styles.link} onClick={navigateToPage}>{url}</a>
+                <a className={styles.link} onClick={navigateToPage}>
+                  {url}
+                </a>
                 <CopyOutlined className={styles.copyBtn} onClick={handleCopy} />
               </Space>
             </Flex>
 
-            <Flex justify="space-between">
+            <Flex justify='space-between'>
               <div>{`模板: ${tmplName} (ID: ${tmplId})`}</div>
             </Flex>
           </Flex>
         }
       />
     </Card>
-  )
+  );
 };
 
 function MyPage() {
-  const [pageList, setPageList] = useState<Page[]>([])
-  const [loading, { setTrue: makeLoading, setFalse: cancelLoading }] = useBoolean(true)
+  const [pageList, setPageList] = useState<PageBaseConfig[]>([]);
+  const [loading, { setTrue: makeLoading, setFalse: cancelLoading }] =
+    useBoolean(true);
 
   const fetchList = async () => {
     makeLoading();
     const { success, data } = await getPageList();
     success && setPageList(data || []);
     cancelLoading();
-  }
+  };
 
-  useMount(fetchList)
+  useMount(fetchList);
 
   if (loading) {
-    return <Spin size="large" delay={500} />
+    return <Spin size='large' delay={500} />;
   }
 
   if (!pageList.length) {
-    return <Empty styles={{ image: { marginTop: 48 } }} />
+    return <Empty styles={{ image: { marginTop: 48 } }} />;
   }
 
   return (
     <div className={styles.listContainer}>
-      {pageList.map(page => (
+      {pageList.map((page) => (
         <PageCard key={page.id} {...page} onRefresh={fetchList} />
       ))}
     </div>
-  )
+  );
 }
 
-addDisplayName(MyPage, 'MyPage')
+addDisplayName(MyPage, 'MyPage');
 
-export default MyPage
+export default MyPage;

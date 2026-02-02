@@ -9,10 +9,7 @@ export interface IEditPageContext {
     moduleKey: string,
     moduleConfig: T,
   ) => Promise<void>;
-  handleElPageConfigChange: (
-    id: string,
-    elPageConfig: Record<string, any>,
-  ) => void;
+  handleElPageConfigChange: (id: string, elPageConfig: ModuleConfig) => void;
   handleSavePage: (elId?: string) => Promise<void>;
 }
 
