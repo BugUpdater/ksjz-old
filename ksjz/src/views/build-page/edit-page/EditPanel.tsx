@@ -34,7 +34,6 @@ import type {
   ModuleConfig,
   ModuleProps,
   TmplConfig,
-  PageModifys,
 } from '@build-page/edit-page/types';
 import {
   ArrowRightOutlined,
@@ -125,16 +124,16 @@ type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
 
 const ImgCard = (props: CardProps<HTMLImageElement>) => {
   const {
-    pageUrl,
     elTmplConfig,
     elPageConfig,
-    pageModifys,
     info,
     visibleMap,
     cardIndex,
     updateConfig,
     saveModify,
   } = props;
+  const { pageUrl, pageModifys } = useEditPageContext();
+
   const { id, el } = info;
 
   const { src: tmplImgSrc = '' } = elTmplConfig;
@@ -430,13 +429,14 @@ const TxtCard = (props: CardProps) => {
   const {
     elTmplConfig,
     elPageConfig,
-    pageModifys,
     info,
     visibleMap,
     cardIndex,
     updateConfig,
     saveModify,
   } = props;
+  const { pageModifys } = useEditPageContext();
+
   const { id, el } = info;
 
   const { index, text: tmplText = '' } = elTmplConfig;
@@ -675,9 +675,6 @@ const VisiblePanel = (props: EditPanelProps) => {
 };
 
 interface EditPanelProps {
-  pageId: string;
-  pageUrl: string;
-  pageModifys: PageModifys;
   iframeWin: React.RefObject<Window | null>;
   iframeDoc: React.RefObject<Document | null>;
   visibleMap: Map<string, ElementInfo>;
@@ -687,8 +684,8 @@ interface EditPanelProps {
 }
 
 function EditPanel(props: EditPanelProps) {
-  const { pageId, pageModifys, visibleMap, timerManagerRef } = props;
-  const { tmplConfig, pageConfig } = useEditPageContext();
+  const { visibleMap, timerManagerRef } = props;
+  const { pageId, tmplConfig, pageConfig, pageModifys } = useEditPageContext();
 
   const [fixedList, setFixedList] = useState<ElementInfo[]>([]);
   const [disabledStopAnimate, setDisabledStopAnimate] = useState(false);

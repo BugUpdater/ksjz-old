@@ -531,9 +531,6 @@ function EditPage() {
           {iframeInited && configInited && renderData ? (
             <EditPageContext value={contextValue}>
               <EditPanel
-                pageId={pageId}
-                pageUrl={pageUrl}
-                pageModifys={pageModifys}
                 iframeWin={iframeWin}
                 iframeDoc={iframeDoc}
                 visibleMap={visibleMap}
