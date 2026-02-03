@@ -29,6 +29,13 @@ function getPageConfig(id, isDeleted = false) {
     return config;
 }
 
+function getMergedPageConfig(id, isDeleted = false) {
+    /** @type {PageConfig} */
+    const config = getPageConfig(id, isDeleted) || {};
+
+    return config;
+}
+
 /**
  * write to page config and backup old version
  */
@@ -96,6 +103,7 @@ function writeModifyLog(id, changes) {
 module.exports = {
     isPageExists,
     getPageConfig,
+    getMergedPageConfig,
     writePageConfig,
     deletePage,
     readCustomScript,

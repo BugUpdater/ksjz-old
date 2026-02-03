@@ -12,7 +12,6 @@ const {
     getRandomString,
     tmplPathResolve,
     pagePathResolve,
-    getTmplIdFromPageId,
     TEST_USER_ID,
     PAGE_CONFIG_ROOT,
     modifyDomToHTML,
@@ -197,16 +196,16 @@ function initPageConfig(tmplId, id, name, userId) {
     writePageConfig(id, config);
 }
 
-function savePageConfig(id, modifys, tmplId) {
-    tmplId ||= getTmplIdFromPageId(id);
+function savePageConfig(id, modifys) {
+    /** @type {PageConfig} */
+    const config = getPageConfig(id) || {};
+    const { data = {} } = config;
+
+    const tmplId = config.tmplId;
 
     /** @type {TemplateConfig} */
     const tmplConfig = getTmplConfig(tmplId) || {};
     const { data: tmplData = {} } = tmplConfig;
-
-    /** @type {PageConfig} */
-    const config = getPageConfig(id) || {};
-    const { data = {} } = config;
 
     // 修改记录
     const changes = [];
@@ -254,24 +253,24 @@ function savePageConfig(id, modifys, tmplId) {
     writeModifyLog(id, changes);
 }
 
-function renderPage(id, tmplId) {
-    tmplId ||= getTmplIdFromPageId(id);
-
-    const { siteTmplDir } = tmplPathResolve(tmplId);
-    const { pageDir, sitePageDir } = pagePathResolve(id);
-
-    // Copy template files to page directory
-    fs.cpSync(siteTmplDir, pageDir, { recursive: true });
-
-    /** @type {TemplateConfig} */
-    const tmplConfig = getTmplConfig(tmplId);
-
+function renderPage(id) {
     /** @type {PageConfig} */
     const pageConfig = getPageConfig(id);
 
     if (!pageConfig) {
         throw new Error('未找到页面配置');
     }
+
+    const tmplId = pageConfig.tmplId;
+
+    /** @type {TemplateConfig} */
+    const tmplConfig = getTmplConfig(tmplId);
+
+    const { siteTmplDir } = tmplPathResolve(tmplId);
+    const { pageDir, sitePageDir } = pagePathResolve(id);
+
+    // Copy template files to page directory
+    fs.cpSync(siteTmplDir, pageDir, { recursive: true });
 
     fs.readdirSync(pageDir).forEach((file) => {
         if (!file.endsWith(".html")) {
@@ -458,7 +457,7 @@ function setUpPageServices(app) {
             const newId = id || getRandomString();
             initPageConfig(tmplId, newId, name || newId, TEST_USER_ID);
 
-            renderPage(newId, tmplId);
+            renderPage(newId);
 
             res.status(200).json({
                 success: true,
@@ -498,13 +497,11 @@ function setUpPageServices(app) {
                 return res.status(200).json(existError);
             }
 
-            const tmplId = getTmplIdFromPageId(id);
-
             // 保存页面配置
-            savePageConfig(id, modifys, tmplId);
+            savePageConfig(id, modifys);
 
             // 重新生成页面
-            renderPage(id, tmplId);
+            renderPage(id);
 
             res.status(200).json({
                 success: true,
