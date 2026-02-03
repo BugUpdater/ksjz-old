@@ -81,6 +81,13 @@ function moveDir(source, dest, backup = true) {
     fs.renameSync(source, dest);
 }
 
+function readdirFiles(path) {
+    return fs
+        .readdirSync(path, { withFileTypes: true })
+        .filter(dirent => dirent.isFile())
+        .map(dirent => dirent.name)
+}
+
 module.exports = {
     readFile,
     readJsonFile,
@@ -88,4 +95,5 @@ module.exports = {
     writeFile,
     writeJsonFile,
     moveDir,
+    readdirFiles,
 };

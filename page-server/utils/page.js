@@ -1,10 +1,12 @@
 /**
- * @import { PageConfig } from '../JSDocTypes.js'
+ * @import { PageConfig, MergedPageConfig, TemplateConfig } from '../JSDocTypes.js'
  */
 
 const fs = require("fs");
+const { merge } = require('lodash');
 const { pagePathResolve } = require('./path');
 const { readJsonFile, writeJsonFile, readFile, writeFile } = require('./file');
+const { getTmplConfig } = require('./template.js');
 
 function isPageExists(id) {
     const { pageConfigPath } = pagePathResolve(id);
@@ -29,9 +31,29 @@ function getPageConfig(id, isDeleted = false) {
     return config;
 }
 
-function getMergedPageConfig(id, isDeleted = false) {
-    /** @type {PageConfig} */
-    const config = getPageConfig(id, isDeleted) || {};
+function getMergedPageConfig(id, isOmitData = false) {
+    /** @type {MergedPageConfig} */
+    const config = getPageConfig(id) || {};
+
+    config.modified = Object.keys(config.data || {}).length > 0;
+
+    const {
+        pageConfigPath,
+    } = pagePathResolve(id);
+    const stats = fs.lstatSync(pageConfigPath);
+    config.createTime = stats.birthtimeMs;
+    config.updateTime = stats.mtimeMs;
+
+    if (isOmitData) {
+        config.data = {};
+    } else {
+        const tmplId = config.tmplId;
+
+        /** @type {TemplateConfig} */
+        const tmplConfig = getTmplConfig(tmplId) || {};
+
+        config.data = merge(tmplConfig.data, config.data);
+    }
 
     return config;
 }

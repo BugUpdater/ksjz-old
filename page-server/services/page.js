@@ -5,7 +5,6 @@
 const express = require('express');
 const fs = require("fs");
 const path = require('path');
-const { omit } = require('lodash');
 
 const {
     API_PREFIX,
@@ -21,6 +20,7 @@ const {
     isPageExists,
     getTmplConfig,
     getPageConfig,
+    getMergedPageConfig,
     writePageConfig,
     deletePage,
     readCustomScript,
@@ -28,6 +28,7 @@ const {
     deleteCustomScript,
     getModifyLog,
     writeModifyLog,
+    readdirFiles,
 } = require('../utils');
 
 /**
@@ -186,7 +187,6 @@ function initPageConfig(tmplId, id, name, userId) {
     const config = {
         id,
         name,
-        title: '',
         tmplId,
         tmplName: tmplConfig.name,
         userId,
@@ -362,36 +362,20 @@ function setUpPageServices(app) {
     // curl http://localhost:8880/page-server/page/list
     app.get(`${API_PREFIX}/page/list`, (req, res) => {
         try {
-            const pages = fs
-                .readdirSync(PAGE_CONFIG_ROOT)
+            const pages = readdirFiles(PAGE_CONFIG_ROOT)
+                .filter(file => {
+                    return /^[0-9a-z]+\.json$/.test(file);
+                })
                 .map(file => {
-                    const filePath = path.join(PAGE_CONFIG_ROOT, file);
-                    const stats = fs.lstatSync(filePath);
-                    return {
-                        name: file,
-                        stats,
-                    };
-                })
-                .filter(({ name, stats }) => {
-                    return stats.isFile() && /^[0-9a-z]+\.json$/.test(name);
-                })
-                // 按修改时间倒序
-                .sort((a, b) => {
-                    return b.stats.mtime - a.stats.mtime;
-                })
-                .map(({ name, stats }) => {
-                    const id = path.basename(name, path.extname(name));
-                    const config = getPageConfig(id) || {};
-
-                    return {
-                        ...omit(config, 'data'),
-                        modified: Object.keys(config.data || {}).length > 0,
-                        createTime: stats.birthtimeMs,
-                        updateTime: stats.mtimeMs,
-                    };
+                    const id = path.basename(file, path.extname(file));
+                    return getMergedPageConfig(id, true);
                 })
                 .filter(config => {
                     return config && config.userId === TEST_USER_ID;
+                })
+                // 按修改时间倒序
+                .sort((a, b) => {
+                    return b.updateTime - a.updateTime;
                 });
 
             res.status(200).json({
@@ -425,7 +409,7 @@ function setUpPageServices(app) {
                 return res.status(200).json(existError);
             }
 
-            const config = getPageConfig(id);
+            const config = getMergedPageConfig(id);
 
             res.status(200).json({
                 success: true,

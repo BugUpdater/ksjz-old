@@ -15,7 +15,8 @@
  * @property {string} tmplId
  * @property {string} tmplName
  * @property {string} userId
- * @property {string} title
+ * @property {string} [title]
+ * @property {string} [domain]
  */
 
 /**
@@ -28,6 +29,10 @@
 
 /**
  * @typedef {BasePageConfig & {data: TemplateConfigData}} PageConfig
+ */
+
+/**
+ * @typedef {PageConfig & {modified: boolean, createTime: number, updateTime: number}} MergedPageConfig
  */
 
 /**
