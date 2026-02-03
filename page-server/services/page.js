@@ -13,7 +13,6 @@ const {
     tmplPathResolve,
     pagePathResolve,
     getTmplIdFromPageId,
-    readJsonFile,
     TEST_USER_ID,
     PAGE_CONFIG_ROOT,
     modifyDomToHTML,
@@ -21,6 +20,7 @@ const {
     moveDir,
     logRequestError,
     isPageExists,
+    getTmplConfig,
     getPageConfig,
     writePageConfig,
     deletePage,
@@ -181,8 +181,7 @@ function checkPageExist(pageId) {
 }
 
 function initPageConfig(tmplId, id, name, userId) {
-    const { siteTmplConfigPath } = tmplPathResolve(tmplId);
-    const tmplConfig = readJsonFile(siteTmplConfigPath) || {};
+    const tmplConfig = getTmplConfig(tmplId) || {};
 
     /** @type {PageConfig} */
     const config = {
@@ -201,9 +200,8 @@ function initPageConfig(tmplId, id, name, userId) {
 function savePageConfig(id, modifys, tmplId) {
     tmplId ||= getTmplIdFromPageId(id);
 
-    const { siteTmplConfigPath } = tmplPathResolve(tmplId);
     /** @type {TemplateConfig} */
-    const tmplConfig = readJsonFile(siteTmplConfigPath) || {};
+    const tmplConfig = getTmplConfig(tmplId) || {};
     const { data: tmplData = {} } = tmplConfig;
 
     /** @type {PageConfig} */
@@ -259,14 +257,14 @@ function savePageConfig(id, modifys, tmplId) {
 function renderPage(id, tmplId) {
     tmplId ||= getTmplIdFromPageId(id);
 
-    const { siteTmplDir, siteTmplConfigPath } = tmplPathResolve(tmplId);
+    const { siteTmplDir } = tmplPathResolve(tmplId);
     const { pageDir, sitePageDir } = pagePathResolve(id);
 
     // Copy template files to page directory
     fs.cpSync(siteTmplDir, pageDir, { recursive: true });
 
     /** @type {TemplateConfig} */
-    const tmplConfig = readJsonFile(siteTmplConfigPath);
+    const tmplConfig = getTmplConfig(tmplId);
 
     /** @type {PageConfig} */
     const pageConfig = getPageConfig(id);

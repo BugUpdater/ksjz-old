@@ -1,4 +1,3 @@
-// const {getTextNodesFromHTML } = require('./dom');
 
 module.exports = {
     ...require('./common'),
@@ -8,4 +7,5 @@ module.exports = {
     ...require('./size'),
     ...require('./encoding'),
     ...require('./page'),
+    ...require('./template'),
 };

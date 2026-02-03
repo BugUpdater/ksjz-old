@@ -11,14 +11,17 @@ const {
     API_PREFIX,
     tmplPathResolve,
     getRandomString,
-    readJsonFile,
     TMPL_SITE_ROOT,
     modifyDomToHTML,
     getNodeIndex,
     moveDir,
     writeFile,
-    writeJsonFile,
     logRequestError,
+    isTmplExists,
+    getTmplConfig,
+    getPositionInfo,
+    writeTmplConfig,
+    writePositionInfo,
 } = require('../utils');
 
 /**
@@ -201,13 +204,7 @@ const tmplElIdInjectors = [
  * 用于项目初期已解析过的模板补充位置信息文件 (只支持img节点)
  */
 function createPosFileFromConfig(id, name) {
-    const {
-        originalTmplDir,
-        siteTmplConfigPath,
-        sitePositionInfoPath,
-    } = tmplPathResolve(id);
-
-    if (!fs.existsSync(originalTmplDir)) {
+    if (!isTmplExists(id, true)) {
         return {
             success: false,
             message: `未找到模板(${id})`,
@@ -221,7 +218,7 @@ function createPosFileFromConfig(id, name) {
         // parseId,
         data: {},
     };
-    const existTmplConfig = readJsonFile(siteTmplConfigPath);
+    const existTmplConfig = getTmplConfig(id);
     if (existTmplConfig) {
         Object.entries(existTmplConfig.data).forEach(([id, props]) => {
             const list = positionInfo.data[props.src] || [];
@@ -230,7 +227,7 @@ function createPosFileFromConfig(id, name) {
         })
     }
 
-    writeJsonFile(sitePositionInfoPath, positionInfo);
+    writePositionInfo(id, positionInfo, false);
 
     return {
         success: true,
@@ -243,13 +240,10 @@ function parseTemplate(id, name) {
     const {
         originalTmplDir,
         tmplDir,
-        tmplConfigPath,
-        positionInfoPath,
         siteTmplDir,
-        siteTmplConfigPath,
-        sitePositionInfoPath,
     } = tmplPathResolve(id);
-    if (!fs.existsSync(originalTmplDir)) {
+
+    if (!isTmplExists(id, true)) {
         return {
             success: false,
             message: `未找到模板(${id})`,
@@ -280,8 +274,8 @@ function parseTemplate(id, name) {
     };
 
     /** 已存在的模板配置 (多次解析时) */
-    const existTmplConfig = readJsonFile(siteTmplConfigPath);
-    const existPositionInfo = readJsonFile(sitePositionInfoPath);
+    const existTmplConfig = getTmplConfig(id);
+    const existPositionInfo = getPositionInfo(id);
 
     fs.readdirSync(tmplDir, { recursive: true }).forEach((file) => {
         if (!file.endsWith(".html")) {
@@ -324,8 +318,8 @@ function parseTemplate(id, name) {
         console.log(`Parsed ${htmlFilePath}`);
     });
 
-    writeJsonFile(tmplConfigPath, tmplConfig);
-    writeJsonFile(positionInfoPath, positionInfo);
+    writeTmplConfig(id, tmplConfig);
+    writePositionInfo(id, positionInfo);
 
     console.log(`Wrote tmpl-config.json for ${id}`);
 
@@ -414,8 +408,7 @@ function setUpTemplateServices(app) {
                     return b.stats.mtime - a.stats.mtime;
                 })
                 .map(({ name: id, stats }) => {
-                    const { siteTmplConfigPath } = tmplPathResolve(id);
-                    const config = readJsonFile(siteTmplConfigPath);
+                    const config = getTmplConfig(id);
                     return {
                         ...omit(config, 'data'),
                         createTime: stats.birthtimeMs,
@@ -449,8 +442,7 @@ function setUpTemplateServices(app) {
                 });
             }
 
-            const { siteTmplConfigPath } = tmplPathResolve(id);
-            const config = readJsonFile(siteTmplConfigPath);
+            const config = getTmplConfig(id);
 
             res.status(200).json({
                 success: true,
