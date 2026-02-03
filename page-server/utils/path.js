@@ -1,8 +1,6 @@
 const fs = require("fs");
 const path = require('path');
 
-const { readJsonFile } = require('./file');
-
 /** 模板导入站点根目录 (源模板) */
 const TMPL_IMPORT_SITE_ROOT = path.resolve(__dirname, '../../../sites/page-tmpl-import.ksjz.store');
 /** 模板站点根目录 (已解析的模板) */

@@ -290,87 +290,89 @@ function renderPage(id, tmplId) {
     /** @type {PageConfig} */
     const pageConfig = readJsonFile(pageConfigPath);
 
-    if (pageConfig) {
-        console.log(`Use page config ${pageConfigPath}.`);
+    if (!pageConfig) {
+        throw new Error('未找到页面配置')
+    }
 
-        fs.readdirSync(pageDir).forEach((file) => {
-            if (!file.endsWith(".html")) {
+    console.log(`Use page config ${pageConfigPath}.`);
+
+    fs.readdirSync(pageDir).forEach((file) => {
+        if (!file.endsWith(".html")) {
+            return;
+        }
+
+        const htmlFilePath = path.join(pageDir, file);
+
+        const content = fs.readFileSync(htmlFilePath, "utf-8");
+        // const updatedContent = content.replace(/(<img\b[^>]+data-tmpl-el-id="([^"]+)" )\bsrc="[^"]+"/g, (match, prefix, elementId) => {
+        //     const imgConfig = pageConfig.data[elementId];
+        //     if (imgConfig && imgConfig.src) {
+        //         return `${prefix}src="${imgConfig.src}"`;
+        //     }
+        //     return match;
+        // });
+
+        /** @type ModifierCallback */
+        const modifier = (node, document) => {
+            const injectParams = {
+                node,
+                document,
+                pageId: id,
+                tmplConfig,
+                pageConfig,
+            };
+
+            pageInjectors.forEach(([condition, injectFunc]) => {
+                if (condition(node)) {
+                    injectFunc(injectParams);
+                }
+            });
+
+            if (node.nodeType !== 1 /* Node.ELEMENT_NODE */) {
                 return;
             }
 
-            const htmlFilePath = path.join(pageDir, file);
+            /** @type {HTMLElement} */
+            const element = node;
 
-            const content = fs.readFileSync(htmlFilePath, "utf-8");
-            // const updatedContent = content.replace(/(<img\b[^>]+data-tmpl-el-id="([^"]+)" )\bsrc="[^"]+"/g, (match, prefix, elementId) => {
-            //     const imgConfig = pageConfig.data[elementId];
-            //     if (imgConfig && imgConfig.src) {
-            //         return `${prefix}src="${imgConfig.src}"`;
+            const mergedId = element.dataset.tmplElId;
+            if (!mergedId) {
+                return;
+            }
+
+            mergedId.split(',').forEach((tmplElId) => {
+                const [type] = tmplElId.split('-');
+                const renderFunc = pageConfigRenders[type];
+                if (renderFunc) {
+                    renderFunc({
+                        ...injectParams,
+                        element,
+                        tmplElId,
+                    });
+                }
+            });
+        };
+        // NodeFilter.SHOW_ALL
+        const updatedContent = modifyDomToHTML(
+            content,
+            modifier
+            // 为支持脚本注入等功能，这里改成遍历所有节点
+            // 1, // NodeFilter.SHOW_ELEMENT
+            // {
+            //     acceptNode: function (/** @type {HTMLElement} */ node) {
+            //         return node.dataset.tmplElId
+            //             ? 1 // NodeFilter.FILTER_ACCEPT
+            //             // FILTER_REJECT 会把当前节点及其全部子节点都跳过，改用 FILTER_SKIP，只跳过当前节点并继续遍历子节点
+            //             // : 2; // NodeFilter.FILTER_REJECT
+            //             : 3; // NodeFilter.FILTER_SKIP
             //     }
-            //     return match;
-            // });
+            // },
+        );
 
-            /** @type ModifierCallback */
-            const modifier = (node, document) => {
-                const injectParams = {
-                    node,
-                    document,
-                    pageId: id,
-                    tmplConfig,
-                    pageConfig,
-                };
+        writeFile(htmlFilePath, updatedContent, { backup: false });
 
-                pageInjectors.forEach(([condition, injectFunc]) => {
-                    if (condition(node)) {
-                        injectFunc(injectParams);
-                    }
-                });
-
-                if (node.nodeType !== 1 /* Node.ELEMENT_NODE */) {
-                    return;
-                }
-
-                /** @type {HTMLElement} */
-                const element = node;
-
-                const mergedId = element.dataset.tmplElId;
-                if (!mergedId) {
-                    return;
-                }
-
-                mergedId.split(',').forEach((tmplElId) => {
-                    const [type] = tmplElId.split('-');
-                    const renderFunc = pageConfigRenders[type];
-                    if (renderFunc) {
-                        renderFunc({
-                            ...injectParams,
-                            element,
-                            tmplElId,
-                        });
-                    }
-                });
-            };
-            // NodeFilter.SHOW_ALL
-            const updatedContent = modifyDomToHTML(
-                content,
-                modifier
-                // 为支持脚本注入等功能，这里改成遍历所有节点
-                // 1, // NodeFilter.SHOW_ELEMENT
-                // {
-                //     acceptNode: function (/** @type {HTMLElement} */ node) {
-                //         return node.dataset.tmplElId
-                //             ? 1 // NodeFilter.FILTER_ACCEPT
-                //             // FILTER_REJECT 会把当前节点及其全部子节点都跳过，改用 FILTER_SKIP，只跳过当前节点并继续遍历子节点
-                //             // : 2; // NodeFilter.FILTER_REJECT
-                //             : 3; // NodeFilter.FILTER_SKIP
-                //     }
-                // },
-            );
-
-            writeFile(htmlFilePath, updatedContent, { backup: false });
-
-            console.log(`Rendered ${htmlFilePath}`);
-        });
-    }
+        console.log(`Rendered ${htmlFilePath}`);
+    });
 
     // After rendering, move the page directory to the site page directory
     moveDir(pageDir, sitePageDir, false);
