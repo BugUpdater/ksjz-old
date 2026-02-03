@@ -79,15 +79,17 @@ const pageInjectors = [
     [
         node => node.nodeType === 1 && node.nodeName.toLowerCase() === 'script',
         (options) => {
-            const { node, pageConfig } = options;
+            const { node, pageId } = options;
 
             const scriptEl = /** @type {HTMLScriptElement} */ (node);
 
             // 页面配置注入
             if (scriptEl.getAttribute('id') === 'ksjz-page-config-inject') {
+                const mergedPageConfig = getMergedPageConfig(pageId);
+
                 scriptEl.text = `
                     window.__KSJZ_PAGE_TYPE__ = 'page';
-                    window.__KSJZ_PAGE_CONFIG__ = ${JSON.stringify(pageConfig)};
+                    window.__KSJZ_PAGE_CONFIG__ = ${JSON.stringify(mergedPageConfig)};
                     (function () {
                     const thisScript = document.querySelector('#ksjz-page-config-inject');
                     thisScript && thisScript.remove();
