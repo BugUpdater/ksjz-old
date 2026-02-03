@@ -7,4 +7,5 @@ module.exports = {
     ...require('./dom'),
     ...require('./size'),
     ...require('./encoding'),
+    ...require('./page'),
 };

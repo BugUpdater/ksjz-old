@@ -1,7 +1,6 @@
 
 const express = require('express');
-const { pagePathResolve } = require('./path');
-const { readJsonFile } = require('./file');
+const { getPageConfig } = require('./page');
 
 const API_PREFIX = '/page-server';
 
@@ -18,11 +17,7 @@ function getTmplIdFromPageId(pageId) {
         return ''
     }
 
-    const {
-        pageConfigPath,
-        deletedPageConfigPath,
-    } = pagePathResolve(pageId);
-    const config = readJsonFile(pageConfigPath) || readJsonFile(deletedPageConfigPath) || {};
+    const config = getPageConfig(pageId) || getPageConfig(pageId, true) || {};
 
     return config.tmplId || ''
 }

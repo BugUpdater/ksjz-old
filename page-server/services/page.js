@@ -13,15 +13,22 @@ const {
     tmplPathResolve,
     pagePathResolve,
     getTmplIdFromPageId,
-    readFile,
     readJsonFile,
     TEST_USER_ID,
     PAGE_CONFIG_ROOT,
     modifyDomToHTML,
-    writeJsonFile,
     writeFile,
     moveDir,
     logRequestError,
+    isPageExists,
+    getPageConfig,
+    writePageConfig,
+    deletePage,
+    readCustomScript,
+    saveCustomScript,
+    deleteCustomScript,
+    getModifyLog,
+    writeModifyLog,
 } = require('../utils');
 
 /**
@@ -39,23 +46,6 @@ function wrapCustomScript(script) {
     `;
 }
 
-function saveCustomScript(pageId, script) {
-    const { customScriptPath } = pagePathResolve(pageId);
-    writeFile(customScriptPath, script);
-}
-
-function deleteCustomScript(pageId) {
-    const { customScriptPath } = pagePathResolve(pageId);
-    if (fs.existsSync(customScriptPath)) {
-        fs.unlinkSync(customScriptPath);
-    }
-}
-
-function readCustomScript(pageId) {
-    const { customScriptPath } = pagePathResolve(pageId);
-    return readFile(customScriptPath);
-}
-
 /**
  * @type {PageInjectCase[]}
  * @note
@@ -66,7 +56,8 @@ const pageInjectors = [
     // 注入自定义脚本
     [
         // 以 html 节点为条件，保证只执行一次
-        node => node.nodeType === 1 && node.nodeName && node.nodeName.toLowerCase() === 'html',
+        // (注意判断 nodeType === 1，因为 <!DOCTYPE html> 节点 nodeName 也是 html，但 nodeType === 10 即 Node.DOCUMENT_TYPE_NODE)
+        node => node.nodeType === 1 && node.nodeName.toLowerCase() === 'html',
         (options) => {
             const { document, pageId } = options;
 
@@ -81,6 +72,28 @@ const pageInjectors = [
             // 脚本放在 body 第一个 script 元素前面，保证在其它脚本执行前执行，且这里通常是在 body 页面结构之后，能保证 DOM 已经基本加载完成
             const firstBodyScript = document.querySelector('body > script');
             document.body.insertBefore(scriptEl, firstBodyScript);
+        },
+    ],
+
+    // script 节点
+    [
+        node => node.nodeType === 1 && node.nodeName.toLowerCase() === 'script',
+        (options) => {
+            const { node, pageConfig } = options;
+
+            const scriptEl = /** @type {HTMLScriptElement} */ (node);
+
+            // 页面配置注入
+            if (scriptEl.getAttribute('id') === 'ksjz-page-config-inject') {
+                scriptEl.text = `
+                    window.__KSJZ_PAGE_TYPE__ = 'page';
+                    window.__KSJZ_PAGE_CONFIG__ = ${JSON.stringify(pageConfig)};
+                    (function () {
+                    const thisScript = document.querySelector('#ksjz-page-config-inject');
+                    thisScript && thisScript.remove();
+                    })();
+                `;
+            }
         },
     ],
 ];
@@ -159,21 +172,12 @@ const pageConfigRenders = {
 }
 
 function checkPageExist(pageId) {
-    const { pageConfigPath } = pagePathResolve(pageId);
-    if (!fs.existsSync(pageConfigPath)) {
+    if (!isPageExists(pageId)) {
         return {
             success: false,
             message: `页面不存在: 请检查页面是否已删除 (id: ${pageId})`,
         }
     }
-}
-
-/**
- * write to page config and backup old version
- */
-function writePageConfig(id, config) {
-    const { pageConfigPath } = pagePathResolve(id);
-    writeJsonFile(pageConfigPath, config);
 }
 
 function initPageConfig(tmplId, id, name, userId) {
@@ -194,28 +198,6 @@ function initPageConfig(tmplId, id, name, userId) {
     writePageConfig(id, config);
 }
 
-function getModifyLog(id) {
-    const { modifyLogPath } = pagePathResolve(id);
-    return readJsonFile(modifyLogPath) || [];
-}
-
-/**
- * 记录修改日志
- */
-function writeModifyLog(id, changes) {
-    if (!changes.length) {
-        return;
-    }
-
-    const logs = getModifyLog(id);
-    logs.unshift({
-        timestamp: Date.now(),
-        changes,
-    });
-    const { modifyLogPath } = pagePathResolve(id);
-    writeJsonFile(modifyLogPath, logs);
-}
-
 function savePageConfig(id, modifys, tmplId) {
     tmplId ||= getTmplIdFromPageId(id);
 
@@ -224,9 +206,8 @@ function savePageConfig(id, modifys, tmplId) {
     const tmplConfig = readJsonFile(siteTmplConfigPath) || {};
     const { data: tmplData = {} } = tmplConfig;
 
-    const { pageConfigPath } = pagePathResolve(id);
     /** @type {PageConfig} */
-    const config = readJsonFile(pageConfigPath) || {};
+    const config = getPageConfig(id) || {};
     const { data = {} } = config;
 
     // 修改记录
@@ -279,7 +260,7 @@ function renderPage(id, tmplId) {
     tmplId ||= getTmplIdFromPageId(id);
 
     const { siteTmplDir, siteTmplConfigPath } = tmplPathResolve(tmplId);
-    const { pageConfigPath, pageDir, sitePageDir } = pagePathResolve(id);
+    const { pageDir, sitePageDir } = pagePathResolve(id);
 
     // Copy template files to page directory
     fs.cpSync(siteTmplDir, pageDir, { recursive: true });
@@ -288,13 +269,11 @@ function renderPage(id, tmplId) {
     const tmplConfig = readJsonFile(siteTmplConfigPath);
 
     /** @type {PageConfig} */
-    const pageConfig = readJsonFile(pageConfigPath);
+    const pageConfig = getPageConfig(id);
 
     if (!pageConfig) {
-        throw new Error('未找到页面配置')
+        throw new Error('未找到页面配置');
     }
-
-    console.log(`Use page config ${pageConfigPath}.`);
 
     fs.readdirSync(pageDir).forEach((file) => {
         if (!file.endsWith(".html")) {
@@ -393,7 +372,6 @@ function setUpPageServices(app) {
                     const stats = fs.lstatSync(filePath);
                     return {
                         name: file,
-                        path: filePath,
                         stats,
                     };
                 })
@@ -404,11 +382,10 @@ function setUpPageServices(app) {
                 .sort((a, b) => {
                     return b.stats.mtime - a.stats.mtime;
                 })
-                .map(({ path, stats }) => {
-                    const config = readJsonFile(path);
-                    if (config.id === 'a9dw0') {
-                        config.domain = 'fengyielec.com';
-                    }
+                .map(({ name, stats }) => {
+                    const id = path.basename(name, path.extname(name));
+                    const config = getPageConfig(id) || {};
+
                     return {
                         ...omit(config, 'data'),
                         modified: Object.keys(config.data || {}).length > 0,
@@ -451,11 +428,7 @@ function setUpPageServices(app) {
                 return res.status(200).json(existError);
             }
 
-            const { pageConfigPath } = pagePathResolve(id);
-            const config = readJsonFile(pageConfigPath);
-            if (id === 'a9dw0') {
-                config.domain = 'fengyielec.com';
-            }
+            const config = getPageConfig(id);
 
             res.status(200).json({
                 success: true,
@@ -687,19 +660,7 @@ function setUpPageServices(app) {
                 return res.status(200).json(existError);
             }
 
-            const {
-                pageConfigPath,
-                deletedPageConfigPath,
-                sitePageDir,
-                siteDeletedPageDir,
-            } = pagePathResolve(id);
-
-            // 移动配置文件
-            fs.renameSync(pageConfigPath, deletedPageConfigPath);
-            // 重命名页面文件
-            if (fs.existsSync(sitePageDir)) {
-                fs.renameSync(sitePageDir, siteDeletedPageDir);
-            }
+            deletePage(id);
 
             res.status(200).json({
                 success: true,
