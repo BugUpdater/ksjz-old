@@ -147,7 +147,7 @@ const tmplElIdInjectors = [
 
     // 文本
     [
-        node => node.nodeType === 3 && typeof node.nodeValue === 'string' && node.nodeValue.trim().length > 0,
+        node => node.nodeType === 3 && node.parentNode.nodeName.toLowerCase() !== 'script' && typeof node.nodeValue === 'string' && node.nodeValue.trim().length > 0,
         (options) => {
             const { node, tmplConfig } = options;
 
