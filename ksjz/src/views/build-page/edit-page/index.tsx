@@ -94,11 +94,11 @@ const initMessageBridge = (
     handleMessageBridgeReady();
   });
   messageBridge.on<ActionMessage>('KSJZ_ACTION', (data) => {
-    console.log('get KSJZ_ACTION data:', data.actionType, data.payload, data);
     if (data.actionType === 'MODULE_VISIBLE_CHANGE') {
       const { payload } = data;
       payload && listenModuleVisible(payload);
     }
+
     if (data.actionType === 'ELEMENT_VISIBLE_CHANGE') {
       // const { payload } = data;
       // console.log(
@@ -224,7 +224,6 @@ function EditPage() {
   const timerManagerRef = useRef<TimerManager>(null);
 
   const [pageType, setPageType] = useState<PageType>('page');
-  console.log('pageType:', pageType);
   const [tmplConfig, setTmplConfig] = useState<TmplConfig>({
     id: '',
     name: '',
