@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button, Flex, message } from 'antd';
-import { useMount } from "ahooks";
-import { getPageScript, savePageScript } from "@/services/build-page";
-import { useMonacoEditor } from "@build-page/utils/editor";
+import { useMount } from 'ahooks';
+import { getPageScript, savePageScript } from '@/services/build-page';
+import { useMonacoEditor } from '@build-page/utils/editor';
 import { addDisplayName } from '@build-page/utils/common';
 
-import styles from './CustomScript.module.scss'
+import styles from './CustomScript.module.scss';
 
 const CustomScript = () => {
   const [searchParams] = useSearchParams();
@@ -17,9 +17,9 @@ const CustomScript = () => {
   const [saving, setSaving] = useState(false);
 
   useMount(async () => {
-    const { success, data } = await getPageScript(pageId)
+    const { success, data } = await getPageScript(pageId);
     if (!success) {
-      return
+      return;
     }
     const script = data?.script || '';
     setSavedScript(script);
@@ -34,16 +34,18 @@ const CustomScript = () => {
       setSavedScript(content);
     }
     setSaving(false);
-  }
+  };
 
   return (
     <div>
       <Flex className={styles.header} align={'center'}>
-        <div className={styles.title}>pageId [{pageId}] -- 自定义脚本(JavaScript)</div>
+        <div className={styles.title}>
+          pageId [{pageId}] -- 自定义脚本(JavaScript)
+        </div>
         <Button
           className={styles.saveBtn}
-          type="primary"
-          size="small"
+          type='primary'
+          size='small'
           disabled={content === savedScript}
           loading={saving}
           onClick={handleSave}
@@ -54,9 +56,9 @@ const CustomScript = () => {
 
       <div className={styles.editor} ref={containerRef} />
     </div>
-  )
-}
+  );
+};
 
-addDisplayName(CustomScript, 'CustomScript')
+addDisplayName(CustomScript, 'CustomScript');
 
-export default CustomScript
+export default CustomScript;
