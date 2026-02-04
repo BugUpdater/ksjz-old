@@ -16,6 +16,8 @@ const CustomScript = () => {
   const [content, setContent] = useMonacoEditor(containerRef);
   const [saving, setSaving] = useState(false);
 
+  const isModified = content !== savedScript;
+
   useMount(async () => {
     const { success, data } = await getPageScript(pageId);
     if (!success) {
@@ -38,6 +40,10 @@ const CustomScript = () => {
 
   useKeyPress('ctrl.s', async (event) => {
     event.preventDefault();
+
+    if (!isModified) {
+      return;
+    }
     await handleSave();
   });
 
@@ -51,7 +57,7 @@ const CustomScript = () => {
           className={styles.saveBtn}
           type='primary'
           size='small'
-          disabled={content === savedScript}
+          disabled={!isModified}
           loading={saving}
           onClick={handleSave}
         >
