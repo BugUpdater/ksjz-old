@@ -109,7 +109,7 @@ const pageInjectors = [
  */
 const pageConfigRenders = {
     // 图片
-    'img': ({ element, tmplElId, tmplConfig, pageConfig }) => {
+    'img': ({ element, tmplElId, pageConfig }) => {
         const { data: pageData = {} } = pageConfig;
 
         const imgEl = /** @type {HTMLImageElement} */ (element);
@@ -139,9 +139,9 @@ const pageConfigRenders = {
 
         const { text: pageText = '' } = config;
 
-        const { index, text: tmplText = '' } = tmplData[tmplElId] || {};
+        const { index } = tmplData[tmplElId] || {};
 
-        if (typeof index !== 'number' || index === -1 || !tmplText) {
+        if (typeof index !== 'number' || index === -1) {
             return;
         }
 
@@ -151,15 +151,11 @@ const pageConfigRenders = {
             return;
         }
 
-        // tmplText 是 trim() 后的文本，因此为保留前后空白字符，用 replace 而不是直接 pageText 赋值
-        textNode.nodeValue = textNode.nodeValue.replace(
-            textNode.nodeValue.trim(),
-            pageText
-        );
+        textNode.nodeValue = pageText;
     },
 
     // 链接
-    'link': ({ element, tmplElId, tmplConfig, pageConfig }) => {
+    'link': ({ element, tmplElId, pageConfig }) => {
         const { data: pageData = {} } = pageConfig;
 
         const linkEl = /** @type {HTMLAnchorElement} */ (element);
@@ -226,7 +222,7 @@ function savePageConfig(id, modifys) {
             const oldValue = typeof elConfig[prop] === 'undefined' ? tmplValue : elConfig[prop]
 
             const { type, value } = modify
-            if (type === 'set' && !isEqual(elConfig[prop], value)) {
+            if (type === 'set' && typeof value !== 'undefined' && !isEqual(elConfig[prop], value)) {
                 elConfig[prop] = value
 
                 changes.push({
