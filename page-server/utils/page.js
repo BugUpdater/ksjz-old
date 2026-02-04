@@ -37,13 +37,6 @@ function getMergedPageConfig(id, isOmitData = false) {
 
     config.modified = Object.keys(config.data || {}).length > 0;
 
-    const {
-        pageConfigPath,
-    } = pagePathResolve(id);
-    const stats = fs.lstatSync(pageConfigPath);
-    config.createTime = stats.birthtimeMs;
-    config.updateTime = stats.mtimeMs;
-
     if (isOmitData) {
         config.data = {};
     } else {

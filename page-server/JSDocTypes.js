@@ -6,6 +6,8 @@
  * @property {string} id
  * @property {string} name
  * @property {string} parseId
+ * @property {number} createTime
+ * @property {number} updateTime
  */
 
 /**
@@ -15,6 +17,8 @@
  * @property {string} tmplId
  * @property {string} tmplName
  * @property {string} userId
+ * @property {number} createTime
+ * @property {number} updateTime
  * @property {string} [title]
  * @property {string} [domain]
  */
@@ -28,15 +32,11 @@
  */
 
 /**
- * @typedef {TemplateConfig & {createTime: number, updateTime: number}} MergedTemplateConfig
- */
-
-/**
  * @typedef {BasePageConfig & {data: TemplateConfigData}} PageConfig
  */
 
 /**
- * @typedef {PageConfig & {modified: boolean, createTime: number, updateTime: number}} MergedPageConfig
+ * @typedef {PageConfig & {modified: boolean}} MergedPageConfig
  */
 
 /**

@@ -186,6 +186,8 @@ function checkPageExist(pageId) {
 function initPageConfig(tmplId, id, name, userId) {
     const tmplConfig = getTmplConfig(tmplId) || {};
 
+    const now = Date.now();
+
     /** @type {PageConfig} */
     const config = {
         id,
@@ -193,6 +195,8 @@ function initPageConfig(tmplId, id, name, userId) {
         tmplId,
         tmplName: tmplConfig.name,
         userId,
+        createTime: now,
+        updateTime: now,
         data: {},
     };
 
@@ -254,6 +258,7 @@ function savePageConfig(id, modifys) {
 
     // 未修改不重新生成配置文件和更新日志
     if (changes.length) {
+        config.updateTime = Date.now();
         writePageConfig(id, config);
         writeModifyLog(id, changes);
     }
@@ -512,6 +517,40 @@ function setUpPageServices(app) {
             res.status(200).json({
                 success: false,
                 message: `页面保存出错`,
+                error: err.message
+            });
+        }
+    });
+
+    // curl -X POST http://localhost:8880/page-server/page/recreate -H "Content-Type: application/json" -d '{"id": "f7jbd"}'
+    app.post(`${API_PREFIX}/page/recreate`, (req, res) => {
+        try {
+            const { id } = req.body;
+            if (!id) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少id',
+                });
+            }
+
+            const existError = checkPageExist(id);
+            if (existError) {
+                return res.status(200).json(existError);
+            }
+
+            // 重新生成页面
+            renderPage(id);
+
+            res.status(200).json({
+                success: true,
+                message: '页面重新创建成功',
+                data: { id },
+            });
+        } catch (err) {
+            logRequestError(req, err);
+            res.status(200).json({
+                success: false,
+                message: `页面重新创建出错`,
                 error: err.message
             });
         }

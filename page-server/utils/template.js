@@ -1,5 +1,5 @@
 /**
- * @import { TemplateConfig, MergedTemplateConfig, PositionInfo } from '../JSDocTypes.js'
+ * @import { TemplateConfig, PositionInfo } from '../JSDocTypes.js'
  */
 
 const fs = require("fs");
@@ -17,25 +17,13 @@ function isTmplExists(id, isOriginal = false) {
     return fs.existsSync(dir);
 }
 
-function getTmplConfig(id) {
+function getTmplConfig(id, isOmitData = false) {
     const { siteTmplConfigPath } = tmplPathResolve(id);
 
     /** @type {TemplateConfig | null} */
     const config = readJsonFile(siteTmplConfigPath);
 
-    return config;
-}
-
-function getMergedTmplConfig(id, isOmitData = false) {
-    /** @type {MergedTemplateConfig} */
-    const config = getTmplConfig(id) || {};
-
-    const { siteTmplConfigPath } = tmplPathResolve(id);
-    const stats = fs.lstatSync(siteTmplConfigPath);
-    config.createTime = stats.birthtimeMs;
-    config.updateTime = stats.mtimeMs;
-
-    if (isOmitData) {
+    if (config && isOmitData) {
         config.data = {};
     }
 
@@ -86,7 +74,6 @@ function writePositionInfo(id, positionInfo, useTempDir = true) {
 module.exports = {
     isTmplExists,
     getTmplConfig,
-    getMergedTmplConfig,
     getPositionInfo,
     writeTmplConfig,
     writePositionInfo,

@@ -19,7 +19,6 @@ const {
     logRequestError,
     isTmplExists,
     getTmplConfig,
-    getMergedTmplConfig,
     getPositionInfo,
     writeTmplConfig,
     writePositionInfo,
@@ -263,6 +262,7 @@ function parseTemplate(id, name) {
     fs.cpSync(originalTmplDir, tmplDir, { recursive: true });
 
     const parseId = getRandomString();
+    const now = Date.now();
 
     /** @type {TemplateConfig} */
     const tmplConfig = {
@@ -270,6 +270,8 @@ function parseTemplate(id, name) {
         name,
         // 同个模板多次解析时，parseId 不同
         parseId,
+        createTime: now,
+        updateTime: now,
         data: {},
     };
 
@@ -402,7 +404,7 @@ function setUpTemplateServices(app) {
                     return /^[0-9a-z]+$/.test(file);
                 })
                 .map(id => {
-                    return getMergedTmplConfig(id, true);
+                    return getTmplConfig(id, true);
                 })
                 // 按修改时间倒序
                 .sort((a, b) => {
@@ -435,7 +437,7 @@ function setUpTemplateServices(app) {
                 });
             }
 
-            const config = getMergedTmplConfig(id);
+            const config = getTmplConfig(id);
 
             res.status(200).json({
                 success: true,
