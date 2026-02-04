@@ -33,7 +33,7 @@ import type {
   ElementInfo,
   ModuleConfig,
   ModuleProps,
-  TmplConfig,
+  PageConfig,
 } from '@build-page/edit-page/types';
 import {
   ArrowRightOutlined,
@@ -60,14 +60,14 @@ const getTmplTextNode = (el: HTMLElement, index: number) => {
 
 const formatElementList = (
   visibleMap: Map<string, ElementInfo>,
-  tmplConfig: TmplConfig,
+  pageConfig: PageConfig,
 ) => {
   const list = [...visibleMap.values()];
 
   const getTargetEl = (info: ElementInfo) => {
     const { id, el, type } = info;
     if (type === 'txt') {
-      const { index } = tmplConfig.data[id] || {};
+      const { index } = pageConfig.data[id] || {};
       return getTmplTextNode(el, index as number);
     }
     return el;
@@ -283,8 +283,8 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       }
       setImgDimensions({ width: 0, height: 0 });
 
-      el.setAttribute('src', String(tmplImgSrc));
-      updateConfig({ src: undefined });
+      el.setAttribute('src', tmplImgSrc);
+      updateConfig({ src: tmplImgSrc });
     },
     onPreview: handlePreview,
     onChange: handleChange,
@@ -439,11 +439,8 @@ const TxtCard = (props: CardProps) => {
 
   const { id, el } = info;
 
-  const { index, text: tmplText = '' } = elTmplConfig;
-  const { text: pageText } = elPageConfig;
-
-  const txtValue =
-    typeof pageText === 'string' ? pageText : (tmplText as string);
+  const { text: tmplText = '' } = elTmplConfig;
+  const { index, text: pageText } = elPageConfig;
 
   const [saving, setSaving] = useState(false);
 
@@ -462,15 +459,15 @@ const TxtCard = (props: CardProps) => {
 
   const handleRestore = () => {
     updateTextNode(tmplText);
-    updateConfig({ text: undefined });
+    updateConfig({ text: tmplText });
   };
 
   const handleSave = async () => {
     setSaving(true);
 
     // 保存时再检查首尾空白符号 (输入过程中保留，以便输入中间带空格的字符串)
-    const trimValue = txtValue.trim();
-    if (trimValue !== txtValue) {
+    const trimValue = pageText.trim();
+    if (trimValue !== pageText) {
       updateTextNode(trimValue);
       updateConfig({ text: trimValue });
     }
@@ -557,7 +554,7 @@ const TxtCard = (props: CardProps) => {
             <Button
               type='link'
               size='small'
-              disabled={txtValue === tmplText}
+              disabled={pageText === tmplText}
               icon={<FileSyncOutlined />}
               onClick={handleRestore}
             />
@@ -566,7 +563,7 @@ const TxtCard = (props: CardProps) => {
 
         <TextArea
           className='hover-clear-input'
-          value={txtValue}
+          value={pageText}
           allowClear
           autoSize={{ maxRows: 10 }}
           variant='filled'
@@ -599,10 +596,15 @@ const cardCompoentMap: Record<
 
 const VisiblePanel = (props: EditPanelProps) => {
   const { visibleMap, visibleModules } = props;
-  const { tmplConfig, renderData, handleModuleConfigChange, handleSavePage } =
-    useEditPageContext();
+  const {
+    tmplConfig,
+    pageConfig,
+    renderData,
+    handleModuleConfigChange,
+    handleSavePage,
+  } = useEditPageContext();
 
-  const visibleElements = formatElementList(visibleMap, tmplConfig);
+  const visibleElements = formatElementList(visibleMap, pageConfig);
 
   if (!visibleElements.length && !visibleModules.length) {
     return <Empty styles={{ image: { marginTop: 64 } }} />;
