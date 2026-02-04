@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button, Flex, message } from 'antd';
-import { useMount } from 'ahooks';
+import { useMount, useKeyPress } from 'ahooks';
 import { getPageScript, savePageScript } from '@/services/build-page';
 import { useMonacoEditor } from '@build-page/utils/editor';
 import { addDisplayName } from '@build-page/utils/common';
@@ -35,6 +35,11 @@ const CustomScript = () => {
     }
     setSaving(false);
   };
+
+  useKeyPress('ctrl.s', async (event) => {
+    event.preventDefault();
+    await handleSave();
+  });
 
   return (
     <div>
