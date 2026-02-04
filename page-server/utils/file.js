@@ -88,6 +88,13 @@ function readdirFiles(path) {
         .map(dirent => dirent.name)
 }
 
+function readdirDirectories(path) {
+    return fs
+        .readdirSync(path, { withFileTypes: true })
+        .filter(dirent => dirent.isDirectory())
+        .map(dirent => dirent.name)
+}
+
 module.exports = {
     readFile,
     readJsonFile,
@@ -96,4 +103,5 @@ module.exports = {
     writeJsonFile,
     moveDir,
     readdirFiles,
+    readdirDirectories,
 };

@@ -28,6 +28,10 @@
  */
 
 /**
+ * @typedef {TemplateConfig & {createTime: number, updateTime: number}} MergedTemplateConfig
+ */
+
+/**
  * @typedef {BasePageConfig & {data: TemplateConfigData}} PageConfig
  */
 

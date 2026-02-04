@@ -5,7 +5,7 @@
 const express = require('express');
 const fs = require("fs");
 const path = require('path');
-const { omit, isEqualWith } = require('lodash');
+const { isEqualWith } = require('lodash');
 
 const {
     API_PREFIX,
@@ -19,9 +19,11 @@ const {
     logRequestError,
     isTmplExists,
     getTmplConfig,
+    getMergedTmplConfig,
     getPositionInfo,
     writeTmplConfig,
     writePositionInfo,
+    readdirDirectories,
 } = require('../utils');
 
 /**
@@ -389,31 +391,16 @@ function setUpTemplateServices(app) {
     // curl http://localhost:8880/page-server/template/list
     app.get(`${API_PREFIX}/template/list`, (req, res) => {
         try {
-            const tmpls = fs
-                .readdirSync(TMPL_SITE_ROOT)
-                .map(file => {
-                    const filePath = path.join(TMPL_SITE_ROOT, file);
-                    const stats = fs.lstatSync(filePath);
-                    return {
-                        name: file,
-                        path: filePath,
-                        stats,
-                    };
+            const tmpls = readdirDirectories(TMPL_SITE_ROOT)
+                .filter(file => {
+                    return /^[0-9a-z]+$/.test(file);
                 })
-                .filter(({ name, stats }) => {
-                    return stats.isDirectory() && /^[0-9a-z]+$/.test(name)
+                .map(id => {
+                    return getMergedTmplConfig(id, true);
                 })
                 // 按修改时间倒序
                 .sort((a, b) => {
-                    return b.stats.mtime - a.stats.mtime;
-                })
-                .map(({ name: id, stats }) => {
-                    const config = getTmplConfig(id);
-                    return {
-                        ...omit(config, 'data'),
-                        createTime: stats.birthtimeMs,
-                        updateTime: stats.mtimeMs,
-                    };
+                    return b.updateTime - a.updateTime;
                 });
 
             res.status(200).json({
@@ -442,7 +429,7 @@ function setUpTemplateServices(app) {
                 });
             }
 
-            const config = getTmplConfig(id);
+            const config = getMergedTmplConfig(id);
 
             res.status(200).json({
                 success: true,
