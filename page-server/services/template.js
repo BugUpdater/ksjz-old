@@ -147,7 +147,12 @@ const tmplElIdInjectors = [
 
     // 文本
     [
-        node => node.nodeType === 3 && node.parentNode.nodeName.toLowerCase() !== 'script' && typeof node.nodeValue === 'string' && node.nodeValue.trim().length > 0,
+        node => {
+            const isInHead = node.parentNode && node.parentNode.closest('head');
+            const isScriptText = node.parentNode && node.parentNode.nodeName.toLowerCase() === 'script';
+            const isTextWithContent = node.nodeType === 3 && typeof node.nodeValue === 'string' && node.nodeValue.trim().length > 0;
+            return !isInHead && !isScriptText && isTextWithContent;
+        },
         (options) => {
             const { node, tmplConfig } = options;
 
