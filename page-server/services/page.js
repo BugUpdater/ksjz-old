@@ -5,6 +5,7 @@
 const express = require('express');
 const fs = require("fs");
 const path = require('path');
+const { isEqual } = require('lodash');
 
 const {
     API_PREFIX,
@@ -221,7 +222,7 @@ function savePageConfig(id, modifys) {
             const oldValue = typeof elConfig[prop] === 'undefined' ? tmplValue : elConfig[prop]
 
             const { type, value } = modify
-            if (type === 'set') {
+            if (type === 'set' && !isEqual(elConfig[prop], value)) {
                 elConfig[prop] = value
 
                 changes.push({
@@ -230,7 +231,7 @@ function savePageConfig(id, modifys) {
                     before: oldValue,
                     after: value,
                 })
-            } else if (type === 'remove') {
+            } else if (type === 'remove' && typeof elConfig[prop] !== 'undefined') {
                 delete elConfig[prop]
 
                 changes.push({
@@ -251,8 +252,13 @@ function savePageConfig(id, modifys) {
 
     config.data = data;
 
-    writePageConfig(id, config);
-    writeModifyLog(id, changes);
+    // 未修改不重新生成配置文件和更新日志
+    if (changes.length) {
+        writePageConfig(id, config);
+        writeModifyLog(id, changes);
+    }
+
+    return changes.length > 0;
 }
 
 function renderPage(id) {
@@ -272,7 +278,14 @@ function renderPage(id) {
     const { pageDir, sitePageDir } = pagePathResolve(id);
 
     // Copy template files to page directory
-    fs.cpSync(siteTmplDir, pageDir, { recursive: true });
+    const omitFiles = ['tmpl-config.json', 'position-info.json'];
+    fs.cpSync(siteTmplDir, pageDir, {
+        recursive: true,
+        filter: (source) => {
+            const shouldOmit = omitFiles.some(file => source.endsWith(file));
+            return !shouldOmit;
+        },
+    });
 
     fs.readdirSync(pageDir).forEach((file) => {
         if (!file.endsWith(".html")) {
@@ -471,7 +484,7 @@ function setUpPageServices(app) {
                     message: '入参校验失败: 缺少id',
                 });
             }
-            if (!modifys) {
+            if (!modifys || (typeof modifys === 'object' && !Object.keys(modifys).length)) {
                 return res.status(200).json({
                     success: false,
                     message: '入参校验失败: 缺少modifys',
@@ -484,15 +497,15 @@ function setUpPageServices(app) {
             }
 
             // 保存页面配置
-            savePageConfig(id, modifys);
+            const isChanged = savePageConfig(id, modifys);
 
             // 重新生成页面
-            renderPage(id);
+            isChanged && renderPage(id);
 
             res.status(200).json({
                 success: true,
                 message: '页面保存成功',
-                data: { id },
+                data: { id, isChanged },
             });
         } catch (err) {
             logRequestError(req, err);
