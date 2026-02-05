@@ -138,14 +138,14 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
 
   const { src: tmplImgSrc = '' } = elTmplConfig;
   const tmplImgUrl = toAbsoluteUrl(String(tmplImgSrc), pageUrl);
-  const { src: pageImgSrc = '' } = elPageConfig;
 
-  const pageImgUrl = pageImgSrc
-    ? toAbsoluteUrl(String(pageImgSrc), pageUrl)
-    : '';
+  const { src: pageImgSrc = '' } = elPageConfig;
+  const pageImgUrl = toAbsoluteUrl(String(pageImgSrc), pageUrl);
+
+  const isCustomImg = pageImgUrl && pageImgUrl !== tmplImgUrl;
 
   const [fileList, setFileList] = useState<UploadFile[]>(
-    pageImgUrl
+    isCustomImg
       ? [
           {
             uid: '-1',
@@ -174,7 +174,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
   const imgRatio = simplifyRatio(imgWidth, imgHeight);
 
   useMount(async () => {
-    if (pageImgUrl) {
+    if (isCustomImg) {
       const dimensions = await getImageDimensions(pageImgUrl);
       setImgDimensions(dimensions);
     }
