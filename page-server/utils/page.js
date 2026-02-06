@@ -141,6 +141,19 @@ function writeModifyLog(id, changes) {
     writeJsonFile(modifyLogPath, logs);
 }
 
+/**
+ * tmplId 可以从 pageConfig 中解析出来
+ */
+function getTmplIdFromPageId(pageId) {
+    if (!pageId) {
+        return ''
+    }
+
+    const config = getPageConfig(pageId) || getPageConfig(pageId, true) || {};
+
+    return config.tmplId || ''
+}
+
 module.exports = {
     isPageExists,
     getPageConfig,
@@ -153,4 +166,5 @@ module.exports = {
     deleteCustomScript,
     getModifyLog,
     writeModifyLog,
+    getTmplIdFromPageId,
 };

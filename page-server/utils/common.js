@@ -1,7 +1,6 @@
 
 const express = require('express');
 const { isEqual, isObject } = require('lodash');
-const { getPageConfig } = require('./page');
 
 const API_PREFIX = '/page-server';
 
@@ -9,19 +8,6 @@ const API_PREFIX = '/page-server';
  * 生成随机字符串
  */
 const getRandomString = (length = 5) => Math.random().toString(36).substring(2).slice(0, length);
-
-/**
- * tmplId 可以从 pageConfig 中解析出来
- */
-function getTmplIdFromPageId(pageId) {
-    if (!pageId) {
-        return ''
-    }
-
-    const config = getPageConfig(pageId) || getPageConfig(pageId, true) || {};
-
-    return config.tmplId || ''
-}
 
 /**
  * 统一格式化记录请求报错日志
@@ -111,7 +97,6 @@ function getObjectDiff(object, base, options, customizer) {
 module.exports = {
     API_PREFIX,
     getRandomString,
-    getTmplIdFromPageId,
     logRequestError,
     getObjectDiff,
     // todo: get userId from token
