@@ -1,5 +1,5 @@
 /**
- * @import { ModifierCallback, PageInjectCase, RenderCallbackMap, TemplateConfig, PageConfig } from '../JSDocTypes.js'
+ * @import { ModifierCallback, PageInjectCase, RenderCallbackMap, TemplateConfig, PageConfig, MergedPageConfig, PageModifys } from '../JSDocTypes.js'
  */
 
 const express = require('express');
@@ -22,6 +22,7 @@ const {
     getTmplConfig,
     getPageConfig,
     getMergedPageConfig,
+    getModulePropDiff,
     writePageConfig,
     deletePage,
     readCustomScript,
@@ -199,54 +200,74 @@ function initPageConfig(tmplId, id, name, userId) {
     writePageConfig(id, config);
 }
 
+/**
+ * 根据修改信息保存页面配置
+ * @param {string} id 页面ID
+ * @param {PageModifys} modifys 页面修改 (针对 mergedConfig)
+ * @returns 
+ */
 function savePageConfig(id, modifys) {
-    /** @type {PageConfig} */
+    /** @type {PageConfig} 页面自定义配置，modifys 最终的修改目标 */
     const config = getPageConfig(id) || {};
-    const { data = {} } = config;
+    const { tmplId, data = {} } = config;
 
-    const tmplId = config.tmplId;
+    /** @type {MergedPageConfig} 合并配置，前端拿到的配置，用于比较旧配置 */
+    const mergedConfig = getMergedPageConfig(id) || {};
+    const { data: mergedData = {} } = mergedConfig;
 
-    /** @type {TemplateConfig} */
+    /** @type {TemplateConfig} 模板配置，用于比较出是否为自定义配置 */
     const tmplConfig = getTmplConfig(tmplId) || {};
     const { data: tmplData = {} } = tmplConfig;
 
     // 修改记录
     const changes = [];
 
-    Object.entries(modifys).forEach(([elId, elModifys]) => {
-        const tmplElConfig = (tmplData[elId] || {})
-        const elConfig = (data[elId] || {})
+    Object.entries(modifys).forEach(([moduleKey, moduleModifys]) => {
+        const moduleConfig = (data[moduleKey] || {});
+        const mergedModuleConfig = (mergedData[moduleKey] || {});
+        const tmplModuleConfig = (tmplData[moduleKey] || {});
 
-        Object.entries(elModifys).forEach(([prop, modify]) => {
-            const tmplValue = tmplElConfig[prop] || ''
-            const oldValue = typeof elConfig[prop] === 'undefined' ? tmplValue : elConfig[prop]
+        Object.entries(moduleModifys).forEach(([prop, modify]) => {
+            const oldValue = mergedModuleConfig[prop];
+            const tmplValue = tmplModuleConfig[prop];
 
-            const { type, value } = modify
-            if (type === 'set' && typeof value !== 'undefined' && !isEqual(elConfig[prop], value)) {
-                elConfig[prop] = value
+            const { type, value } = modify;
+            /** 设置属性新值 */
+            const isSetNewValue = type === 'set' && typeof value !== 'undefined' && !isEqual(value, oldValue);
+            /** 移除属性 */
+            const isRemoveProp = type === 'remove' && typeof oldValue !== 'undefined';
+
+            if (isSetNewValue) {
+                // 新值等于模板值，相当于恢复模板数据，移除页面自定义配置
+                if (isEqual(value, tmplValue)) {
+                    delete moduleConfig[prop];
+                } else {
+                    moduleConfig[prop] = getModulePropDiff(value, tmplValue);
+                }
 
                 changes.push({
-                    elId,
+                    moduleKey,
                     prop,
                     before: oldValue,
                     after: value,
-                })
-            } else if (type === 'remove' && typeof elConfig[prop] !== 'undefined') {
-                delete elConfig[prop]
+                });
+            } else if (isRemoveProp) {
+                // lodash merge 的配置，只能用 null 来替换掉移除的属性，用 undefined 或 直接不用字段 merge时会被忽略
+                moduleConfig[prop] = null;
 
                 changes.push({
-                    elId,
+                    moduleKey,
                     prop,
                     before: oldValue,
                     after: tmplValue,
-                })
+                });
             }
         })
 
-        if (Object.keys(elConfig).length) {
-            data[elId] = elConfig
+        if (Object.keys(moduleConfig).length) {
+            data[moduleKey] = moduleConfig
         } else {
-            delete data[elId]
+            delete data[moduleKey]
         }
     });
 
@@ -304,7 +325,7 @@ function renderPage(id) {
         //     return match;
         // });
 
-        /** @type ModifierCallback */
+        /** @type {ModifierCallback} */
         const modifier = (node, document) => {
             const injectParams = {
                 node,

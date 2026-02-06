@@ -24,7 +24,7 @@
  */
 
 /**
- * @typedef {Object.<string, Object.<string, string | number>>} TemplateConfigData
+ * @typedef {Object.<string, Object.<string, any>>} TemplateConfigData
  */
 
 /**
@@ -127,7 +127,31 @@
  */
 
 /**
- * @type ModifierCallback
+ * @typedef {object} SetModify
+ * @property {'set'} type
+ * @property {any} value
+ */
+
+/**
+ * @typedef {object} RemoveModify
+ * @property {'remove'} type
+ * @property {any} value
+ */
+
+/**
+ * @typedef {SetModify | RemoveModify} Modify
+ */
+
+/**
+ * @typedef {Object.<string, Modify>} ModuleModifys
+ */
+
+/**
+ * @typedef {Object.<string, ModuleModifys>} PageModifys
+ */
+
+/**
+ * @type {ModifierCallback}
  */
 const modifier = (node) => { }; // Exporting a value to ensure module is loaded
 

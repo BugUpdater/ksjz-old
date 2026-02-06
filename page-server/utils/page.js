@@ -3,10 +3,11 @@
  */
 
 const fs = require("fs");
-const { merge } = require('lodash');
+const { mergeWith } = require('lodash');
 const { pagePathResolve } = require('./path');
 const { readJsonFile, writeJsonFile, readFile, writeFile } = require('./file');
-const { getTmplConfig } = require('./template.js');
+const { getTmplConfig } = require('./template');
+const { getObjectDiff } = require('./common');
 
 function isPageExists(id) {
     const { pageConfigPath } = pagePathResolve(id);
@@ -45,10 +46,35 @@ function getMergedPageConfig(id, isOmitData = false) {
         /** @type {TemplateConfig} */
         const tmplConfig = getTmplConfig(tmplId) || {};
 
-        config.data = merge(tmplConfig.data, config.data);
+        config.data = mergeWith(
+            tmplConfig.data,
+            config.data,
+            // 数组类型直接替换，不合并，防止出现多余末尾成员。如: [1, 2, 3] + [4, 5] ==> [4, 5, 3]
+            (objValue, srcValue) => {
+                if (Array.isArray(srcValue)) {
+                    return srcValue;
+                }
+            }
+        );
     }
 
     return config;
+}
+
+/**
+ * 对应 getMergedPageConfig，反推出用于 mergeWith 的 增量配置
+ */
+function getModulePropDiff(mergeValue, tmplValue) {
+    return getObjectDiff(
+        mergeValue,
+        tmplValue,
+        { addMissingProps: false },
+        objValue => {
+            // 数组类型直接替换，按全量更新模式
+            if (Array.isArray(objValue)) {
+                return objValue;
+            }
+        });
 }
 
 /**
@@ -119,6 +145,7 @@ module.exports = {
     isPageExists,
     getPageConfig,
     getMergedPageConfig,
+    getModulePropDiff,
     writePageConfig,
     deletePage,
     readCustomScript,
