@@ -65,6 +65,11 @@ function getMergedPageConfig(id, isOmitData = false) {
  * 对应 getMergedPageConfig，反推出用于 mergeWith 的 增量配置
  */
 function getModulePropDiff(mergeValue, tmplValue) {
+    // 处理顶层数组类型
+    if (Array.isArray(mergeValue)) {
+        return mergeValue;
+    }
+
     return getObjectDiff(
         mergeValue,
         tmplValue,
