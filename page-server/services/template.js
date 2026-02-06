@@ -5,7 +5,7 @@
 const express = require('express');
 const fs = require("fs");
 const path = require('path');
-const { isEqualWith } = require('lodash');
+const { isEqualWith, isEqual } = require('lodash');
 
 const {
     API_PREFIX,
@@ -348,8 +348,10 @@ function parseTemplate(id, name) {
  * @param {any} newValue
  */
 function updatePositionInfo(info, type, moduleKey, prop, oldValue, newValue) {
+    let modified = false;
+
     if (!info) {
-        return;
+        return modified;
     }
 
     // 图片
@@ -360,7 +362,7 @@ function updatePositionInfo(info, type, moduleKey, prop, oldValue, newValue) {
     const isUpdateLinkHref = moduleKey.startsWith('link-') && prop === 'href';
 
     if (!isUpdateImgSrc && !isUpdateTxtContent && !isUpdateLinkHref) {
-        return;
+        return modified;
     }
 
     const { data = {} } = info;
@@ -375,6 +377,8 @@ function updatePositionInfo(info, type, moduleKey, prop, oldValue, newValue) {
                 delete data[oldValue];
             }
 
+            modified = true;
+
             if (type === 'remove') {
                 return;
             }
@@ -388,6 +392,7 @@ function updatePositionInfo(info, type, moduleKey, prop, oldValue, newValue) {
     }
 
     info.data = data;
+    return modified;
 }
 
 /**
@@ -402,6 +407,7 @@ function saveTmplConfig(id, modifys) {
     const { data = {} } = tmplConfig;
 
     const positionInfo = getPositionInfo(id);
+    let posModified = false;
 
     // 修改记录
     const changes = [];
@@ -422,10 +428,10 @@ function saveTmplConfig(id, modifys) {
                 if (value === null) {
                     // 模板设置null的属性直接移除，避免数据冗余
                     delete moduleConfig[prop];
-                    updatePositionInfo(positionInfo, 'remove', moduleKey, prop, oldValue);
+                    posModified ||= updatePositionInfo(positionInfo, 'remove', moduleKey, prop, oldValue);
                 } else {
                     moduleConfig[prop] = value;
-                    updatePositionInfo(positionInfo, 'set', moduleKey, prop, oldValue, value);
+                    posModified ||= updatePositionInfo(positionInfo, 'set', moduleKey, prop, oldValue, value);
                 }
 
                 changes.push({
@@ -437,7 +443,7 @@ function saveTmplConfig(id, modifys) {
                 });
             } else if (isRemoveProp) {
                 delete moduleConfig[prop];
-                updatePositionInfo(positionInfo, 'remove', moduleKey, prop, oldValue);
+                posModified ||= updatePositionInfo(positionInfo, 'remove', moduleKey, prop, oldValue);
 
                 changes.push({
                     pageType: 'tmpl',
@@ -462,9 +468,10 @@ function saveTmplConfig(id, modifys) {
     if (changes.length) {
         tmplConfig.updateTime = Date.now();
         writeTmplConfig(id, tmplConfig, false);
-        writePositionInfo(id, positionInfo, false);
         writeModifyLog(id, changes);
     }
+
+    posModified && writePositionInfo(id, positionInfo, false);
 
     return changes.length > 0;
 }
