@@ -8,4 +8,5 @@ module.exports = {
     ...require('./encoding'),
     ...require('./page'),
     ...require('./template'),
+    ...require('./log'),
 };

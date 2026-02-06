@@ -112,8 +112,6 @@ function pagePathResolve(pageId) {
         deletedPageConfigPath: path.join(DELETED_PAGE_CONFIG_ROOT, `${pageId}.json`),
         /** 自定义脚本路径 */
         customScriptPath: path.join(CUSTOM_SCRIPT_ROOT, `${pageId}.js`),
-        /** 修改日志路径 */
-        modifyLogPath: path.join(MODIFY_LOG_ROOT, `${pageId}.json`),
         /** 页面临时目录 (渲染后再移至 sitePageDir 防止渲染过程中页面不可访问) */
         pageDir: path.join(SERVER_DATA_ROOT, pageId),
         /** 页面站点目录 (暴露到公共访问) */
@@ -135,6 +133,7 @@ module.exports = {
     PAGE_CONFIG_ROOT,
     DELETED_PAGE_CONFIG_ROOT,
     CUSTOM_SCRIPT_ROOT,
+    MODIFY_LOG_ROOT,
     UPLOAD_ROOT,
     mkdirIfNotExist,
     tmplPathResolve,

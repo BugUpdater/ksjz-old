@@ -246,6 +246,7 @@ function savePageConfig(id, modifys) {
                 }
 
                 changes.push({
+                    pageType: 'page',
                     moduleKey,
                     prop,
                     before: oldValue,
@@ -256,10 +257,11 @@ function savePageConfig(id, modifys) {
                 moduleConfig[prop] = null;
 
                 changes.push({
+                    pageType: 'page',
                     moduleKey,
                     prop,
                     before: oldValue,
-                    after: tmplValue,
+                    after: null,
                 });
             }
         })

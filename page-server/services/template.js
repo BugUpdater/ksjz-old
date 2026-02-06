@@ -1,5 +1,5 @@
 /**
- * @import { ModifierCallback, TemplateInjectCase, ModifyElType, PosInfo, TemplateInjectParams, TemplateConfig, PositionInfo } from '../JSDocTypes.js'
+ * @import { ModifierCallback, TemplateInjectCase, ModifyElType, PosInfo, TemplateInjectParams, TemplateConfig, PositionInfo, PageModifys } from '../JSDocTypes.js'
  */
 
 const express = require('express');
@@ -23,6 +23,7 @@ const {
     writeTmplConfig,
     writePositionInfo,
     readdirDirectories,
+    writeModifyLog,
 } = require('../utils');
 
 /**
@@ -207,18 +208,19 @@ const tmplElIdInjectors = [
     ],
 ];
 
+function checkTmplExist(id, isOriginal = false) {
+    if (!isTmplExists(id, isOriginal)) {
+        return {
+            success: false,
+            message: `模板不存在: 请检查模板是否已删除 (id: ${id})`,
+        }
+    }
+}
+
 /**
  * 用于项目初期已解析过的模板补充位置信息文件 (只支持img节点)
  */
 function createPosFileFromConfig(id, name) {
-    if (!isTmplExists(id, true)) {
-        return {
-            success: false,
-            message: `未找到模板(${id})`,
-            data: null,
-        }
-    }
-
     const positionInfo = {
         id,
         name,
@@ -249,14 +251,6 @@ function parseTemplate(id, name) {
         tmplDir,
         siteTmplDir,
     } = tmplPathResolve(id);
-
-    if (!isTmplExists(id, true)) {
-        return {
-            success: false,
-            message: `未找到模板(${id})`,
-            data: null,
-        }
-    }
 
     // Copy original template files to working template directory
     fs.cpSync(originalTmplDir, tmplDir, { recursive: true });
@@ -345,6 +339,137 @@ function parseTemplate(id, name) {
 }
 
 /**
+ * 更新位置信息
+ * @param {PositionInfo | null} info
+ * @param {'set' | 'remove'} type
+ * @param {string} moduleKey
+ * @param {string} prop
+ * @param {any} oldValue
+ * @param {any} newValue
+ */
+function updatePositionInfo(info, type, moduleKey, prop, oldValue, newValue) {
+    if (!info) {
+        return;
+    }
+
+    // 图片
+    const isUpdateImgSrc = moduleKey.startsWith('img-') && prop === 'src';
+    // 文本
+    const isUpdateTxtContent = moduleKey.startsWith('txt-') && prop === 'text';
+    // 链接
+    const isUpdateLinkHref = moduleKey.startsWith('link-') && prop === 'href';
+
+    if (!isUpdateImgSrc && !isUpdateTxtContent && !isUpdateLinkHref) {
+        return;
+    }
+
+    const { data = {} } = info;
+
+    if (type === 'set' || type === 'remove') {
+        // 删除旧位置
+        const posList = data[oldValue] || [];
+        const index = posList.findIndex(pos => pos.id === moduleKey);
+        if (index !== -1) {
+            const [pos] = posList.splice(index, 1);
+            if (!posList.length) {
+                delete data[oldValue];
+            }
+
+            if (type === 'remove') {
+                return;
+            }
+
+            // 新位置保存
+            data[newValue] = [
+                ...(data[newValue] || []),
+                pos,
+            ];
+        }
+    }
+
+    info.data = data;
+}
+
+/**
+ * 根据修改信息保存模板配置
+ * @param {string} id 模板ID
+ * @param {PageModifys} modifys 模板修改 (针对 tmplConfig)
+ * @returns 
+ */
+function saveTmplConfig(id, modifys) {
+    /** @type {TemplateConfig} 模板配置 */
+    const tmplConfig = getTmplConfig(id) || {};
+    const { data = {} } = tmplConfig;
+
+    const positionInfo = getPositionInfo(id);
+
+    // 修改记录
+    const changes = [];
+
+    Object.entries(modifys).forEach(([moduleKey, moduleModifys]) => {
+        const moduleConfig = (data[moduleKey] || {});
+
+        Object.entries(moduleModifys).forEach(([prop, modify]) => {
+            const oldValue = moduleConfig[prop];
+
+            const { type, value } = modify;
+            /** 设置属性新值 */
+            const isSetNewValue = type === 'set' && typeof value !== 'undefined' && !isEqual(value, oldValue);
+            /** 移除属性 */
+            const isRemoveProp = type === 'remove' && typeof oldValue !== 'undefined';
+
+            if (isSetNewValue) {
+                if (value === null) {
+                    // 模板设置null的属性直接移除，避免数据冗余
+                    delete moduleConfig[prop];
+                    updatePositionInfo(positionInfo, 'remove', moduleKey, prop, oldValue);
+                } else {
+                    moduleConfig[prop] = value;
+                    updatePositionInfo(positionInfo, 'set', moduleKey, prop, oldValue, value);
+                }
+
+                changes.push({
+                    pageType: 'tmpl',
+                    moduleKey,
+                    prop,
+                    before: oldValue,
+                    after: value,
+                });
+            } else if (isRemoveProp) {
+                delete moduleConfig[prop];
+                updatePositionInfo(positionInfo, 'remove', moduleKey, prop, oldValue);
+
+                changes.push({
+                    pageType: 'tmpl',
+                    moduleKey,
+                    prop,
+                    before: oldValue,
+                    after: null,
+                });
+            }
+        })
+
+        if (Object.keys(moduleConfig).length) {
+            data[moduleKey] = moduleConfig
+        } else {
+            delete data[moduleKey]
+        }
+    });
+
+    tmplConfig.data = data;
+
+    // 未修改不重新生成配置文件和更新日志
+    if (changes.length) {
+        tmplConfig.updateTime = Date.now();
+        writeTmplConfig(id, tmplConfig, false);
+        writePositionInfo(id, positionInfo, false);
+        writeModifyLog(id, changes);
+    }
+
+    return changes.length > 0;
+}
+
+/**
  * @param {express.Express} app
  */
 function setUpTemplateServices(app) {
@@ -357,6 +482,11 @@ function setUpTemplateServices(app) {
                     success: false,
                     message: '入参校验失败: 缺少id',
                 });
+            }
+
+            const existError = checkTmplExist(id, true);
+            if (existError) {
+                return res.status(200).json(existError);
             }
 
             const result = parseTemplate(id, name || id);
@@ -381,6 +511,11 @@ function setUpTemplateServices(app) {
                     success: false,
                     message: '入参校验失败: 缺少id',
                 });
+            }
+
+            const existError = checkTmplExist(id, true);
+            if (existError) {
+                return res.status(200).json(existError);
             }
 
             const result = createPosFileFromConfig(id, name || id);
@@ -453,6 +588,49 @@ function setUpTemplateServices(app) {
             });
         }
     })
+
+    // curl -X POST http://localhost:8880/page-server/template/save -H "Content-Type: application/json" -d '{"id": "rsw5x", "modifys": {"img-1u8k5": {"src": {"type": "set", "value": "https://img.freepik.com/free-vector/colorful-bird-illustration-gradient_343694-1741.jpg"}}}}'
+    app.post(`${API_PREFIX}/template/save`, (req, res) => {
+        try {
+            const { id, modifys } = req.body;
+            if (!id) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少id',
+                });
+            }
+            if (!modifys || (typeof modifys === 'object' && !Object.keys(modifys).length)) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少modifys',
+                });
+            }
+
+            const existError = checkTmplExist(id);
+            if (existError) {
+                return res.status(200).json(existError);
+            }
+
+            // 保存模板配置
+            const isChanged = saveTmplConfig(id, modifys);
+
+            // 重新生成模板
+            // isChanged && renderPage(id);
+
+            res.status(200).json({
+                success: true,
+                message: '模板保存成功',
+                data: { id, isChanged },
+            });
+        } catch (err) {
+            logRequestError(req, err);
+            res.status(200).json({
+                success: false,
+                message: `模板保存出错`,
+                error: err.message
+            });
+        }
+    });
 }
 
 module.exports = {

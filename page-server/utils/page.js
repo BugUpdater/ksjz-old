@@ -124,28 +124,6 @@ function deleteCustomScript(pageId) {
     }
 }
 
-function getModifyLog(id) {
-    const { modifyLogPath } = pagePathResolve(id);
-    return readJsonFile(modifyLogPath) || [];
-}
-
-/**
- * 记录修改日志
- */
-function writeModifyLog(id, changes) {
-    if (!changes.length) {
-        return;
-    }
-
-    const logs = getModifyLog(id);
-    logs.unshift({
-        timestamp: Date.now(),
-        changes,
-    });
-    const { modifyLogPath } = pagePathResolve(id);
-    writeJsonFile(modifyLogPath, logs);
-}
-
 /**
  * tmplId 可以从 pageConfig 中解析出来
  */
@@ -169,7 +147,5 @@ module.exports = {
     readCustomScript,
     saveCustomScript,
     deleteCustomScript,
-    getModifyLog,
-    writeModifyLog,
     getTmplIdFromPageId,
 };
