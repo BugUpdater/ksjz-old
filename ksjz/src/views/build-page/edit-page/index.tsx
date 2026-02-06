@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { message, Spin, Splitter } from 'antd';
-import { cloneDeep, pick } from 'lodash-es';
+import { cloneDeep, isEqual, pick } from 'lodash-es';
 
 import EditPanel from './EditPanel';
 import styles from './index.module.scss';
@@ -171,7 +171,8 @@ const generatePageModifys = (
       Object.entries(currentModuleConfig).forEach(([prop, value]) => {
         const savedValue = savedModuleConfig[prop];
 
-        const isChanged = typeof value !== 'undefined' && value !== savedValue;
+        const isChanged =
+          typeof value !== 'undefined' && !isEqual(value, savedValue);
 
         if (isChanged) {
           moduleModifys[prop] = {
