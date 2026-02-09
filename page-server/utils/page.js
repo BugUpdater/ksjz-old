@@ -79,7 +79,8 @@ function getModulePropDiff(mergeValue, tmplValue) {
             if (Array.isArray(objValue)) {
                 return objValue;
             }
-        });
+        }
+    );
 }
 
 /**
