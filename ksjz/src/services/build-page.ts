@@ -66,13 +66,13 @@ export async function savePage(id: string, modifys: PageModifys) {
 export async function getPageScript(id: string) {
   const response = await apiClient.get<
     ApiResponse<{ id: string; script: string }>
-  >('/api/page-server/page/script/query', { params: { id } });
+  >('/api/page-server/script/query', { params: { id } });
   return response.data;
 }
 
 export async function savePageScript(id: string, script: string) {
   const response = await apiClient.post<ApiResponse>(
-    '/api/page-server/page/script/save',
+    '/api/page-server/script/save',
     { id, script },
   );
   return response.data;
