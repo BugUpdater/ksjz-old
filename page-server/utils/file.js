@@ -95,9 +95,13 @@ function readdirDirectories(path) {
         .map(dirent => dirent.name)
 }
 
-function deleteFile(path) {
+function deleteFile(path, backup = true) {
     if (fs.existsSync(path)) {
-        fs.unlinkSync(path);
+        if (backup) {
+            fs.renameSync(path, getBackupPath(path));
+        } else {
+            fs.unlinkSync(path);
+        }
     }
 }
 
