@@ -24,7 +24,7 @@ import type {
   ModuleModifys,
   PageModifys,
   PageType,
-} from '@build-page/edit-page/types';
+} from '@build-page/types';
 import { getTemplateConfig, savePage } from '@/services/build-page';
 import {
   EditPageContext,

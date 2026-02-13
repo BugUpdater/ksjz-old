@@ -1,8 +1,4 @@
-import type {
-  PageType,
-  TmplConfig,
-  PageConfig,
-} from '@build-page/edit-page/types';
+import type { PageType, TmplConfig, PageConfig } from '@build-page/types';
 
 export const isDev = process.env.NODE_ENV === 'development';
 

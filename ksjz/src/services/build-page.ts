@@ -8,7 +8,7 @@ import type {
   TmplConfig,
   PageModifys,
   PageType,
-} from '@build-page/edit-page/types';
+} from '@build-page/types';
 
 export async function getTemplateList() {
   const response = await apiClient.get<ApiResponse<TmplBaseConfig[]>>(

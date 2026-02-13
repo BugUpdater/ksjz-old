@@ -34,7 +34,7 @@ import type {
   ModuleConfig,
   ModuleProps,
   PageConfig,
-} from '@build-page/edit-page/types';
+} from '@build-page/types';
 import {
   ArrowRightOutlined,
   ExclamationCircleOutlined,

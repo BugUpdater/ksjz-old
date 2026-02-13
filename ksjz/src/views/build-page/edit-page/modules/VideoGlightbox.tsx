@@ -11,7 +11,7 @@ import {
 } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { addDisplayName } from '@build-page/utils/common';
-import type { ModuleConfig, ModuleProps } from '@build-page/edit-page/types';
+import type { ModuleConfig, ModuleProps } from '@build-page/types';
 import { DEFAULT_IMG } from '@build-page/utils/image';
 import {
   uploadFile,

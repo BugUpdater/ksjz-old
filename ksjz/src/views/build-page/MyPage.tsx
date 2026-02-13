@@ -24,7 +24,7 @@ import {
   copyToClipboard,
   addDisplayName,
 } from '@build-page/utils/common';
-import type { PageBaseConfig } from '@build-page/edit-page/types';
+import type { PageBaseConfig } from '@build-page/types';
 
 import styles from './MyPage.module.scss';
 

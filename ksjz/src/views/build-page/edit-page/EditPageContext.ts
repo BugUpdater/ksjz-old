@@ -6,7 +6,7 @@ import type {
   PageType,
   RenderData,
   TmplConfig,
-} from '@build-page/edit-page/types';
+} from '@build-page/types';
 
 export interface IEditPageContext {
   pageId: string;

@@ -15,7 +15,7 @@ import {
   makeStopPropagation,
   addDisplayName,
 } from '@build-page/utils/common';
-import type { TmplBaseConfig } from '@build-page/edit-page/types';
+import type { TmplBaseConfig } from '@build-page/types';
 
 import styles from './PageTemplate.module.scss';
 
