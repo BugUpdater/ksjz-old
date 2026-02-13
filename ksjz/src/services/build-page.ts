@@ -7,6 +7,7 @@ import type {
   TmplBaseConfig,
   TmplConfig,
   PageModifys,
+  PageType,
 } from '@build-page/edit-page/types';
 
 export async function getTemplateList() {
@@ -79,7 +80,8 @@ export async function savePageScript(id: string, script: string) {
 }
 
 export interface LogChange {
-  elId: string;
+  pageType: PageType;
+  moduleKey: string;
   prop: string;
   before: any;
   after: any;

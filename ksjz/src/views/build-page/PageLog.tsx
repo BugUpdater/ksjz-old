@@ -2,23 +2,24 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Table, Image, Flex, Button } from 'antd';
 import type { TableProps } from 'antd';
-import { useMount } from "ahooks";
+import { useMount } from 'ahooks';
 import dayjs from 'dayjs';
-import { groupBy, mapValues } from "lodash-es";
-import { getPageLog, type PageLog } from "@/services/build-page";
+import { groupBy, mapValues } from 'lodash-es';
+import { getPageLog, type PageLog } from '@/services/build-page';
 import { DEFAULT_IMG } from '@build-page/utils/image';
 import { getPageUrl, toAbsoluteUrl } from '@build-page/utils/url';
 import { descSortStrings } from '@build-page/utils/string';
 import { addDisplayName } from '@build-page/utils/common';
 
-import styles from './PageLog.module.scss'
+import styles from './PageLog.module.scss';
 
 interface LogWithDateTime extends PageLog {
-  date: string
-  time: string
+  date: string;
+  time: string;
 }
 
-type FlattedLog = Omit<LogWithDateTime, 'changes'> & LogWithDateTime['changes'][number]
+type FlattedLog = Omit<LogWithDateTime, 'changes'> &
+  LogWithDateTime['changes'][number];
 
 type LogRecord = FlattedLog & {
   // 用于日期聚合
@@ -26,57 +27,53 @@ type LogRecord = FlattedLog & {
   dateChangesLength: number;
 
   // 用于时间聚合
-  isFirstElId: boolean;
+  isFirstModuleKey: boolean;
   timeChangesLength: number;
 
   // 用于元素聚合
   isFirstChange: boolean;
-  elIdChangesLength: number;
-}
+  moduleKeyChangesLength: number;
+};
 
-const appendDateTime = (log: PageLog
-): LogWithDateTime => {
+const appendDateTime = (log: PageLog): LogWithDateTime => {
   const timeObj = dayjs(log.timestamp);
   return {
     ...log,
     date: timeObj.format('YYYY-MM-DD ddd'),
     time: timeObj.format('HH:mm:ss'),
-  }
-}
+  };
+};
 
 const flatLogs = (logs: LogWithDateTime[]): FlattedLog[] => {
   return logs
-    .map(item => {
+    .map((item) => {
       const { changes, ...rest } = item;
-      return changes.map(change => ({
-        ...rest,
-        ...change,
-      }) as FlattedLog)
+      return changes.map(
+        (change) =>
+          ({
+            ...rest,
+            ...change,
+          }) as FlattedLog,
+      );
     })
     .flat();
-}
+};
 
-const getElIdGroups = (logs: FlattedLog[]) => {
-  return groupBy(logs, 'elId');
-}
+const getModuleKeyGroups = (logs: FlattedLog[]) => {
+  return groupBy(logs, 'moduleKey');
+};
 
 const getTimeGroups = (timeList: LogWithDateTime[]) => {
   const timeGroups = groupBy(timeList, 'time');
-  return mapValues(
-    timeGroups,
-    logs => {
-      const flattedLogs = flatLogs(logs);
-      return getElIdGroups(flattedLogs);
-    }
-  )
-}
+  return mapValues(timeGroups, (logs) => {
+    const flattedLogs = flatLogs(logs);
+    return getModuleKeyGroups(flattedLogs);
+  });
+};
 
 const formatLogs = (logs: PageLog[]): LogRecord[] => {
   const dateTimeList = logs.map(appendDateTime);
-  const dateGroups = mapValues(
-    groupBy(dateTimeList, 'date'),
-    getTimeGroups
-  );
+  const dateGroups = mapValues(groupBy(dateTimeList, 'date'), getTimeGroups);
   // console.log('dateGroups:', dateGroups);
 
   const dateList = descSortStrings(Object.keys(dateGroups));
@@ -88,28 +85,28 @@ const formatLogs = (logs: PageLog[]): LogRecord[] => {
     const timeGroups = dateGroups[date];
     const timeList = descSortStrings(Object.keys(timeGroups));
 
-    timeList.forEach(time => {
+    timeList.forEach((time) => {
       let timeRecords: LogRecord[] = [];
       let timeChangesLength = 0;
 
-      const elIdGroups = timeGroups[time];
-      Object.keys(elIdGroups).forEach(elId => {
-        const elIdRecords = elIdGroups[elId] as LogRecord[];
-        const elIdChangesLength = elIdRecords.length;
+      const moduleKeyGroups = timeGroups[time];
+      Object.keys(moduleKeyGroups).forEach((moduleKey) => {
+        const moduleKeyRecords = moduleKeyGroups[moduleKey] as LogRecord[];
+        const moduleKeyChangesLength = moduleKeyRecords.length;
 
-        dateChangesLength += elIdChangesLength;
-        timeChangesLength += elIdChangesLength;
+        dateChangesLength += moduleKeyChangesLength;
+        timeChangesLength += moduleKeyChangesLength;
 
-        if (elIdRecords.length) {
-          elIdRecords[0].isFirstChange = true;
-          elIdRecords[0].elIdChangesLength = elIdChangesLength;
+        if (moduleKeyRecords.length) {
+          moduleKeyRecords[0].isFirstChange = true;
+          moduleKeyRecords[0].moduleKeyChangesLength = moduleKeyChangesLength;
         }
 
-        timeRecords = timeRecords.concat(elIdRecords);
+        timeRecords = timeRecords.concat(moduleKeyRecords);
       });
 
       if (timeRecords.length) {
-        timeRecords[0].isFirstElId = true;
+        timeRecords[0].isFirstModuleKey = true;
         timeRecords[0].timeChangesLength = timeChangesLength;
       }
 
@@ -127,31 +124,35 @@ const formatLogs = (logs: PageLog[]): LogRecord[] => {
   // console.log('logsWithSpanInfo:', logsWithSpanInfo);
 
   return logsWithSpanInfo;
-}
+};
 
 const formatType = (record: LogRecord) => {
-  const { elId, prop } = record;
-  if (elId.startsWith('img-')) {
+  const { moduleKey, prop } = record;
+  if (moduleKey.startsWith('img-')) {
     if (prop === 'src') {
       return '图片';
     }
     return '图片';
   }
-  if (elId.startsWith('txt-')) {
+  if (moduleKey.startsWith('txt-')) {
     return '文本';
   }
   return '-';
-}
+};
 
-const renderContent = (pageId: string, value: string | number, record: LogRecord) => {
-  const { elId } = record;
-  if (elId.startsWith('img-')) {
-    const pageUrl = getPageUrl(pageId)
+const renderContent = (
+  pageId: string,
+  value: string | number,
+  record: LogRecord,
+) => {
+  const { moduleKey } = record;
+  if (moduleKey.startsWith('img-')) {
+    const pageUrl = getPageUrl(pageId);
 
-    const url = toAbsoluteUrl(String(value), pageUrl)
+    const url = toAbsoluteUrl(String(value), pageUrl);
     return (
       <Image
-        alt={`image(${elId})`}
+        alt={`image(${moduleKey})`}
         src={url}
         fallback={DEFAULT_IMG}
         width={80}
@@ -160,7 +161,7 @@ const renderContent = (pageId: string, value: string | number, record: LogRecord
     );
   }
   return value || '(空)';
-}
+};
 
 const PageLog = () => {
   const [searchParams] = useSearchParams();
@@ -171,15 +172,15 @@ const PageLog = () => {
   const fetchList = async () => {
     setLoading(true);
     try {
-      const { success, data } = await getPageLog(pageId)
+      const { success, data } = await getPageLog(pageId);
       if (!success) {
-        return
+        return;
       }
-      setLogs(formatLogs(data?.logs || []))
+      setLogs(formatLogs(data?.logs || []));
     } catch (error) {
-      console.log('PageLog fetchList error:', error)
+      console.log('PageLog fetchList error:', error);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   };
 
@@ -206,7 +207,7 @@ const PageLog = () => {
       key: 'time',
       width: 100,
       onCell: (record) => {
-        if (record.isFirstElId) {
+        if (record.isFirstModuleKey) {
           return { rowSpan: record.timeChangesLength };
         }
         return { rowSpan: 0 };
@@ -215,12 +216,12 @@ const PageLog = () => {
     {
       title: '元素ID',
       align: 'center',
-      dataIndex: 'elId',
-      key: 'elId',
+      dataIndex: 'moduleKey',
+      key: 'moduleKey',
       width: 100,
       onCell: (record) => {
         if (record.isFirstChange) {
-          return { rowSpan: record.elIdChangesLength };
+          return { rowSpan: record.moduleKeyChangesLength };
         }
         return { rowSpan: 0 };
       },
@@ -256,8 +257,8 @@ const PageLog = () => {
         <div className={styles.title}>pageId [{pageId}] -- 修改历史</div>
         <Button
           className={styles.refreshBtn}
-          type="primary"
-          size="small"
+          type='primary'
+          size='small'
           onClick={fetchList}
         >
           刷新
@@ -272,12 +273,14 @@ const PageLog = () => {
         pagination={false}
         bordered
         size={'middle'}
-        rowKey={record => `${record.timestamp}-${record.elId}-${record.prop}`}
+        rowKey={(record) =>
+          `${record.timestamp}-${record.moduleKey}-${record.prop}`
+        }
       />
     </div>
-  )
-}
+  );
+};
 
-addDisplayName(PageLog, 'PageLog')
+addDisplayName(PageLog, 'PageLog');
 
-export default PageLog
+export default PageLog;
