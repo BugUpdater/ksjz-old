@@ -128,6 +128,9 @@ const formatLogs = (logs: PageLog[]): LogRecord[] => {
 
 const formatType = (record: LogRecord) => {
   const { moduleKey, prop } = record;
+  if (!moduleKey) {
+    return '-';
+  }
   if (moduleKey.startsWith('img-')) {
     if (prop === 'src') {
       return '图片';
