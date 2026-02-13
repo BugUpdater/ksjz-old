@@ -1,10 +1,10 @@
 /**
- * @import { PageConfig, MergedPageConfig, TemplateConfig } from '../JSDocTypes.js'
+ * @import { PageConfig, MergedPageConfig, TemplateConfig } from '../JSDocTypes'
  */
 
 const path = require('path');
 const { MODIFY_LOG_ROOT } = require('./path');
-const { readJsonFile, writeJsonFile } = require('./file');
+const { readJsonFile, writeJsonFile, deleteFile } = require('./file');
 
 /**
  * 获取 修改日志文件
@@ -35,7 +35,14 @@ function writeModifyLog(id, changes) {
     writeJsonFile(logPath, logs);
 }
 
+function deleteModifyLog(id) {
+    const logPath = getModifyLogFile(id);
+    deleteFile(logPath);
+}
+
 module.exports = {
+    getModifyLogFile,
     getModifyLog,
     writeModifyLog,
+    deleteModifyLog,
 };

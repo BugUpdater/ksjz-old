@@ -1,5 +1,5 @@
 /**
- * @import { TemplateConfig, PositionInfo } from '../JSDocTypes.js'
+ * @import { TemplateConfig, PositionInfo } from '../JSDocTypes'
  */
 
 const fs = require("fs");

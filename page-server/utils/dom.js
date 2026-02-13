@@ -1,5 +1,5 @@
 /**
- * @import { ModifierCallback } from '../JSDocTypes.js'
+ * @import { ModifierCallback } from '../JSDocTypes'
  */
 
 const { JSDOM } = require('jsdom');

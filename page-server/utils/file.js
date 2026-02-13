@@ -95,6 +95,12 @@ function readdirDirectories(path) {
         .map(dirent => dirent.name)
 }
 
+function deleteFile(path) {
+    if (fs.existsSync(path)) {
+        fs.unlinkSync(path);
+    }
+}
+
 module.exports = {
     readFile,
     readJsonFile,
@@ -104,4 +110,5 @@ module.exports = {
     moveDir,
     readdirFiles,
     readdirDirectories,
+    deleteFile,
 };

@@ -24,15 +24,15 @@
  */
 
 /**
- * @typedef {Object.<string, Object.<string, any>>} TemplateConfigData
+ * @typedef {Object.<string, Object.<string, any>>} RenderData
  */
 
 /**
- * @typedef {BaseTemplateConfig & {data: TemplateConfigData}} TemplateConfig
+ * @typedef {BaseTemplateConfig & {data: RenderData}} TemplateConfig
  */
 
 /**
- * @typedef {BasePageConfig & {data: TemplateConfigData}} PageConfig
+ * @typedef {BasePageConfig & {data: RenderData}} PageConfig
  */
 
 /**
@@ -87,12 +87,29 @@
  */
 
 /**
- * @typedef {object} PageInjectParams
- * @property {Node} node
- * @property {Document} document
- * @property {string} pageId
- * @property {TemplateConfig} tmplConfig
- * @property {PageConfig} pageConfig
+ * @typedef {'tmpl' | 'page'} PageType
+ */
+
+/**
+ * @typedef {object} RenderBaseOptions
+ * @property {PageType} pageType
+ * @property {RenderData} renderData
+ */
+
+/**
+ * @typedef {RenderBaseOptions & {pageType: 'tmpl', tmplId: string, tmplConfig: TemplateConfig}} RenderTmplOptions
+ */
+
+/**
+ * @typedef {Omit<RenderTmplOptions, 'pageType'> & {pageType: 'page', pageId: string, pageConfig: PageConfig, mergedPageConfig: MergedPageConfig}} RenderPageOptions
+ */
+
+/**
+ * @typedef {RenderTmplOptions | RenderPageOptions} RenderOptions
+ */
+
+/**
+ * @typedef {RenderOptions & {node: Node, document: Document}} PageInjectParams
  */
 
 /**
@@ -119,11 +136,14 @@
 
 // * @typedef {Object.<ModifyElType, RenderCallback>} RenderCallbackMap 没生效
 //  * @typedef {Object.<'img' | 'txt' | 'link', RenderCallback>} RenderCallbackMap  没生效
+// /**
+//  * @typedef {object} RenderCallbackMap
+//  * @property {RenderCallback} img
+//  * @property {RenderCallback} txt
+//  * @property {RenderCallback} link
+//  */
 /**
- * @typedef {object} RenderCallbackMap
- * @property {RenderCallback} img
- * @property {RenderCallback} txt
- * @property {RenderCallback} link
+ * @typedef {Object.<string, RenderCallback>} RenderCallbackMap
  */
 
 /**

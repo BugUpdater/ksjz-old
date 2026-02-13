@@ -110,8 +110,6 @@ function pagePathResolve(pageId) {
         pageConfigPath: path.join(PAGE_CONFIG_ROOT, `${pageId}.json`),
         /** 已删除页面配置路径 */
         deletedPageConfigPath: path.join(DELETED_PAGE_CONFIG_ROOT, `${pageId}.json`),
-        /** 自定义脚本路径 */
-        customScriptPath: path.join(CUSTOM_SCRIPT_ROOT, `${pageId}.js`),
         /** 页面临时目录 (渲染后再移至 sitePageDir 防止渲染过程中页面不可访问) */
         pageDir: path.join(SERVER_DATA_ROOT, pageId),
         /** 页面站点目录 (暴露到公共访问) */

@@ -9,4 +9,6 @@ module.exports = {
     ...require('./page'),
     ...require('./template'),
     ...require('./log'),
+    ...require('./render'),
+    ...require('./script'),
 };

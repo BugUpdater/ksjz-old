@@ -1,5 +1,5 @@
 /**
- * @import { ModifierCallback, PageInjectCase, RenderCallbackMap, TemplateConfig, PageConfig, MergedPageConfig, PageModifys } from '../JSDocTypes.js'
+ * @import { TemplateConfig, PageConfig, MergedPageConfig, PageModifys, RenderPageOptions } from '../JSDocTypes'
  */
 
 const express = require('express');
@@ -14,15 +14,14 @@ const {
     pagePathResolve,
     TEST_USER_ID,
     PAGE_CONFIG_ROOT,
-    modifyDomToHTML,
-    writeFile,
     moveDir,
     logRequestError,
     isPageExists,
     getTmplConfig,
     getPageConfig,
     getMergedPageConfig,
-    getModulePropDiff,
+    getRenderDataDiff,
+    renderPageDir,
     writePageConfig,
     deletePage,
     readCustomScript,
@@ -32,144 +31,6 @@ const {
     writeModifyLog,
     readdirFiles,
 } = require('../utils');
-
-/**
- * @param {string} script
- */
-function wrapCustomScript(script) {
-    return `
-        (function() {
-            try {
-                ${script}
-            } catch (error) {
-                console.error('Custom script error:', error);
-            }
-        }());
-    `;
-}
-
-/**
- * @type {PageInjectCase[]}
- * @note
- * - 元素节点 Node.ELEMENT_NODE === 1
- * - 文本节点 Node.TEXT_NODE === 3
- */
-const pageInjectors = [
-    // 注入自定义脚本
-    [
-        // 以 html 节点为条件，保证只执行一次
-        // (注意判断 nodeType === 1，因为 <!DOCTYPE html> 节点 nodeName 也是 html，但 nodeType === 10 即 Node.DOCUMENT_TYPE_NODE)
-        node => node.nodeType === 1 && node.nodeName.toLowerCase() === 'html',
-        (options) => {
-            const { document, pageId } = options;
-
-            const customScript = readCustomScript(pageId);
-            if (!customScript) {
-                return;
-            }
-
-            const scriptEl = document.createElement('script');
-            scriptEl.text = wrapCustomScript(customScript);
-
-            // 脚本放在 body 第一个 script 元素前面，保证在其它脚本执行前执行，且这里通常是在 body 页面结构之后，能保证 DOM 已经基本加载完成
-            const firstBodyScript = document.querySelector('body > script');
-            document.body.insertBefore(scriptEl, firstBodyScript);
-        },
-    ],
-
-    // script 节点
-    [
-        node => node.nodeType === 1 && node.nodeName.toLowerCase() === 'script',
-        (options) => {
-            const { node, pageId } = options;
-
-            const scriptEl = /** @type {HTMLScriptElement} */ (node);
-
-            // 页面配置注入
-            if (scriptEl.getAttribute('id') === 'ksjz-page-config-inject') {
-                const mergedPageConfig = getMergedPageConfig(pageId);
-
-                scriptEl.text = `
-                    window.__KSJZ_PAGE_TYPE__ = 'page';
-                    window.__KSJZ_PAGE_CONFIG__ = ${JSON.stringify(mergedPageConfig)};
-                    (function () {
-                    const thisScript = document.querySelector('#ksjz-page-config-inject');
-                    thisScript && thisScript.remove();
-                    })();
-                `;
-            }
-        },
-    ],
-];
-
-/**
- * @type {RenderCallbackMap}
- * @note
- * - 元素节点 Node.ELEMENT_NODE === 1
- * - 文本节点 Node.TEXT_NODE === 3
- */
-const pageConfigRenders = {
-    // 图片
-    'img': ({ element, tmplElId, pageConfig }) => {
-        const { data: pageData = {} } = pageConfig;
-
-        const imgEl = /** @type {HTMLImageElement} */ (element);
-        const config = pageData[tmplElId];
-
-        if (!config) {
-            return;
-        }
-
-        const { src } = config;
-        if (src) {
-            const isLazy = !!imgEl.getAttribute('lazy');
-            imgEl.setAttribute(isLazy ? 'lazy' : 'src', src);
-        }
-    },
-
-    // 文本
-    'txt': ({ element, tmplElId, tmplConfig, pageConfig }) => {
-        const { data: tmplData = {} } = tmplConfig;
-        const { data: pageData = {} } = pageConfig;
-
-        const config = pageData[tmplElId];
-
-        if (!config) {
-            return;
-        }
-
-        const { text: pageText = '' } = config;
-
-        const { index } = tmplData[tmplElId] || {};
-
-        if (typeof index !== 'number' || index === -1) {
-            return;
-        }
-
-        const textNode = /** @type {Text} */ (element.childNodes[index]);
-
-        if (!textNode || !textNode.nodeValue) {
-            return;
-        }
-
-        textNode.nodeValue = pageText;
-    },
-
-    // 链接
-    'link': ({ element, tmplElId, pageConfig }) => {
-        const { data: pageData = {} } = pageConfig;
-
-        const linkEl = /** @type {HTMLAnchorElement} */ (element);
-        const config = pageData[tmplElId];
-
-        if (!config) {
-            return;
-        }
-
-        const { href } = config;
-        href && linkEl.setAttribute('href', href);
-    },
-}
 
 function checkPageExist(pageId) {
     if (!isPageExists(pageId)) {
@@ -242,7 +103,7 @@ function savePageConfig(id, modifys) {
                 if (isEqual(value, tmplValue)) {
                     delete moduleConfig[prop];
                 } else {
-                    moduleConfig[prop] = getModulePropDiff(value, tmplValue);
+                    moduleConfig[prop] = getRenderDataDiff(value, tmplValue);
                 }
 
                 changes.push({
@@ -311,85 +172,19 @@ function renderPage(id) {
         },
     });
 
-    fs.readdirSync(pageDir).forEach((file) => {
-        if (!file.endsWith(".html")) {
-            return;
-        }
+    /** @type {RenderPageOptions} */
+    const options = {
+        pageType: 'page',
+        renderData: pageConfig.data,
+        tmplId,
+        tmplConfig,
+        pageId: id,
+        pageConfig,
+        mergedPageConfig: getMergedPageConfig(id),
+    };
+    renderPageDir(pageDir, options);
 
-        const htmlFilePath = path.join(pageDir, file);
-
-        const content = fs.readFileSync(htmlFilePath, "utf-8");
-        // const updatedContent = content.replace(/(<img\b[^>]+data-tmpl-el-id="([^"]+)" )\bsrc="[^"]+"/g, (match, prefix, elementId) => {
-        //     const imgConfig = pageConfig.data[elementId];
-        //     if (imgConfig && imgConfig.src) {
-        //         return `${prefix}src="${imgConfig.src}"`;
-        //     }
-        //     return match;
-        // });
-
-        /** @type {ModifierCallback} */
-        const modifier = (node, document) => {
-            const injectParams = {
-                node,
-                document,
-                pageId: id,
-                tmplConfig,
-                pageConfig,
-            };
-
-            pageInjectors.forEach(([condition, injectFunc]) => {
-                if (condition(node)) {
-                    injectFunc(injectParams);
-                }
-            });
-
-            if (node.nodeType !== 1 /* Node.ELEMENT_NODE */) {
-                return;
-            }
-
-            /** @type {HTMLElement} */
-            const element = node;
-
-            const mergedId = element.dataset.tmplElId;
-            if (!mergedId) {
-                return;
-            }
-
-            mergedId.split(',').forEach((tmplElId) => {
-                const [type] = tmplElId.split('-');
-                const renderFunc = pageConfigRenders[type];
-                if (renderFunc) {
-                    renderFunc({
-                        ...injectParams,
-                        element,
-                        tmplElId,
-                    });
-                }
-            });
-        };
-        // NodeFilter.SHOW_ALL
-        const updatedContent = modifyDomToHTML(
-            content,
-            modifier
-            // 为支持脚本注入等功能，这里改成遍历所有节点
-            // 1, // NodeFilter.SHOW_ELEMENT
-            // {
-            //     acceptNode: function (/** @type {HTMLElement} */ node) {
-            //         return node.dataset.tmplElId
-            //             ? 1 // NodeFilter.FILTER_ACCEPT
-            //             // FILTER_REJECT 会把当前节点及其全部子节点都跳过，改用 FILTER_SKIP，只跳过当前节点并继续遍历子节点
-            //             // : 2; // NodeFilter.FILTER_REJECT
-            //             : 3; // NodeFilter.FILTER_SKIP
-            //     }
-            // },
-        );
-
-        writeFile(htmlFilePath, updatedContent, { backup: false });
-
-        console.log(`Rendered ${htmlFilePath}`);
-    });
-
-    // After rendering, move the page directory to the site page directory
+    // 移至公共目录
     moveDir(pageDir, sitePageDir, false);
     console.log(`Moved rendered page to site directory: ${sitePageDir}`);
 }

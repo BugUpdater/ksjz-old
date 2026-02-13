@@ -1,5 +1,5 @@
 /**
- * @import { ModifierCallback, TemplateInjectCase, ModifyElType, PosInfo, TemplateInjectParams, TemplateConfig, PositionInfo, PageModifys } from '../JSDocTypes.js'
+ * @import { ModifierCallback, TemplateInjectCase, ModifyElType, PosInfo, TemplateInjectParams, TemplateConfig, PositionInfo, PageModifys, RenderData, RenderTmplOptions } from '../JSDocTypes'
  */
 
 const express = require('express');
@@ -24,6 +24,8 @@ const {
     writePositionInfo,
     readdirDirectories,
     writeModifyLog,
+    getRenderDataDiff,
+    renderPageDir,
 } = require('../utils');
 
 /**
@@ -405,6 +407,8 @@ function saveTmplConfig(id, modifys) {
     /** @type {TemplateConfig} 模板配置 */
     const tmplConfig = getTmplConfig(id) || {};
     const { data = {} } = tmplConfig;
+    /** @type {RenderData} */
+    const oldData = cloneDeep(data);
 
     const positionInfo = getPositionInfo(id);
     let posModified = false;
@@ -464,6 +468,8 @@ function saveTmplConfig(id, modifys) {
 
     tmplConfig.data = data;
 
+    const tmplDataDiff = getRenderDataDiff(data, oldData);
+
     // 未修改不重新生成配置文件和更新日志
     if (changes.length) {
         tmplConfig.updateTime = Date.now();
@@ -473,7 +479,40 @@ function saveTmplConfig(id, modifys) {
 
     posModified && writePositionInfo(id, positionInfo, false);
 
-    return changes.length > 0;
+    return { isChanged: changes.length > 0, tmplDataDiff };
+}
+
+/**
+ * @param {string} id
+ * @param {RenderData} tmplDataDiff
+ */
+function renderTmpl(id, tmplDataDiff) {
+    /** @type {TemplateConfig} 模板配置 */
+    const tmplConfig = getTmplConfig(id);
+
+    if (!tmplConfig) {
+        throw new Error('未找到模板配置');
+    }
+
+    const {
+        siteTmplDir,
+        tmplDir,
+    } = tmplPathResolve(id);
+
+    fs.cpSync(siteTmplDir, tmplDir, { recursive: true });
+
+    /** @type {RenderTmplOptions} */
+    const options = {
+        pageType: 'tmpl',
+        renderData: tmplDataDiff,
+        tmplId: id,
+        tmplConfig,
+    };
+    renderPageDir(pageDir, options);
+
+    // 移至公共目录
+    moveDir(tmplDir, siteTmplDir);
+    console.log(`Moved rendered page to site directory: ${siteTmplDir}`);
 }
 
 /**
@@ -619,10 +658,10 @@ function setUpTemplateServices(app) {
             }
 
             // 保存模板配置
-            const isChanged = saveTmplConfig(id, modifys);
+            const { isChanged, tmplDataDiff } = saveTmplConfig(id, modifys);
 
             // 重新生成模板
-            // isChanged && renderPage(id);
+            isChanged && renderTmpl(id, tmplDataDiff);
 
             res.status(200).json({
                 success: true,
