@@ -89,12 +89,16 @@ const pageInjectors = [
             const getScriptElId = (/** @type {PageType} */ type) => `ksjz-${type}-custom-script`;
 
             const scriptEl = (() => {
-                const existScript = document.querySelector(`#${getScriptElId(pageType)}`);
+                const id = getScriptElId(pageType);
+                const existScript = document.querySelector(`#${id}`);
                 if (existScript) {
                     return existScript;
                 }
 
+                /** @type {HTMLScriptElement} */
                 const newScriptEl = document.createElement('script');
+                newScriptEl.setAttribute('id', id);
+
                 // 普通页面类型时，确保自定义脚本 要插入到 模板的自定义脚本 的后面
                 const anchorSelector = pageType === 'tmpl' ? 'body > script' : `body > script:not(#${getScriptElId('tmpl')})`;
                 // 脚本放在 body 第一个 script 元素前面，保证在其它脚本执行前执行，且这里通常是在 body 页面结构之后，能保证 DOM 已经基本加载完成
@@ -118,11 +122,11 @@ const pageInjectors = [
             // 页面配置注入
             const configScriptId = 'ksjz-page-config-inject';
             if (scriptEl.getAttribute('id') === configScriptId) {
-                let scriptText = `window.__KSJZ_PAGE_TYPE__ = '${pageType}';\n`
+                let scriptText = `\nwindow.__KSJZ_PAGE_TYPE__ = '${pageType}';\n`
 
                 scriptText += pageType === 'tmpl'
-                    ? `window.__KSJZ_TMPL_CONFIG__ = ${JSON.stringify(tmplConfig)};\n`
-                    : `window.__KSJZ_PAGE_CONFIG__ = ${JSON.stringify(mergedPageConfig)};\n`;
+                    ? `window.__KSJZ_TMPL_CONFIG__ = ${JSON.stringify(tmplConfig)};`
+                    : `window.__KSJZ_PAGE_CONFIG__ = ${JSON.stringify(mergedPageConfig)};`;
 
                 scriptText += `
                     (function () {

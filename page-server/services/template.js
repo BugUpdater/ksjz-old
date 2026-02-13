@@ -5,7 +5,7 @@
 const express = require('express');
 const fs = require("fs");
 const path = require('path');
-const { isEqualWith, isEqual } = require('lodash');
+const { isEqualWith, isEqual, cloneDeep } = require('lodash');
 
 const {
     API_PREFIX,
@@ -26,6 +26,7 @@ const {
     writeModifyLog,
     getRenderDataDiff,
     renderPageDir,
+    getBackupPath,
 } = require('../utils');
 
 /**
@@ -331,7 +332,7 @@ function parseTemplate(id, name) {
 
     // 移至公共目录
     moveDir(tmplDir, siteTmplDir);
-    console.log(`Moved rendered template to site directory: ${siteTmplDir}`);
+    console.log(`Moved parsed template to site directory: ${siteTmplDir}`);
 
     return {
         success: true,
@@ -404,6 +405,12 @@ function updatePositionInfo(info, type, moduleKey, prop, oldValue, newValue) {
  * @returns 
  */
 function saveTmplConfig(id, modifys) {
+    // 修改模板前先备份整个模板目录，这样后续的配置文件修改可以直接覆盖不备份
+    const {
+        siteTmplDir,
+    } = tmplPathResolve(id);
+    fs.cpSync(siteTmplDir, getBackupPath(siteTmplDir), { recursive: true });
+
     /** @type {TemplateConfig} 模板配置 */
     const tmplConfig = getTmplConfig(id) || {};
     const { data = {} } = tmplConfig;
@@ -508,10 +515,10 @@ function renderTmpl(id, tmplDataDiff) {
         tmplId: id,
         tmplConfig,
     };
-    renderPageDir(pageDir, options);
+    renderPageDir(tmplDir, options);
 
     // 移至公共目录
-    moveDir(tmplDir, siteTmplDir);
+    moveDir(tmplDir, siteTmplDir, false);
     console.log(`Moved rendered page to site directory: ${siteTmplDir}`);
 }
 

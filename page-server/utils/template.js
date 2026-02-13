@@ -52,7 +52,7 @@ function writeTmplConfig(id, tmplConfig, useTempDir = true) {
     } = tmplPathResolve(id);
 
     const configPath = useTempDir ? tmplConfigPath : siteTmplConfigPath;
-    writeJsonFile(configPath, tmplConfig);
+    writeJsonFile(configPath, tmplConfig, { backup: false });
 }
 
 /**
@@ -68,7 +68,7 @@ function writePositionInfo(id, positionInfo, useTempDir = true) {
     } = tmplPathResolve(id);
 
     const infoPath = useTempDir ? positionInfoPath : sitePositionInfoPath;
-    writeJsonFile(infoPath, positionInfo);
+    writeJsonFile(infoPath, positionInfo, { backup: false });
 }
 
 module.exports = {
