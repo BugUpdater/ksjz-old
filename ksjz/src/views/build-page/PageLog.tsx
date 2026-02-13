@@ -30,7 +30,7 @@ type LogRecord = FlattedLog & {
   isFirstModuleKey: boolean;
   timeChangesLength: number;
 
-  // 用于元素聚合
+  // 用于模块聚合
   isFirstChange: boolean;
   moduleKeyChangesLength: number;
 };
@@ -217,7 +217,7 @@ const PageLog = () => {
       },
     },
     {
-      title: '元素ID',
+      title: '模块ID',
       align: 'center',
       dataIndex: 'moduleKey',
       key: 'moduleKey',
