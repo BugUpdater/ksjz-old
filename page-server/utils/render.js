@@ -79,25 +79,27 @@ const pageInjectors = [
         node => node.nodeType === 1 && node.nodeName.toLowerCase() === 'html',
         (options) => {
             const { pageType, tmplId, pageId, document } = options;
+            const customScript = readCustomScript(pageType === 'tmpl' ? tmplId : pageId);
 
-            const scriptId = pageType === 'tmpl' ? tmplId : pageId;
-            const customScript = readCustomScript(scriptId);
+            const getScriptElId = (/** @type {PageType} */ type) => `ksjz-${type}-custom-script`;
+            const scriptElId = getScriptElId(pageType);
+
+            /** @type {HTMLScriptElement} */
+            const existScript = document.querySelector(`#${scriptElId}`);
+
             if (!customScript) {
+                existScript && existScript.remove();
                 return;
             }
 
-            const getScriptElId = (/** @type {PageType} */ type) => `ksjz-${type}-custom-script`;
-
             const scriptEl = (() => {
-                const id = getScriptElId(pageType);
-                const existScript = document.querySelector(`#${id}`);
                 if (existScript) {
                     return existScript;
                 }
 
                 /** @type {HTMLScriptElement} */
                 const newScriptEl = document.createElement('script');
-                newScriptEl.setAttribute('id', id);
+                newScriptEl.setAttribute('id', scriptElId);
 
                 // 普通页面类型时，确保自定义脚本 要插入到 模板的自定义脚本 的后面
                 const anchorSelector = pageType === 'tmpl' ? 'body > script' : `body > script:not(#${getScriptElId('tmpl')})`;

@@ -24,9 +24,6 @@ const {
     renderPageDir,
     writePageConfig,
     deletePage,
-    readCustomScript,
-    saveCustomScript,
-    deleteCustomScript,
     getModifyLog,
     writeModifyLog,
     readdirFiles,
@@ -370,91 +367,6 @@ function setUpPageServices(app) {
         }
     });
 
-    // curl -X POST http://localhost:8880/page-server/page/script/save -H "Content-Type: application/json" -d '{"id": "f7jbd", "script": "console.log('\''Custom script executed'\'');"}'
-    app.post(`${API_PREFIX}/page/script/save`, (req, res) => {
-        try {
-            const { id, script } = req.body;
-            if (!id) {
-                return res.status(200).json({
-                    success: false,
-                    message: '入参校验失败: 缺少id',
-                });
-            }
-            if (typeof script === 'undefined') {
-                return res.status(200).json({
-                    success: false,
-                    message: '入参校验失败: 缺少script',
-                });
-            }
-
-            const existError = checkPageExist(id);
-            if (existError) {
-                return res.status(200).json(existError);
-            }
-
-            // 自定义脚本保存或删除
-            if (script.trim()) {
-                // 保存
-                saveCustomScript(id, script.trim());
-            } else {
-                // 删除
-                deleteCustomScript(id);
-            }
-
-            // 重新生成页面
-            renderPage(id);
-
-            res.status(200).json({
-                success: true,
-                message: '自定义脚本保存成功',
-                data: { id },
-            });
-        } catch (err) {
-            logRequestError(req, err);
-            res.status(200).json({
-                success: false,
-                message: `自定义脚本保存出错`,
-                error: err.message
-            });
-        }
-    });
-
-    // curl http://localhost:8880/page-server/page/script/query\?id\=f7jbd
-    app.get(`${API_PREFIX}/page/script/query`, (req, res) => {
-        try {
-            const id = req.query.id;
-            if (!id) {
-                return res.status(200).json({
-                    success: false,
-                    message: '入参校验失败: 缺少id',
-                });
-            }
-
-            const existError = checkPageExist(id);
-            if (existError) {
-                return res.status(200).json(existError);
-            }
-
-            const script = readCustomScript(id);
-
-            res.status(200).json({
-                success: true,
-                message: '自定义脚本查询成功',
-                data: {
-                    id,
-                    script,
-                },
-            });
-        } catch (err) {
-            logRequestError(req, err);
-            res.status(200).json({
-                success: false,
-                message: `自定义脚本查询出错`,
-                error: err.message
-            });
-        }
-    });
-
     // curl http://localhost:8880/page-server/page/log\?id\=f7jbd
     app.get(`${API_PREFIX}/page/log`, (req, res) => {
         try {
@@ -527,4 +439,6 @@ function setUpPageServices(app) {
 
 module.exports = {
     setUpPageServices,
+    checkPageExist,
+    renderPage,
 };

@@ -688,4 +688,6 @@ function setUpTemplateServices(app) {
 
 module.exports = {
     setUpTemplateServices,
+    checkTmplExist,
+    renderTmpl,
 };
