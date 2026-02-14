@@ -1,3 +1,7 @@
+/**
+ * @import { TmplPathInfo, PagePathInfo } from '../JSDocTypes'
+ */
+
 const fs = require("fs");
 const path = require('path');
 
@@ -51,6 +55,8 @@ const MAX_TMPL_CACHED = 100;
 
 /**
  * 模板路径解析
+ * @param {string} tmplId 
+ * @returns {TmplPathInfo}
  */
 function tmplPathResolve(tmplId) {
     if (!tmplId) {
@@ -61,25 +67,17 @@ function tmplPathResolve(tmplId) {
         return tmplCachedPaths.get(tmplId);
     }
 
+    /** @type {TmplPathInfo} */
     const p = {
-        /** 模板id */
         tmplId: tmplId,
-        /** 原始模板目录 */
         originalTmplDir: path.resolve(TMPL_IMPORT_SITE_ROOT, tmplId),
-        /** 解析后的模板目录 (标记节点、注入脚本) -- 临时目录 (处理完成再移至 siteTmplDir) */
         tmplDir: path.join(SERVER_DATA_ROOT, tmplId),
-
-        /** 解析后的模板目录 (标记节点、注入脚本) -- 站点目录 (暴露到公共访问) */
         siteTmplDir: path.join(TMPL_SITE_ROOT, tmplId),
     };
 
-    /** 临时目录 模板配置路径 */
     p.tmplConfigPath = path.join(p.tmplDir, 'tmpl-config.json');
-    /** 临时目录 位置信息路径 */
     p.positionInfoPath = path.join(p.tmplDir, 'position-info.json');
-    /** 站点目录 模板配置路径 */
     p.siteTmplConfigPath = path.join(p.siteTmplDir, 'tmpl-config.json');
-    /** 站点目录 位置信息路径 */
     p.sitePositionInfoPath = path.join(p.siteTmplDir, 'position-info.json');
 
     tmplCachedPaths.size < MAX_TMPL_CACHED && tmplCachedPaths.set(tmplId, p);
@@ -93,6 +91,8 @@ const MAX_PAGE_CACHED = 1000;
 
 /**
  * 页面路径解析
+ * @param {string} pageId 
+ * @returns {PagePathInfo}
  */
 function pagePathResolve(pageId) {
     if (!pageId) {
@@ -103,18 +103,13 @@ function pagePathResolve(pageId) {
         return pageCachedPaths.get(pageId);
     }
 
+    /** @type {PagePathInfo} */
     const p = {
-        /** 页面id */
         pageId: pageId,
-        /** 页面配置路径 */
         pageConfigPath: path.join(PAGE_CONFIG_ROOT, `${pageId}.json`),
-        /** 已删除页面配置路径 */
         deletedPageConfigPath: path.join(DELETED_PAGE_CONFIG_ROOT, `${pageId}.json`),
-        /** 页面临时目录 (渲染后再移至 sitePageDir 防止渲染过程中页面不可访问) */
         pageDir: path.join(SERVER_DATA_ROOT, pageId),
-        /** 页面站点目录 (暴露到公共访问) */
         sitePageDir: path.resolve(PAGE_SITE_ROOT, pageId),
-        /** 已删除页面站点目录 */
         siteDeletedPageDir: path.resolve(PAGE_SITE_ROOT, `_${pageId}`),
     };
 

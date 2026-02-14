@@ -78,7 +78,6 @@
  * @property {Document} document
  * @property {TemplateConfig} tmplConfig
  * @property {PositionInfo} positionInfo
- * @property {TemplateConfig | null} existTmplConfig
  * @property {PositionInfo | null} existPositionInfo
  */
 
@@ -168,6 +167,28 @@
 
 /**
  * @typedef {Object.<string, ModuleModifys>} PageModifys
+ */
+
+/**
+ * @typedef {object} TmplPathInfo
+ * @property {string} tmplId 模板id
+ * @property {string} originalTmplDir 原始模板目录
+ * @property {string} tmplDir 解析后的模板目录 (标记节点、注入脚本) -- 临时目录 (处理完成再移至 siteTmplDir)
+ * @property {string} tmplConfigPath 临时目录 模板配置路径
+ * @property {string} positionInfoPath 临时目录 位置信息路径
+ * @property {string} siteTmplDir 解析后的模板目录 (标记节点、注入脚本) -- 站点目录 (暴露到公共访问)
+ * @property {string} siteTmplConfigPath 站点目录 模板配置路径
+ * @property {string} sitePositionInfoPath 站点目录 位置信息路径
+ */
+
+/**
+ * @typedef {object} PagePathInfo
+ * @property {string} pageId 页面id
+ * @property {string} pageConfigPath 页面配置路径
+ * @property {string} deletedPageConfigPath 已删除页面配置路径
+ * @property {string} pageDir 页面临时目录 (渲染后再移至 sitePageDir 防止渲染过程中页面不可访问)
+ * @property {string} sitePageDir 页面站点目录 (暴露到公共访问)
+ * @property {string} siteDeletedPageDir 已删除页面站点目录
  */
 
 /**
