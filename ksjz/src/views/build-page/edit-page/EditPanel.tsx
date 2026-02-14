@@ -440,7 +440,12 @@ const TxtCard = (props: CardProps) => {
   const { id, el } = info;
 
   const { text: tmplText = '' } = elTmplConfig;
-  const { index, text: pageText, leftSpace, rightSpace } = elPageConfig;
+  const {
+    index,
+    text: pageText,
+    leftSpace = '',
+    rightSpace = '',
+  } = elPageConfig;
 
   const [saving, setSaving] = useState(false);
 
