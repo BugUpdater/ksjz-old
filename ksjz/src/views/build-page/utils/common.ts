@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import type { PageType, TmplConfig, PageConfig } from '@build-page/types';
 
 export const isDev = process.env.NODE_ENV === 'development';
@@ -107,3 +108,7 @@ export function getRenderDataFromConfig(
 export function isPageModule(moduleKey: string) {
   return moduleKey.includes('__');
 }
+
+export const formatTimestamp = (timestamp: number) => {
+  return dayjs(timestamp).format('YYYY-MM-DD HH:mm');
+};

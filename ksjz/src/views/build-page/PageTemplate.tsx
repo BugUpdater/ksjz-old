@@ -14,6 +14,7 @@ import {
   delay,
   makeStopPropagation,
   addDisplayName,
+  formatTimestamp,
 } from '@build-page/utils/common';
 import type { TmplBaseConfig } from '@build-page/types';
 
@@ -26,7 +27,13 @@ interface TemplateCardProps extends TmplBaseConfig {
   onRefresh(): void;
 }
 
-const TemplateCard: React.FC<TemplateCardProps> = ({ id, name, onRefresh }) => {
+const TemplateCard: React.FC<TemplateCardProps> = ({
+  id,
+  name,
+  createTime,
+  updateTime,
+  onRefresh,
+}) => {
   const [createTips, setCreateTips] = useState('');
 
   const url = getTemplateUrl(id);
@@ -110,6 +117,9 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ id, name, onRefresh }) => {
                 <CopyOutlined className={styles.copyBtn} onClick={handleCopy} />
               </Space>
             </Flex>
+
+            <Flex>创建时间: {formatTimestamp(createTime)}</Flex>
+            <Flex>更新时间: {formatTimestamp(updateTime)}</Flex>
           </Flex>
         }
       />

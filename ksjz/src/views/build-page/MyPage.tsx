@@ -23,6 +23,7 @@ import {
   devEditPagePath,
   copyToClipboard,
   addDisplayName,
+  formatTimestamp,
 } from '@build-page/utils/common';
 import type { PageBaseConfig } from '@build-page/types';
 
@@ -45,6 +46,8 @@ const PageCard: React.FC<PageCardProps> = ({
   tmplId,
   tmplName,
   domain,
+  createTime,
+  updateTime,
   onRefresh,
 }) => {
   const url = domain ? getDomainUrl(domain) : getPageUrl(id);
@@ -139,9 +142,11 @@ const PageCard: React.FC<PageCardProps> = ({
               </Space>
             </Flex>
 
-            <Flex justify='space-between'>
-              <div>{`模板: ${tmplName} (ID: ${tmplId})`}</div>
+            <Flex>
+              模板: {tmplName} (ID: {tmplId})
             </Flex>
+            <Flex>创建时间: {formatTimestamp(createTime)}</Flex>
+            <Flex>更新时间: {formatTimestamp(updateTime)}</Flex>
           </Flex>
         }
       />

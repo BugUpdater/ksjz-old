@@ -36,6 +36,8 @@ export type RenderData = Record<string, ModuleConfig>;
 export interface TmplBaseConfig {
   id: string;
   name: string;
+  createTime: number;
+  updateTime: number;
 }
 
 export interface TmplConfig extends TmplBaseConfig {
@@ -48,6 +50,8 @@ export interface PageBaseConfig {
   tmplId: string;
   tmplName: string;
   userId: string;
+  createTime: number;
+  updateTime: number;
   title?: string;
   domain?: string;
   modified?: boolean;
