@@ -50,31 +50,34 @@ function injectTmplElId(el, id) {
  * @returns {string | null}
  */
 function getExistIdByPosInfo(options, key, posInfo) {
-    const { tmplConfig, existTmplConfig, existPositionInfo } = options;
-    let existId = null;
-    if (existTmplConfig && existPositionInfo) {
-        const existPosList = existPositionInfo.data[key] || [];
-
-        // 1. 通过属性匹配
-        const matchItems = existPosList.filter(p => isEqualWith(p, posInfo, (value, other, key) => {
-            // 忽略id比较其它属性
-            if (key === 'id') {
-                return true;
-            }
-        }));
-        // 通过属性匹配到多个时，用元素排序位置按顺序匹配
-        const foundByProps = matchItems.find(p => p.id && !tmplConfig.data[p.id]);
-
-        if (foundByProps && foundByProps.id) {
-            existId = foundByProps.id
-        } else {
-            // console.log('属性匹配无效 =====>', key, posInfo);
-            // 2. 属性匹配无效时，用元素排序位置按顺序匹配
-            const foundBySort = existPosList.find(p => p.id && !tmplConfig.data[p.id]);
-            existId = foundBySort ? foundBySort.id : null;
-        }
+    const { existPositionInfo, tmplConfig } = options;
+    if (!existPositionInfo) {
+        return null;
     }
-    return existId;
+
+    const existPosList = existPositionInfo.data[key] || [];
+    if (!existPosList.length) {
+        return null;
+    }
+
+    // 1. 通过属性匹配
+    const matchItems = existPosList.filter(p => isEqualWith(p, posInfo, (value, other, key) => {
+        // 忽略id比较其它属性
+        if (key === 'id') {
+            return true;
+        }
+    }));
+
+    // 通过属性匹配到多个时，用元素排序位置按顺序匹配
+    const foundByProps = matchItems.find(p => p.id && !tmplConfig.data[p.id]);
+    if (foundByProps && foundByProps.id) {
+        return foundByProps.id
+    }
+
+    // console.log('属性匹配无效 =====>', key, posInfo);
+    // 2. 属性匹配无效时，用元素排序位置按顺序匹配
+    const foundBySort = existPosList.find(p => p.id && !tmplConfig.data[p.id]);
+    return foundBySort ? foundBySort.id : null;
 }
 
 /**
@@ -165,7 +168,7 @@ const tmplElIdInjectors = [
             }
 
             const textNode = /** @type {Text} */ (node);
-            const text = textNode.nodeValue.trim();
+            const [, leftSpace, text, rightSpace] = /^(\s*)([\s\S]+?)(\s*)$/.exec(textNode.nodeValue) || [];
 
             const txtParentEl = /** @type {HTMLElement} */ (textNode.parentElement);
 
@@ -179,6 +182,9 @@ const tmplElIdInjectors = [
             tmplConfig.data[id] = {
                 index: getNodeIndex(textNode),
                 text,
+                // undefined 时转 json 刚好过滤掉
+                leftSpace: leftSpace || undefined,
+                rightSpace: rightSpace || undefined,
             };
         },
     ],
@@ -280,8 +286,7 @@ function parseTemplate(id, name) {
         data: {},
     };
 
-    /** 已存在的模板配置 (多次解析时) */
-    const existTmplConfig = getTmplConfig(id);
+    /** 可复用的已存在位置信息配置 (多次解析时) */
     const existPositionInfo = getPositionInfo(id);
 
     fs.readdirSync(tmplDir, { recursive: true }).forEach((file) => {
@@ -311,7 +316,6 @@ function parseTemplate(id, name) {
                         document,
                         tmplConfig,
                         positionInfo,
-                        existTmplConfig,
                         existPositionInfo,
                     });
                 }

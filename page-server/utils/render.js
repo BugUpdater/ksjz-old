@@ -182,7 +182,7 @@ const pageConfigRenders = {
 
         const { text: pageText = '' } = config;
 
-        const { index } = tmplData[tmplElId] || {};
+        const { index, leftSpace = '', rightSpace = '' } = tmplData[tmplElId] || {};
 
         if (typeof index !== 'number' || index === -1) {
             return;
@@ -194,7 +194,7 @@ const pageConfigRenders = {
             return;
         }
 
-        textNode.nodeValue = pageText;
+        textNode.nodeValue = `${leftSpace}${pageText}${rightSpace}`;
     },
 
     // 链接
