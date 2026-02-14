@@ -403,17 +403,22 @@ function updatePositionInfo(info, type, moduleKey, prop, oldValue, newValue) {
 }
 
 /**
+ * 修改模板前先备份整个模板目录，这样后续的配置文件修改可以直接覆盖不备份
+ * @param {string} id 模板ID
+ */
+function backTmpl(id) {
+    const { siteTmplDir } = tmplPathResolve(id);
+    fs.cpSync(siteTmplDir, getBackupPath(siteTmplDir), { recursive: true });
+}
+
+/**
  * 根据修改信息保存模板配置
  * @param {string} id 模板ID
  * @param {PageModifys} modifys 模板修改 (针对 tmplConfig)
  * @returns 
  */
 function saveTmplConfig(id, modifys) {
-    // 修改模板前先备份整个模板目录，这样后续的配置文件修改可以直接覆盖不备份
-    const {
-        siteTmplDir,
-    } = tmplPathResolve(id);
-    fs.cpSync(siteTmplDir, getBackupPath(siteTmplDir), { recursive: true });
+    backTmpl(id);
 
     /** @type {TemplateConfig} 模板配置 */
     const tmplConfig = getTmplConfig(id) || {};
@@ -706,6 +711,8 @@ function setUpTemplateServices(app) {
             if (existError) {
                 return res.status(200).json(existError);
             }
+
+            backTmpl(id);
 
             // 重新生成模板
             // (重新生成时，不传 tmplDataDiff 按全量配置生成，因为配置文件可能跟模板不匹配，比如 手动修改配置未经过save接口渲染 或 save接口异常未渲染成功)
