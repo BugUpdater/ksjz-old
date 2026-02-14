@@ -216,6 +216,8 @@ const getDefaultPageConfig = (): PageConfig => ({
   tmplId: '',
   tmplName: '',
   userId: '',
+  createTime: 0,
+  updateTime: 0,
   data: {},
   modified: false,
 });
@@ -228,6 +230,8 @@ function EditPage() {
   const [tmplConfig, setTmplConfig] = useState<TmplConfig>({
     id: '',
     name: '',
+    createTime: 0,
+    updateTime: 0,
     data: {},
   });
   const [pageConfig, setPageConfig] = useState<PageConfig>(
