@@ -491,7 +491,7 @@ function saveTmplConfig(id, modifys) {
 
 /**
  * @param {string} id
- * @param {RenderData} tmplDataDiff
+ * @param {RenderData} [tmplDataDiff] 渲染数据增量，修改模板配置时传入diff可更高效更新模板。不传默认全量配置扫描
  */
 function renderTmpl(id, tmplDataDiff) {
     /** @type {TemplateConfig} 模板配置 */
@@ -500,6 +500,8 @@ function renderTmpl(id, tmplDataDiff) {
     if (!tmplConfig) {
         throw new Error('未找到模板配置');
     }
+
+    const renderData = tmplDataDiff || tmplConfig.data;
 
     const {
         siteTmplDir,
@@ -511,7 +513,7 @@ function renderTmpl(id, tmplDataDiff) {
     /** @type {RenderTmplOptions} */
     const options = {
         pageType: 'tmpl',
-        renderData: tmplDataDiff,
+        renderData,
         tmplId: id,
         tmplConfig,
     };
@@ -702,7 +704,8 @@ function setUpTemplateServices(app) {
             }
 
             // 重新生成模板
-            renderTmpl(id, {});
+            // (重新生成时，不传 tmplDataDiff 按全量配置生成，因为配置文件可能跟模板不匹配，比如 手动修改配置未经过save接口渲染 或 save接口异常未渲染成功)
+            renderTmpl(id);
 
             res.status(200).json({
                 success: true,

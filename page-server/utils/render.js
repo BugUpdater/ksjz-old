@@ -1,3 +1,7 @@
+/**
+ * @import { ModifierCallback, RenderData, RenderOptions } from '../JSDocTypes'
+ */
+
 const fs = require("fs");
 const path = require('path');
 const { mergeWith } = require('lodash');
