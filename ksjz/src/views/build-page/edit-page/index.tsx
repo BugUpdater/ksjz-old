@@ -34,53 +34,36 @@ import {
 const pageId = getPageId();
 const pageUrl = getPageUrl(pageId, true);
 
-// 元素可见性阈值 (露出40%即认为可见)
-const appearThreshold = 0.4;
-// 元素不可见性阈值 (完全隐藏即认为不可见)
-const disappearThreshold = 0;
-
-const handleIframeInit = (
-  win: Window,
-  doc: Document,
-  visibleCb: (entry: IntersectionObserverEntry) => void,
-) => {
-  if (!win || !doc) {
-    return;
-  }
-
-  const options: IntersectionObserverInit = {
-    rootMargin: '0px',
-    threshold: [appearThreshold, disappearThreshold],
-  };
-
-  const intersectionCallback: IntersectionObserverCallback = (entries) => {
-    entries.forEach(visibleCb);
-  };
-
-  const observer = new IntersectionObserver(intersectionCallback, options);
-
-  const els = doc.querySelectorAll<HTMLElement>('[data-tmpl-el-id]') || [];
-
-  els.forEach((el) => {
-    observer.observe(el);
-  });
-
-  return observer;
-};
-
 let messageBridge: PostMessageBridge;
 let messageBridgeInited = false;
 
-interface VisibleChangeInfo {
-  moduleKey: string;
+type VisibleChangeInfo<T extends Record<string, any> = object> = {
   isVisible: boolean;
   acrossSide: string;
-}
+} & {
+  [P in keyof T]: T[P];
+};
+
+type ModuleVisibleChangeInfo = VisibleChangeInfo<{
+  moduleKey: string;
+}>;
+
+type ElementVisibleChangeInfo = VisibleChangeInfo<{
+  info: {
+    id: string;
+    type: 'img' | 'txt' | 'link';
+  };
+}>;
 
 const initMessageBridge = (
   win: Window,
   handleMessageBridgeReady: () => void,
-  listenModuleVisible: (info: VisibleChangeInfo) => void,
+  listenModuleVisibleRef: React.RefObject<
+    ((info: ModuleVisibleChangeInfo) => void) | null
+  >,
+  listenElementVisibleRef: React.RefObject<
+    ((info: ElementVisibleChangeInfo) => void) | null
+  >,
 ) => {
   if (!win || messageBridge) {
     return;
@@ -96,19 +79,14 @@ const initMessageBridge = (
   messageBridge.on<ActionMessage>('KSJZ_ACTION', (data) => {
     if (data.actionType === 'MODULE_VISIBLE_CHANGE') {
       const { payload } = data;
-      payload && listenModuleVisible(payload);
+      payload && listenModuleVisibleRef.current?.(payload);
+      return;
     }
 
     if (data.actionType === 'ELEMENT_VISIBLE_CHANGE') {
-      // const { payload } = data;
-      // console.log(
-      //   'ELEMENT_VISIBLE_CHANGE payload:',
-      //   payload.isVisible,
-      //   payload.acrossSide,
-      //   payload.info.id,
-      //   payload.info.type,
-      //   payload,
-      // );
+      const { payload } = data;
+      payload && listenElementVisibleRef.current?.(payload);
+      return;
     }
   });
 };
@@ -245,6 +223,10 @@ function EditPage() {
   const [visibleMap, setVisibleElements] = useState<Map<string, ElementInfo>>(
     new Map(),
   );
+  const listenModuleVisibleRef =
+    useRef<(info: ModuleVisibleChangeInfo) => void>(null);
+  const listenElementVisibleRef =
+    useRef<(info: ElementVisibleChangeInfo) => void>(null);
 
   // 已保存的渲染数据，用于对比修改
   const savedRenderData = useRef<RenderData>({});
@@ -294,7 +276,7 @@ function EditPage() {
     !configInited && setConfigInited(true);
   };
 
-  const listenModuleVisible = async (info: VisibleChangeInfo) => {
+  const listenModuleVisible = (info: ModuleVisibleChangeInfo) => {
     const { moduleKey, isVisible, acrossSide } = info;
     if (!moduleKey) {
       return;
@@ -317,75 +299,65 @@ function EditPage() {
     }
     setVisibleModules(newVisibleModules);
   };
+  listenModuleVisibleRef.current = listenModuleVisible;
 
   const deleteVisibleElement = (tmplElId: string) => {
     visibleMap.delete(tmplElId);
     setVisibleElements(new Map(visibleMap));
   };
 
-  const listenElementVisible = (entry: IntersectionObserverEntry) => {
-    const { isIntersecting, target, intersectionRatio } = entry;
-    const el = target as HTMLElement;
-    const { tmplElId: mergedId = '' } = el.dataset;
-
-    if (!mergedId) {
+  const listenElementVisible = (_info: ElementVisibleChangeInfo) => {
+    const { isVisible, info } = _info;
+    if (!iframeDoc.current || !info) {
       return;
     }
 
-    mergedId.split(',').forEach((tmplElId) => {
-      if (!tmplElId) {
-        return;
-      }
+    const { id } = info;
 
-      const [type] = tmplElId.split('-');
+    const el = iframeDoc.current.querySelector<HTMLElement>(
+      `[data-tmpl-el-id*="${id}"]`,
+    );
+    if (!el) {
+      return;
+    }
 
-      // into
-      if (isIntersecting && intersectionRatio >= appearThreshold) {
+    const isExist = visibleMap.has(id);
+
+    if (isVisible) {
+      // 变为可见
+
+      if (isExist) {
         // 待移除元素再次进入可见区域，取消待移除标记
-        if (visibleMap.has(tmplElId)) {
-          visibleMap.get(tmplElId)!.waitDeleteAfterOperate = false;
-          // 不要 setVisibleElements(new Map(visibleMap)) 触发重新渲染后组件的visibleMap不是同一个引用，导致操作中状态丢失
-          return;
-        }
-
-        visibleMap.set(tmplElId, {
-          id: tmplElId,
-          el,
-          type: type as ElementInfo['type'],
-        });
-        setVisibleElements(new Map(visibleMap));
+        visibleMap.get(id)!.waitDeleteAfterOperate = false;
+        // 不要 setVisibleElements(new Map(visibleMap)) 触发重新渲染后组件的visibleMap不是同一个引用，导致操作中状态丢失
         return;
       }
 
-      // out
-      if (
-        (!isIntersecting || intersectionRatio <= disappearThreshold) &&
-        visibleMap.has(tmplElId)
-      ) {
-        // --> 注释掉，这种方式不好判断什么时候移除元素，采用hover卡片判断是否操作中状态来处理
-        // 被css隐藏的不处理，处理 Swiper 这种场景
-        // const { width, height } = entry.rootBounds || {}
-        // const isHiddenByCSS = width === 0 || height === 0
-        // if (isHiddenByCSS) {
-        //   return
-        // }
+      visibleMap.set(id, {
+        ...info,
+        el,
+      });
+      setVisibleElements(new Map(visibleMap));
 
-        // 操作中不移除，添加待移除标记
-        if (visibleMap.get(tmplElId)!.operating) {
-          console.log(
-            '元素正在操作中，暂不移除 visibleMap 元素:',
-            tmplElId,
-            el,
-          );
-          visibleMap.get(tmplElId)!.waitDeleteAfterOperate = true;
-          // 不要 setVisibleElements(new Map(visibleMap)) 触发重新渲染后组件的visibleMap不是同一个引用，导致操作中状态丢失
-          return;
-        }
+      return;
+    }
 
-        deleteVisibleElement(tmplElId);
+    if (!isVisible && isExist) {
+      // 变为不可见
+
+      // 操作中不移除，添加待移除标记
+      const elInfo = visibleMap.get(id);
+      if (elInfo && elInfo.operating) {
+        console.log('元素正在操作中，暂不移除 visibleMap 元素:', id, el);
+        elInfo.waitDeleteAfterOperate = true;
+        // 不要 setVisibleElements(new Map(visibleMap)) 触发重新渲染后组件的visibleMap不是同一个引用，导致操作中状态丢失
+        return;
       }
-    });
+
+      deleteVisibleElement(id);
+    }
   };
+  listenElementVisibleRef.current = listenElementVisible;
 
   // 之前因为操作中没有移除，操作完成后再移除
   const handleOperateComplete = (tmplElId: string) => {
@@ -429,8 +401,6 @@ function EditPage() {
   }, []);
 
   useLayoutEffect(() => {
-    let observer: IntersectionObserver | null = null;
-
     const iframeEl = pageIframe.current;
     if (iframeEl) {
       const { contentWindow: win } = iframeEl;
@@ -438,24 +408,21 @@ function EditPage() {
 
       // 跨域时，后面的load事件不会触发，拿到 win对象就初始化 PostMessageBridge
       win &&
-        initMessageBridge(win, handleMessageBridgeReady, listenModuleVisible);
+        initMessageBridge(
+          win,
+          handleMessageBridgeReady,
+          listenModuleVisibleRef,
+          listenElementVisibleRef,
+        );
 
       win?.addEventListener('load', () => {
         // doc 在上面跟 win一起获取，会得到 about: blank 的初始文档，要放load这里
         const { contentDocument: doc } = iframeEl;
         iframeDoc.current = doc;
 
-        observer = handleIframeInit(win, doc!, listenElementVisible) || null;
-
         setIframeInited(true);
       });
     }
-
-    return () => {
-      if (observer) {
-        observer.disconnect();
-      }
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
