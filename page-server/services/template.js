@@ -684,6 +684,40 @@ function setUpTemplateServices(app) {
             });
         }
     });
+
+    // curl -X POST http://localhost:8880/page-server/template/recreate -H "Content-Type: application/json" -d '{"id": "rsw5x"}'
+    app.post(`${API_PREFIX}/template/recreate`, (req, res) => {
+        try {
+            const { id } = req.body;
+            if (!id) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少id',
+                });
+            }
+
+            const existError = checkTmplExist(id);
+            if (existError) {
+                return res.status(200).json(existError);
+            }
+
+            // 重新生成模板
+            renderTmpl(id, {});
+
+            res.status(200).json({
+                success: true,
+                message: '模板重新创建成功',
+                data: { id },
+            });
+        } catch (err) {
+            logRequestError(req, err);
+            res.status(200).json({
+                success: false,
+                message: `模板重新创建出错`,
+                error: err.message
+            });
+        }
+    });
 }
 
 module.exports = {
