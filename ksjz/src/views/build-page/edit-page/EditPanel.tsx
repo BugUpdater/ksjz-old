@@ -440,14 +440,14 @@ const TxtCard = (props: CardProps) => {
   const { id, el } = info;
 
   const { text: tmplText = '' } = elTmplConfig;
-  const { index, text: pageText } = elPageConfig;
+  const { index, text: pageText, leftSpace, rightSpace } = elPageConfig;
 
   const [saving, setSaving] = useState(false);
 
   const updateTextNode = (text: string) => {
     const textNode = getTmplTextNode(el, index as number);
     if (textNode) {
-      textNode.nodeValue = text;
+      textNode.nodeValue = `${leftSpace}${text}${rightSpace}`;
     }
   };
 
