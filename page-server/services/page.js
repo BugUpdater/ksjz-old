@@ -111,8 +111,13 @@ function savePageConfig(id, modifys) {
                     after: value,
                 });
             } else if (isRemoveProp) {
-                // lodash merge 的配置，只能用 null 来替换掉移除的属性，用 undefined 或 直接不用字段 merge时会被忽略
-                moduleConfig[prop] = null;
+                if (typeof tmplValue !== 'undefined') {
+                    // lodash merge 的配置，只能用 null 来替换掉移除的属性，用 undefined 或 直接不用字段 merge时会被忽略
+                    moduleConfig[prop] = null;
+                } else {
+                    // 模板无对应属性时，可以直接删除
+                    delete moduleConfig[prop];
+                }
 
                 changes.push({
                     pageType: 'page',
