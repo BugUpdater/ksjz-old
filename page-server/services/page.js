@@ -158,9 +158,6 @@ function renderPage(id) {
 
     const tmplId = pageConfig.tmplId;
 
-    /** @type {TemplateConfig} */
-    const tmplConfig = getTmplConfig(tmplId);
-
     const { siteTmplDir } = tmplPathResolve(tmplId);
     const { pageDir, sitePageDir } = pagePathResolve(id);
 
@@ -177,12 +174,9 @@ function renderPage(id) {
     /** @type {RenderPageOptions} */
     const options = {
         pageType: 'page',
+        id,
         renderData: pageConfig.data,
-        tmplId,
-        tmplConfig,
-        pageId: id,
-        pageConfig,
-        mergedPageConfig: getMergedPageConfig(id),
+        mergedConfig: getMergedPageConfig(id),
     };
     renderPageDir(pageDir, options);
 

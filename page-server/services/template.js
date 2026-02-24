@@ -510,8 +510,6 @@ function renderTmpl(id, tmplDataDiff) {
         throw new Error('未找到模板配置');
     }
 
-    const renderData = tmplDataDiff || tmplConfig.data;
-
     const {
         siteTmplDir,
         tmplDir,
@@ -522,9 +520,9 @@ function renderTmpl(id, tmplDataDiff) {
     /** @type {RenderTmplOptions} */
     const options = {
         pageType: 'tmpl',
-        renderData,
-        tmplId: id,
-        tmplConfig,
+        id,
+        renderData: tmplDataDiff || tmplConfig.data,
+        mergedConfig: tmplConfig,
     };
     renderPageDir(tmplDir, options);
 

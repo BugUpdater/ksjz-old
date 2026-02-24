@@ -1,5 +1,5 @@
 /**
- * @import { ModifierCallback, RenderData, RenderOptions } from '../JSDocTypes'
+ * @import { ModifierCallback, RenderData, RenderOptions, PageInjectCase, RenderCallbackMap } from '../JSDocTypes'
  */
 
 const fs = require("fs");
@@ -82,8 +82,8 @@ const pageInjectors = [
         // (注意判断 nodeType === 1，因为 <!DOCTYPE html> 节点 nodeName 也是 html，但 nodeType === 10 即 Node.DOCUMENT_TYPE_NODE)
         node => node.nodeType === 1 && node.nodeName.toLowerCase() === 'html',
         (options) => {
-            const { pageType, tmplId, pageId, document } = options;
-            const customScript = readCustomScript(pageType === 'tmpl' ? tmplId : pageId);
+            const { pageType, id, document } = options;
+            const customScript = readCustomScript(id);
 
             const getScriptElId = (/** @type {PageType} */ type) => `ksjz-${type}-custom-script`;
             const scriptElId = getScriptElId(pageType);
@@ -121,7 +121,7 @@ const pageInjectors = [
     [
         node => node.nodeType === 1 && node.nodeName.toLowerCase() === 'script',
         (options) => {
-            const { pageType, node, tmplConfig, mergedPageConfig } = options;
+            const { pageType, node, mergedConfig } = options;
 
             const scriptEl = /** @type {HTMLScriptElement} */ (node);
 
@@ -130,9 +130,7 @@ const pageInjectors = [
             if (scriptEl.getAttribute('id') === configScriptId) {
                 let scriptText = `\nwindow.__KSJZ_PAGE_TYPE__ = '${pageType}';\n`
 
-                scriptText += pageType === 'tmpl'
-                    ? `window.__KSJZ_TMPL_CONFIG__ = ${JSON.stringify(tmplConfig)};`
-                    : `window.__KSJZ_PAGE_CONFIG__ = ${JSON.stringify(mergedPageConfig)};`;
+                scriptText += `window.__KSJZ_${pageType.toUpperCase()}_CONFIG__ = ${JSON.stringify(mergedConfig)};`;
 
                 scriptText += `
                     (function () {
@@ -171,9 +169,7 @@ const pageConfigRenders = {
     },
 
     // 文本
-    'txt': ({ element, tmplElId, tmplConfig, renderData }) => {
-        const { data: tmplData = {} } = tmplConfig;
-
+    'txt': ({ element, tmplElId, mergedConfig, renderData }) => {
         const config = renderData[tmplElId];
 
         if (!config) {
@@ -182,7 +178,7 @@ const pageConfigRenders = {
 
         const { text: pageText = '' } = config;
 
-        const { index, leftSpace = '', rightSpace = '' } = tmplData[tmplElId] || {};
+        const { index, leftSpace = '', rightSpace = '' } = mergedConfig.data[tmplElId] || {};
 
         if (typeof index !== 'number' || index === -1) {
             return;

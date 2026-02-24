@@ -86,21 +86,23 @@
  */
 
 /**
- * @typedef {'tmpl' | 'page'} PageType
+ * @typedef {'tmpl' | 'page'} PageType 页面类型
  */
 
 /**
  * @typedef {object} RenderBaseOptions
  * @property {PageType} pageType
- * @property {RenderData} renderData
+ * @property {string} id tmplId or pageId
+ * @property {RenderData} renderData 渲染数据增量配置
+ * @property {TemplateConfig | MergedPageConfig} mergedConfig 合并后的配置，包含渲染所需的全部数据
  */
 
 /**
- * @typedef {RenderBaseOptions & {pageType: 'tmpl', tmplId: string, tmplConfig: TemplateConfig}} RenderTmplOptions
+ * @typedef {RenderBaseOptions & {pageType: 'tmpl', mergedConfig: TemplateConfig}} RenderTmplOptions
  */
 
 /**
- * @typedef {Omit<RenderTmplOptions, 'pageType'> & {pageType: 'page', pageId: string, pageConfig: PageConfig, mergedPageConfig: MergedPageConfig}} RenderPageOptions
+ * @typedef {RenderBaseOptions & {pageType: 'page', mergedConfig: MergedPageConfig}} RenderPageOptions
  */
 
 /**
