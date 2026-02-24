@@ -114,7 +114,7 @@ const localImageData = new Map<string, File>();
 interface CardProps<T = HTMLElement> extends EditPanelProps {
   cardIndex: number;
   info: ElementInfo<T>;
-  elTmplConfig: Record<string, any>;
+  elTmplConfig?: Record<string, any>;
   elPageConfig: Record<string, any>;
   updateConfig: (newConfig: Partial<ModuleConfig>) => Promise<void>;
   saveModify: () => Promise<void>;
@@ -136,7 +136,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
 
   const { id, el } = info;
 
-  const { src: tmplImgSrc = '' } = elTmplConfig;
+  const { src: tmplImgSrc = '' } = elTmplConfig || {};
   const tmplImgUrl = toAbsoluteUrl(String(tmplImgSrc), pageUrl);
 
   const { src: pageImgSrc = '' } = elPageConfig;
@@ -283,8 +283,10 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       }
       setImgDimensions({ width: 0, height: 0 });
 
-      el.setAttribute('src', tmplImgSrc);
-      updateConfig({ src: tmplImgSrc });
+      if (tmplImgSrc) {
+        el.setAttribute('src', tmplImgSrc);
+        updateConfig({ src: tmplImgSrc });
+      }
     },
     onPreview: handlePreview,
     onChange: handleChange,
@@ -359,7 +361,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       className={styles.card}
       data-tmpl-el-id={id}
       size='small'
-      title='图片'
+      title={tmplImgUrl ? '图片' : '定制图片'}
       extra={
         <Button
           type='primary'
@@ -374,32 +376,38 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      <Space className={styles.hint}>
-        <ExclamationCircleOutlined />
-        <span className={styles.hintText}>
-          选择图片时，尽量与模板图片
-          <span className={styles.bold}>尺寸</span>或
-          <span className={styles.bold}>比例</span>
-          保持一致，以达到最佳效果
-        </span>
-      </Space>
+      {tmplImgUrl && (
+        <Space className={styles.hint}>
+          <ExclamationCircleOutlined />
+          <span className={styles.hintText}>
+            选择图片时，尽量与模板图片
+            <span className={styles.bold}>尺寸</span>或
+            <span className={styles.bold}>比例</span>
+            保持一致，以达到最佳效果
+          </span>
+        </Space>
+      )}
 
       <div className={styles.imgCardContent}>
-        <div className={styles.tmplImgInfo}>
-          <div className={styles.imgContainer}>
-            <Image
-              className={styles.tmplImg}
-              alt={`image(${id})`}
-              src={tmplImgUrl}
-              fallback={DEFAULT_IMG}
-              onLoad={handleTmplImgLoad}
-            />
-          </div>
+        {tmplImgUrl && (
+          <>
+            <div className={styles.tmplImgInfo}>
+              <div className={styles.imgContainer}>
+                <Image
+                  className={styles.tmplImg}
+                  alt={`image(${id})`}
+                  src={tmplImgUrl}
+                  fallback={DEFAULT_IMG}
+                  onLoad={handleTmplImgLoad}
+                />
+              </div>
 
-          {renderDesc(tmplWidth, tmplHeight, tmplRatio)}
-        </div>
+              {renderDesc(tmplWidth, tmplHeight, tmplRatio)}
+            </div>
 
-        <ArrowRightOutlined />
+            <ArrowRightOutlined />
+          </>
+        )}
 
         <div className={styles.pageImgInfo}>
           <Upload className={styles.imgUpload} {...uploadProps}>
@@ -439,7 +447,7 @@ const TxtCard = (props: CardProps) => {
 
   const { id, el } = info;
 
-  const { text: tmplText = '' } = elTmplConfig;
+  const { text: tmplText = '' } = elTmplConfig || {};
   const {
     index,
     text: pageText,
@@ -463,6 +471,9 @@ const TxtCard = (props: CardProps) => {
   };
 
   const handleRestore = () => {
+    if (!tmplText) {
+      return;
+    }
     updateTextNode(tmplText);
     updateConfig({ text: tmplText });
   };
@@ -536,7 +547,7 @@ const TxtCard = (props: CardProps) => {
       className={styles.card}
       data-tmpl-el-id={id}
       size='small'
-      title='文本'
+      title={tmplText ? '文本' : '定制文本'}
       extra={
         <Space>
           <Button
@@ -559,7 +570,7 @@ const TxtCard = (props: CardProps) => {
             <Button
               type='link'
               size='small'
-              disabled={pageText === tmplText}
+              disabled={!tmplText || pageText === tmplText}
               icon={<FileSyncOutlined />}
               onClick={handleRestore}
             />
@@ -651,7 +662,7 @@ const VisiblePanel = (props: EditPanelProps) => {
         const elPageConfig = renderData[id] || {};
         const CardComponent = cardCompoentMap[type];
 
-        if (!elTmplConfig || !CardComponent) {
+        if (!CardComponent) {
           return null;
         }
 
