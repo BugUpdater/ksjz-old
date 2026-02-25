@@ -5,6 +5,7 @@ import { useMount, useKeyPress } from 'ahooks';
 import { getPageScript, savePageScript } from '@/services/build-page';
 import { useMonacoEditor } from '@build-page/utils/editor';
 import { addDisplayName } from '@build-page/utils/common';
+import { getPageUrl } from '@build-page/utils/url';
 
 import styles from './CustomScript.module.scss';
 
@@ -62,6 +63,14 @@ const CustomScript = () => {
           onClick={handleSave}
         >
           保存
+        </Button>
+        <Button
+          className={styles.openBtn}
+          type='link'
+          size='small'
+          onClick={() => window.open(getPageUrl(pageId))}
+        >
+          打开页面
         </Button>
       </Flex>
 
