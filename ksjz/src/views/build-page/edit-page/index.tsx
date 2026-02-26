@@ -272,7 +272,6 @@ function EditPage() {
   const [configInited, setConfigInited] = useState(false);
 
   const iframeWin = useRef<Window>(null);
-  const iframeDoc = useRef<Document>(null);
 
   const [visibleModules, setVisibleModules] = useState<string[]>([]);
 
@@ -348,19 +347,13 @@ function EditPage() {
       const { contentWindow: win } = iframeEl;
       iframeWin.current = win;
 
-      // 跨域时，后面的load事件不会触发，拿到 win对象就初始化 PostMessageBridge
+      // 跨域时，iframe win 的 load事件不会触发，拿到 win对象就初始化 PostMessageBridge
       win &&
         initMessageBridge(
           win,
           handleMessageBridgeReady,
           listenModuleVisibleRef,
         );
-
-      win?.addEventListener('load', () => {
-        // doc 在上面跟 win一起获取，会得到 about: blank 的初始文档，要放load这里
-        const { contentDocument: doc } = iframeEl;
-        iframeDoc.current = doc;
-      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -446,7 +439,6 @@ function EditPage() {
             <EditPageContext value={contextValue}>
               <EditPanel
                 iframeWin={iframeWin}
-                iframeDoc={iframeDoc}
                 timerManagerRef={timerManagerRef}
                 visibleModules={visibleModules}
               />

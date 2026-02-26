@@ -582,7 +582,6 @@ const VisiblePanel = (props: EditPanelProps) => {
 
 interface EditPanelProps {
   iframeWin: React.RefObject<Window | null>;
-  iframeDoc: React.RefObject<Document | null>;
   timerManagerRef: React.RefObject<TimerManager | null>;
   visibleModules: string[];
 }
