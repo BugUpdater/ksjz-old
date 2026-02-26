@@ -8,7 +8,7 @@ import {
 import { Card, Empty, Flex, message, Modal, Space, Spin, Tooltip } from 'antd';
 import { useBoolean, useMount } from 'ahooks';
 import { createPage, getTemplateList } from '@/services/build-page';
-import { getEditPageUrl, getTemplateUrl } from '@build-page/utils/url';
+import { getTemplateUrl } from '@build-page/utils/url';
 import {
   copyToClipboard,
   delay,
@@ -56,9 +56,9 @@ const TemplateCard: React.FC<TemplateCardProps> = ({
       setCreateTips('页面已准备完毕！稍后将打开编辑页面...');
       await delay(2000);
 
-      const editUrl = getEditPageUrl(data.id);
-      window.open(editUrl);
+      window.open(`/build-page/edit-page?id=${data.id}`);
     }
+    id;
 
     setCreateTips('');
   };

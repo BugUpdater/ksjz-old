@@ -12,15 +12,9 @@ import {
 import { Card, Empty, Flex, message, Modal, Space, Spin, Tooltip } from 'antd';
 import { useBoolean, useMount } from 'ahooks';
 import { getPageList, deletePage } from '@/services/build-page';
-import {
-  getPageUrl,
-  getEditPageUrl,
-  getDomainUrl,
-} from '@build-page/utils/url';
+import { getPageUrl, getDomainUrl } from '@build-page/utils/url';
 import {
   makeStopPropagation,
-  isDev,
-  devEditPagePath,
   copyToClipboard,
   addDisplayName,
   formatTimestamp,
@@ -51,7 +45,6 @@ const PageCard: React.FC<PageCardProps> = ({
   onRefresh,
 }) => {
   const url = domain ? getDomainUrl(domain) : getPageUrl(id);
-  const editUrl = isDev ? devEditPagePath : getEditPageUrl(id);
   const navigate = useNavigate();
 
   const navigateToPage = makeStopPropagation(() => {
@@ -64,7 +57,7 @@ const PageCard: React.FC<PageCardProps> = ({
   });
 
   const handleEditPage = makeStopPropagation(() => {
-    window.open(editUrl);
+    window.open(`/build-page/edit-page?id=${id}`);
   });
 
   const confirmDelete = async () => {

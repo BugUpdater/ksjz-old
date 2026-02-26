@@ -27,7 +27,7 @@ import {
 } from '@build-page/edit-page/EditPageContext';
 
 const pageId = getPageId();
-const pageUrl = getPageUrl(pageId, true);
+const pageUrl = getPageUrl(pageId, { isEditMode: true });
 
 let messageBridge: PostMessageBridge;
 let messageBridgeInited = false;
