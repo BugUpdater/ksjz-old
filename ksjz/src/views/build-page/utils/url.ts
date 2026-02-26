@@ -54,7 +54,11 @@ export function getPageUrl(id: string, options: GetPageUrlOptions = {}) {
       ? import.meta.env.VITE_LOCAL_TEST_PAGE
       : `${window.location.protocol}//page-${id}.ksjz.store`;
 
-  return addSearchParams(url, isEditMode ? { [EDIT_MODE_FLAG]: 1 } : {});
+  // 编辑场景下添加时间戳参数，强制预览页面每次都能拿到最新的资源，避免浏览器缓存
+  return addSearchParams(
+    url,
+    isEditMode ? { [EDIT_MODE_FLAG]: 1, _t: Date.now() } : {},
+  );
 }
 
 export function getDomainUrl(domain: string) {
