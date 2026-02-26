@@ -16,7 +16,6 @@ import {
 } from '@build-page/utils/animation';
 import PostMessageBridge, { type ActionMessage } from '@/utils/messageHandler';
 import type {
-  ElementInfo,
   ModuleConfig,
   RenderData,
   PageConfig,
@@ -49,10 +48,7 @@ type ModuleVisibleChangeInfo = VisibleChangeInfo<{
 }>;
 
 type ElementVisibleChangeInfo = VisibleChangeInfo<{
-  info: {
-    id: string;
-    type: 'img' | 'txt' | 'link';
-  };
+  tmplElId: string;
 }>;
 
 const initMessageBridge = (
@@ -96,7 +92,7 @@ const initMessageBridge = (
  */
 const getPreviewPageConfig = async () => {
   if (!messageBridgeInited) {
-    console.warn('messageBridge 未初始化完成，无法获取模块配置');
+    console.warn('messageBridge 未初始化完成');
     return {};
   }
 
@@ -115,7 +111,7 @@ const setPreviewPageModuleConfig = async (
   moduleConfig: Record<string, any>,
 ) => {
   if (!messageBridgeInited) {
-    console.warn('messageBridge 未初始化完成，无法设置模块配置');
+    console.warn('messageBridge 未初始化完成');
     return;
   }
 
@@ -123,6 +119,80 @@ const setPreviewPageModuleConfig = async (
     type: 'KSJZ_ACTION',
     actionType: 'SET_RENDER_DATA',
     payload: { moduleKey, moduleConfig },
+  });
+};
+
+/**
+ * 设置预览页面的元素属性
+ */
+const setPreviewPageElAttribute = async (
+  tmplElId: string,
+  attr: string,
+  value: any,
+) => {
+  if (!messageBridgeInited) {
+    console.warn('messageBridge 未初始化完成');
+    return;
+  }
+
+  await messageBridge.send<ActionMessage>({
+    type: 'KSJZ_ACTION',
+    actionType: 'SET_ELEMENT_ATTRIBUTE',
+    payload: { tmplElId, attr, value },
+  });
+};
+
+/**
+ * 设置预览页面的文本节点值
+ */
+const setPreviewPageTextNodeValue = async (
+  tmplElId: string,
+  index: number,
+  text: string,
+) => {
+  if (!messageBridgeInited) {
+    console.warn('messageBridge 未初始化完成');
+    return;
+  }
+
+  await messageBridge.send<ActionMessage>({
+    type: 'KSJZ_ACTION',
+    actionType: 'SET_TEXT_NODE_VALUE',
+    payload: { tmplElId, index, text },
+  });
+};
+
+/**
+ * 设置预览页面的高亮框
+ */
+const setPreviewPageHighlightRect = async (
+  tmplElId: string,
+  textNodeIndex?: number,
+) => {
+  if (!messageBridgeInited) {
+    console.warn('messageBridge 未初始化完成');
+    return;
+  }
+
+  await messageBridge.send<ActionMessage>({
+    type: 'KSJZ_ACTION',
+    actionType: 'ADD_HIGHLIGHT_RECT',
+    payload: { tmplElId, textNodeIndex },
+  });
+};
+
+/**
+ * 移除预览页面的高亮框
+ */
+const removePreviewPageHighlightRect = async () => {
+  if (!messageBridgeInited) {
+    console.warn('messageBridge 未初始化完成');
+    return;
+  }
+
+  await messageBridge.send<ActionMessage>({
+    type: 'KSJZ_ACTION',
+    actionType: 'REMOVE_ALL_HIGHLIGHT_RECT',
   });
 };
 
@@ -219,10 +289,10 @@ function EditPage() {
 
   const iframeWin = useRef<Window>(null);
   const iframeDoc = useRef<Document>(null);
-  const [iframeInited, setIframeInited] = useState(false);
-  const [visibleMap, setVisibleElements] = useState<Map<string, ElementInfo>>(
-    new Map(),
-  );
+
+  const [visibleModules, setVisibleModules] = useState<string[]>([]);
+  const [visibleElements, setVisibleElements] = useState<string[]>([]);
+
   const listenModuleVisibleRef =
     useRef<(info: ModuleVisibleChangeInfo) => void>(null);
   const listenElementVisibleRef =
@@ -242,8 +312,6 @@ function EditPage() {
     pageModifysRef.current = modifys;
     setPageModifys(modifys);
   };
-
-  const [visibleModules, setVisibleModules] = useState<string[]>([]);
 
   const handleMessageBridgeReady = async () => {
     if (renderData) {
@@ -276,115 +344,43 @@ function EditPage() {
     !configInited && setConfigInited(true);
   };
 
-  const listenModuleVisible = (info: ModuleVisibleChangeInfo) => {
-    const { moduleKey, isVisible, acrossSide } = info;
-    if (!moduleKey) {
-      return;
-    }
+  const getListenVisibleCallback = (targetType: 'module' | 'element') => {
+    const list = targetType === 'module' ? visibleModules : visibleElements;
+    const setList =
+      targetType === 'module' ? setVisibleModules : setVisibleElements;
 
-    const index = visibleModules.indexOf(moduleKey);
-    const isExist = index !== -1;
-
-    const newVisibleModules = [...visibleModules];
-    if (isVisible && !isExist) {
-      // 变为可见
-      if (acrossSide === 'top') {
-        newVisibleModules.unshift(moduleKey);
-      } else {
-        newVisibleModules.push(moduleKey);
-      }
-    } else if (!isVisible && isExist) {
-      // 变为不可见
-      newVisibleModules.splice(index, 1);
-    }
-    setVisibleModules(newVisibleModules);
-  };
-  listenModuleVisibleRef.current = listenModuleVisible;
-
-  const deleteVisibleElement = (tmplElId: string) => {
-    visibleMap.delete(tmplElId);
-    setVisibleElements(new Map(visibleMap));
-  };
-
-  const listenElementVisible = (_info: ElementVisibleChangeInfo) => {
-    const { isVisible, info } = _info;
-    if (!iframeDoc.current || !info) {
-      return;
-    }
-
-    const { id } = info;
-
-    const el = iframeDoc.current.querySelector<HTMLElement>(
-      `[data-tmpl-el-id*="${id}"]`,
-    );
-    if (!el) {
-      return;
-    }
-
-    const isExist = visibleMap.has(id);
-
-    if (isVisible) {
-      // 变为可见
-
-      if (isExist) {
-        // 待移除元素再次进入可见区域，取消待移除标记
-        visibleMap.get(id)!.waitDeleteAfterOperate = false;
-        // 不要 setVisibleElements(new Map(visibleMap)) 触发重新渲染后组件的visibleMap不是同一个引用，导致操作中状态丢失
+    return (info: ModuleVisibleChangeInfo | ElementVisibleChangeInfo) => {
+      const key =
+        targetType === 'module'
+          ? (info as ModuleVisibleChangeInfo).moduleKey
+          : (info as ElementVisibleChangeInfo).tmplElId;
+      if (!key) {
         return;
       }
 
-      visibleMap.set(id, {
-        ...info,
-        el,
-      });
-      setVisibleElements(new Map(visibleMap));
+      const index = list.indexOf(key);
+      const isExist = index !== -1;
 
-      return;
-    }
+      const newList = [...list];
 
-    if (!isVisible && isExist) {
-      // 变为不可见
-
-      // 操作中不移除，添加待移除标记
-      const elInfo = visibleMap.get(id);
-      if (elInfo && elInfo.operating) {
-        console.log('元素正在操作中，暂不移除 visibleMap 元素:', id, el);
-        elInfo.waitDeleteAfterOperate = true;
-        // 不要 setVisibleElements(new Map(visibleMap)) 触发重新渲染后组件的visibleMap不是同一个引用，导致操作中状态丢失
-        return;
+      const { isVisible, acrossSide } = info;
+      if (isVisible && !isExist) {
+        // 变为可见
+        if (acrossSide === 'top') {
+          newList.unshift(key);
+        } else {
+          newList.push(key);
+        }
+      } else if (!isVisible && isExist) {
+        // 变为不可见
+        newList.splice(index, 1);
       }
-
-      deleteVisibleElement(id);
-    }
-  };
-  listenElementVisibleRef.current = listenElementVisible;
-
-  // 之前因为操作中没有移除，操作完成后再移除
-  const handleOperateComplete = (tmplElId: string) => {
-    const info = visibleMap.get(tmplElId);
-    if (info && info.waitDeleteAfterOperate) {
-      console.log('操作完成，移除 visibleMap 元素:', tmplElId, info.el);
-      deleteVisibleElement(tmplElId);
-    }
-  };
-
-  // 实测发现有 operating 为 false 且 waitDeleteAfterOperate 为 true 的元素没有成功移除
-  // 原因不明，增加定时器定时检查
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const deadElements = [...visibleMap.values()].filter(
-        (info) => !info.operating && info.waitDeleteAfterOperate,
-      );
-      deadElements.forEach((info) => {
-        deleteVisibleElement(info.id);
-      });
-    }, 500);
-
-    return () => {
-      clearInterval(timer);
+      setList(newList);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  };
+
+  listenModuleVisibleRef.current = getListenVisibleCallback('module');
+  listenElementVisibleRef.current = getListenVisibleCallback('element');
 
   useEffect(() => {
     const iframeEl = pageIframe.current;
@@ -419,8 +415,6 @@ function EditPage() {
         // doc 在上面跟 win一起获取，会得到 about: blank 的初始文档，要放load这里
         const { contentDocument: doc } = iframeEl;
         iframeDoc.current = doc;
-
-        setIframeInited(true);
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -489,6 +483,10 @@ function EditPage() {
     pageModifys,
     handleModuleConfigChange,
     handleSavePage,
+    setPreviewPageElAttribute,
+    setPreviewPageTextNodeValue,
+    setPreviewPageHighlightRect,
+    removePreviewPageHighlightRect,
   };
 
   return (
@@ -499,15 +497,14 @@ function EditPage() {
         </Splitter.Panel>
 
         <Splitter.Panel collapsible defaultSize={500} min={500} max={'80%'}>
-          {iframeInited && configInited && renderData ? (
+          {configInited && renderData ? (
             <EditPageContext value={contextValue}>
               <EditPanel
                 iframeWin={iframeWin}
                 iframeDoc={iframeDoc}
-                visibleMap={visibleMap}
                 timerManagerRef={timerManagerRef}
                 visibleModules={visibleModules}
-                onOperateComplete={handleOperateComplete}
+                visibleElements={visibleElements}
               />
             </EditPageContext>
           ) : (

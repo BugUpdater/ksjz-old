@@ -21,6 +21,21 @@ export interface IEditPageContext {
     moduleConfig: T,
   ) => Promise<void>;
   handleSavePage: (moduleKey?: string) => Promise<void>;
+  setPreviewPageElAttribute: (
+    tmplElId: string,
+    attr: string,
+    value: any,
+  ) => Promise<void>;
+  setPreviewPageTextNodeValue: (
+    tmplElId: string,
+    index: number,
+    text: string,
+  ) => Promise<void>;
+  setPreviewPageHighlightRect: (
+    tmplElId: string,
+    textNodeIndex?: number,
+  ) => Promise<void>;
+  removePreviewPageHighlightRect: () => Promise<void>;
 }
 
 export const EditPageContext = createContext<IEditPageContext>(

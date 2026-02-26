@@ -19,15 +19,3 @@
 }
 
 /* hover-clear-input hover 状态才显示 清除图片 的 按钮样式 -------- end */
-
-.tmpl-el-highlight-rect {
-  position: fixed;
-  border: 2px solid red;
-  background: rgba(255, 0, 0, 0.1);
-  pointer-events: none;
-  z-index: 99999;
-
-  /* 显示空文本节点 */
-  min-width: 1rem;
-  min-height: 1rem;
-}

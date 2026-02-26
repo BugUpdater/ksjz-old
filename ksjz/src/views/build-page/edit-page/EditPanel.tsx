@@ -22,19 +22,9 @@ import { toAbsoluteUrl, isBlobUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
 import type { TimerManager } from '@build-page/utils/animation';
-import {
-  addHighlightRect,
-  getMultiLineTextRects,
-  removeAllHighlightRect,
-} from '@build-page/utils/dom';
 import { useEditPageContext } from '@build-page/edit-page/EditPageContext';
 
-import type {
-  ElementInfo,
-  ModuleConfig,
-  ModuleProps,
-  PageConfig,
-} from '@build-page/types';
+import type { ElementType, ModuleConfig, ModuleProps } from '@build-page/types';
 import {
   ArrowRightOutlined,
   ExclamationCircleOutlined,
@@ -49,92 +39,38 @@ import VideoGlightbox from './modules/VideoGlightbox';
 
 const { TextArea } = Input;
 
-const getTmplTextNode = (el: HTMLElement, index: number) => {
-  if (typeof index !== 'number' || index === -1) {
-    return null;
-  }
-
-  const textNode = el.childNodes[index] as Text;
-  return textNode;
-};
-
-const formatElementList = (
-  visibleMap: Map<string, ElementInfo>,
-  pageConfig: PageConfig,
-) => {
-  const list = [...visibleMap.values()];
-
-  const getTargetEl = (info: ElementInfo) => {
-    const { id, el, type } = info;
-    if (type === 'txt') {
-      const { index } = pageConfig.data[id] || {};
-      return getTmplTextNode(el, index as number);
-    }
-    return el;
-  };
-
-  list.sort((info1, info2) => {
-    const el1 = getTargetEl(info1);
-    const el2 = getTargetEl(info2);
-    if (!el1 || !el2) {
-      return 0;
-    }
-
-    // Node.DOCUMENT_POSITION_FOLLOWING --> el2 在 el1 之后 --> 保持不变(return -1)，反之交换(return 1)
-    return el1.compareDocumentPosition(el2) &
-      4 /** Node.DOCUMENT_POSITION_FOLLOWING */
-      ? -1
-      : 1;
-  });
-
-  // 将正在操作中的元素尽量固定在刚操作时的位置上
-  const orderedList = list.filter(
-    (info) => typeof info.cardIndexWhenOperate !== 'number',
-  );
-  const operatingItems = list.filter(
-    (info) => typeof info.cardIndexWhenOperate === 'number',
-  );
-  operatingItems.forEach((info) => {
-    const insertIndex = Math.min(
-      info.cardIndexWhenOperate as number,
-      orderedList.length,
-    );
-    orderedList.splice(insertIndex, 0, info);
-  });
-
-  return orderedList;
-};
-
 /**
  * 本地图片数据缓存
  * @note <本地blob:链接, File>
  */
 const localImageData = new Map<string, File>();
 
-interface CardProps<T = HTMLElement> extends EditPanelProps {
-  cardIndex: number;
-  info: ElementInfo<T>;
+interface CardProps extends EditPanelProps {
+  id: string;
   elTmplConfig?: Record<string, any>;
   elPageConfig: Record<string, any>;
   updateConfig: (newConfig: Partial<ModuleConfig>) => Promise<void>;
   saveModify: () => Promise<void>;
+  setElAttribute: (attr: string, value: any) => Promise<void>;
+  setTextNodeValue: (index: number, text: string) => Promise<void>;
+  setHighlightRect: (textNodeIndex?: number) => Promise<void>;
+  removeHighlightRect: () => Promise<void>;
 }
 
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
 
-const ImgCard = (props: CardProps<HTMLImageElement>) => {
+const ImgCard = (props: CardProps) => {
   const {
     elTmplConfig,
     elPageConfig,
-    info,
-    visibleMap,
-    cardIndex,
+    id,
     updateConfig,
     saveModify,
+    setElAttribute,
+    setHighlightRect,
+    removeHighlightRect,
   } = props;
   const { pageUrl, pageModifys } = useEditPageContext();
-
-  const { id, el } = info;
 
   const { src: tmplImgSrc = '' } = elTmplConfig || {};
   const tmplImgUrl = toAbsoluteUrl(String(tmplImgSrc), pageUrl);
@@ -209,7 +145,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       return fileList;
     });
 
-    el.setAttribute('src', url);
+    setElAttribute('src', url);
     await updateConfig({ src: url });
   };
 
@@ -266,7 +202,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       const dimensions = await getImageDimensions(localUrl);
       setImgDimensions(dimensions);
 
-      el.setAttribute('src', localUrl);
+      setElAttribute('src', localUrl);
       updateConfig({ src: localUrl });
 
       return false;
@@ -284,7 +220,7 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
       setImgDimensions({ width: 0, height: 0 });
 
       if (tmplImgSrc) {
-        el.setAttribute('src', tmplImgSrc);
+        setElAttribute('src', tmplImgSrc);
         updateConfig({ src: tmplImgSrc });
       }
     },
@@ -309,33 +245,13 @@ const ImgCard = (props: CardProps<HTMLImageElement>) => {
     });
   };
 
-  const deleteOperatingTimer = useRef<NodeJS.Timeout | null>(null);
-
   const handleMouseEnter: React.MouseEventHandler<HTMLDivElement> = () => {
-    console.log('ImgCard mouse in id:', id);
-    if (deleteOperatingTimer.current) {
-      clearTimeout(deleteOperatingTimer.current);
-      deleteOperatingTimer.current = null;
-    }
-
-    // 标记操作中，锁定元素，防止元素被移除
-    visibleMap.get(id)!.operating = true;
-    visibleMap.get(id)!.cardIndexWhenOperate = cardIndex;
-
-    addHighlightRect(el.getBoundingClientRect());
+    console.log('mouse in id:', id);
+    setHighlightRect();
   };
 
   const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
-    // 3秒延迟取消操作中标记，通知父组件操作完成，由父组件决定是否移除元素(如果元素再次进入可见区域则不移除)
-    deleteOperatingTimer.current && clearTimeout(deleteOperatingTimer.current);
-    deleteOperatingTimer.current = setTimeout(() => {
-      console.log('ImgCard mouse out id:', id);
-      visibleMap.get(id)!.operating = false;
-      visibleMap.get(id)!.cardIndexWhenOperate = undefined;
-      props.onOperateComplete?.(id);
-    }, 2000);
-
-    removeAllHighlightRect();
+    removeHighlightRect();
   };
 
   const renderDesc = (
@@ -437,15 +353,14 @@ const TxtCard = (props: CardProps) => {
   const {
     elTmplConfig,
     elPageConfig,
-    info,
-    visibleMap,
-    cardIndex,
+    id,
     updateConfig,
     saveModify,
+    setTextNodeValue,
+    setHighlightRect,
+    removeHighlightRect,
   } = props;
   const { pageModifys } = useEditPageContext();
-
-  const { id, el } = info;
 
   const { text: tmplText = '' } = elTmplConfig || {};
   const {
@@ -458,10 +373,7 @@ const TxtCard = (props: CardProps) => {
   const [saving, setSaving] = useState(false);
 
   const updateTextNode = (text: string) => {
-    const textNode = getTmplTextNode(el, index as number);
-    if (textNode) {
-      textNode.nodeValue = `${leftSpace}${text}${rightSpace}`;
-    }
+    setTextNodeValue(index as number, `${leftSpace}${text}${rightSpace}`);
   };
 
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -492,54 +404,13 @@ const TxtCard = (props: CardProps) => {
     setSaving(false);
   };
 
-  const deleteOperatingTimer = useRef<NodeJS.Timeout | null>(null);
-
   const handleMouseEnter: React.MouseEventHandler<HTMLDivElement> = () => {
-    console.log('ImgCard mouse in id:', id);
-    if (deleteOperatingTimer.current) {
-      clearTimeout(deleteOperatingTimer.current);
-      deleteOperatingTimer.current = null;
-    }
-
-    // 标记操作中，锁定元素，防止元素被移除
-    visibleMap.get(id)!.operating = true;
-    visibleMap.get(id)!.cardIndexWhenOperate = cardIndex;
-
-    const textNode = getTmplTextNode(el, index as number);
-    if (textNode) {
-      const rects = getMultiLineTextRects(textNode);
-      if (rects.length) {
-        rects.forEach((rect) => addHighlightRect(rect));
-      } else {
-        // 空节点，取前后兄弟元素的中点作为位置(无兄弟元素以父元素兜底)，宽高按样式取最小宽度和最小高度
-        const parentRect = textNode.parentElement!.getBoundingClientRect();
-        const prevRect =
-          textNode.previousElementSibling?.getBoundingClientRect();
-        const nextRect = textNode.nextElementSibling?.getBoundingClientRect();
-        const prevRight = prevRect ? prevRect.right : parentRect.left;
-        const prevBottom = prevRect ? prevRect.bottom : parentRect.top;
-        const nextLeft = nextRect ? nextRect.left : parentRect.right;
-        const nextTop = nextRect ? nextRect.top : parentRect.bottom;
-
-        addHighlightRect({
-          left: (prevRight + nextLeft) / 2,
-          top: (prevBottom + nextTop) / 2,
-        } as DOMRect);
-      }
-    }
+    console.log('mouse in id:', id);
+    setHighlightRect(index as number);
   };
 
   const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
-    // 3秒延迟取消操作中标记，通知父组件操作完成，由父组件决定是否移除元素(如果元素再次进入可见区域则不移除)
-    deleteOperatingTimer.current && clearTimeout(deleteOperatingTimer.current);
-    deleteOperatingTimer.current = setTimeout(() => {
-      console.log('ImgCard mouse out id:', id);
-      visibleMap.get(id)!.operating = false;
-      visibleMap.get(id)!.cardIndexWhenOperate = undefined;
-      props.onOperateComplete?.(id);
-    }, 2000);
-
-    removeAllHighlightRect();
+    removeHighlightRect();
   };
 
   return (
@@ -598,29 +469,29 @@ const moduleCompoentMap: Record<
   'video-glightbox': VideoGlightbox,
 };
 
-const cardCompoentMap: Record<
-  ElementInfo['type'],
-  (props: CardProps<never>) => JSX.Element
-> = {
-  // 图片
-  img: ImgCard,
-  // 文本
-  txt: TxtCard,
-  // 链接
-  link: (props: CardProps) => <div>link element: {props.info.id}</div>,
-};
+const cardCompoentMap: Record<ElementType, (props: CardProps) => JSX.Element> =
+  {
+    // 图片
+    img: ImgCard,
+    // 文本
+    txt: TxtCard,
+    // 链接
+    link: (props: CardProps) => <div>link element: {props.id}</div>,
+  };
 
 const VisiblePanel = (props: EditPanelProps) => {
-  const { visibleMap, visibleModules } = props;
+  const { visibleModules, visibleElements } = props;
   const {
     tmplConfig,
-    pageConfig,
     renderData,
     handleModuleConfigChange,
     handleSavePage,
-  } = useEditPageContext();
 
-  const visibleElements = formatElementList(visibleMap, pageConfig);
+    setPreviewPageElAttribute,
+    setPreviewPageTextNodeValue,
+    setPreviewPageHighlightRect,
+    removePreviewPageHighlightRect,
+  } = useEditPageContext();
 
   if (!visibleElements.length && !visibleModules.length) {
     return <Empty styles={{ image: { marginTop: 64 } }} />;
@@ -656,35 +527,45 @@ const VisiblePanel = (props: EditPanelProps) => {
         );
       })}
 
-      {visibleElements.map((info, index) => {
-        const { type, id } = info;
-        const elTmplConfig = tmplConfig.data[id];
-        const elPageConfig = renderData[id] || {};
-        const CardComponent = cardCompoentMap[type];
+      {visibleElements.map((tmplElId) => {
+        const elTmplConfig = tmplConfig.data[tmplElId];
+        const elPageConfig = renderData[tmplElId] || {};
+        const [type] = tmplElId.split('-');
+        const CardComponent = cardCompoentMap[type as ElementType];
 
         if (!CardComponent) {
           return null;
         }
 
         const updateConfig = (newConfig: Partial<ModuleConfig>) => {
-          return handleModuleConfigChange(id, {
+          return handleModuleConfigChange(tmplElId, {
             ...elPageConfig,
             ...newConfig,
           });
         };
 
-        const saveModify = () => handleSavePage(id);
+        const saveModify = () => handleSavePage(tmplElId);
+        const setElAttribute = (attr: string, value: any) =>
+          setPreviewPageElAttribute(tmplElId, attr, value);
+        const setTextNodeValue = (index: number, text: string) =>
+          setPreviewPageTextNodeValue(tmplElId, index, text);
+        const setHighlightRect = (textNodeIndex?: number) =>
+          setPreviewPageHighlightRect(tmplElId, textNodeIndex);
+        const removeHighlightRect = () => removePreviewPageHighlightRect();
 
         return (
           <CardComponent
-            key={id}
+            key={tmplElId}
             {...props}
-            cardIndex={index}
-            info={info as Parameters<typeof CardComponent>[0]['info']}
+            id={tmplElId}
             elTmplConfig={elTmplConfig}
             elPageConfig={elPageConfig}
             updateConfig={updateConfig}
             saveModify={saveModify}
+            setElAttribute={setElAttribute}
+            setTextNodeValue={setTextNodeValue}
+            setHighlightRect={setHighlightRect}
+            removeHighlightRect={removeHighlightRect}
           />
         );
       })}
@@ -695,17 +576,16 @@ const VisiblePanel = (props: EditPanelProps) => {
 interface EditPanelProps {
   iframeWin: React.RefObject<Window | null>;
   iframeDoc: React.RefObject<Document | null>;
-  visibleMap: Map<string, ElementInfo>;
   timerManagerRef: React.RefObject<TimerManager | null>;
   visibleModules: string[];
-  onOperateComplete?: (tmplElId: string) => void;
+  visibleElements: string[];
 }
 
 function EditPanel(props: EditPanelProps) {
-  const { visibleMap, timerManagerRef } = props;
+  const { timerManagerRef, visibleModules, visibleElements } = props;
   const { pageId, tmplConfig, pageConfig, pageModifys } = useEditPageContext();
 
-  const [fixedList, setFixedList] = useState<ElementInfo[]>([]);
+  const [fixedList, setFixedList] = useState<string[]>([]);
   const [disabledStopAnimate, setDisabledStopAnimate] = useState(false);
 
   useMount(() => {
@@ -746,7 +626,8 @@ function EditPanel(props: EditPanelProps) {
   }, [props]);
 
   function test() {
-    console.log('visibleMap:', visibleMap);
+    console.log('visibleModules:', visibleModules);
+    console.log('visibleElements:', visibleElements);
     console.log('tmplConfig:', tmplConfig);
     console.log('pageConfig:', pageConfig);
     console.log('pageModifys:', pageModifys);
@@ -796,7 +677,8 @@ function EditPanel(props: EditPanelProps) {
 
       {isDev && (
         <Button onClick={test} className={styles.testBtn}>
-          visibleMap.size: {visibleMap.size}
+          visibleModules.length: {visibleModules.length} --
+          visibleElements.length: {visibleElements.length}
         </Button>
       )}
     </div>
