@@ -1,4 +1,5 @@
 import { isDev } from './common';
+import { EDIT_MODE_FLAG } from './const';
 
 export function toAbsoluteUrl(url: string, baseUrl?: string): string {
   if (!url) {
@@ -53,7 +54,7 @@ export function getPageUrl(id: string, options: GetPageUrlOptions = {}) {
       ? import.meta.env.VITE_LOCAL_TEST_PAGE
       : `${window.location.protocol}//page-${id}.ksjz.store`;
 
-  return addSearchParams(url, isEditMode ? { ksjz_edit_mode: 1 } : {});
+  return addSearchParams(url, isEditMode ? { [EDIT_MODE_FLAG]: 1 } : {});
 }
 
 export function getDomainUrl(domain: string) {
