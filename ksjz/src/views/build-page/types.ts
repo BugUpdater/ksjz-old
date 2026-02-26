@@ -73,4 +73,6 @@ export interface ModuleProps<C extends ModuleConfig = ModuleConfig> {
   config: C;
   updateConfig: <T = C>(newConfig: Partial<T>) => Promise<void>;
   saveModify: () => Promise<void>;
+  setHighlightRect: () => Promise<void>;
+  removeHighlightRect: () => Promise<void>;
 }

@@ -17,7 +17,7 @@ import {
   Flex,
   Tooltip,
 } from 'antd';
-import { isDev } from '@build-page/utils/common';
+import { isDev, isPageModule } from '@build-page/utils/common';
 import { toAbsoluteUrl, isBlobUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
@@ -480,7 +480,7 @@ const cardCompoentMap: Record<ElementType, (props: CardProps) => JSX.Element> =
   };
 
 const VisiblePanel = (props: EditPanelProps) => {
-  const { visibleModules, visibleElements } = props;
+  const { visibleModules } = props;
   const {
     tmplConfig,
     renderData,
@@ -493,41 +493,48 @@ const VisiblePanel = (props: EditPanelProps) => {
     removePreviewPageHighlightRect,
   } = useEditPageContext();
 
-  if (!visibleElements.length && !visibleModules.length) {
+  if (!visibleModules.length) {
     return <Empty styles={{ image: { marginTop: 64 } }} />;
   }
 
   return (
     <div>
       {visibleModules.map((moduleKey) => {
-        const config = renderData[moduleKey];
-        const [type] = moduleKey.split('__');
-        const ModuleCompoent = moduleCompoentMap[type];
+        if (isPageModule(moduleKey)) {
+          const config = renderData[moduleKey];
+          const [type] = moduleKey.split('__');
+          const ModuleCompoent = moduleCompoentMap[type];
 
-        if (!config || !ModuleCompoent) {
-          return null;
+          if (!config || !ModuleCompoent) {
+            return null;
+          }
+
+          const updateConfig = (newConfig: Partial<ModuleConfig>) => {
+            return handleModuleConfigChange(moduleKey, {
+              ...config,
+              ...newConfig,
+            });
+          };
+
+          const saveModify = () => handleSavePage(moduleKey);
+          const setHighlightRect = () => setPreviewPageHighlightRect(moduleKey);
+          const removeHighlightRect = () => removePreviewPageHighlightRect();
+
+          return (
+            <ModuleCompoent
+              key={moduleKey}
+              config={config}
+              updateConfig={updateConfig}
+              saveModify={saveModify}
+              setHighlightRect={setHighlightRect}
+              removeHighlightRect={removeHighlightRect}
+            />
+          );
         }
 
-        const updateConfig = (newConfig: Partial<ModuleConfig>) => {
-          return handleModuleConfigChange(moduleKey, {
-            ...config,
-            ...newConfig,
-          });
-        };
+        // 元素类型
+        const tmplElId = moduleKey;
 
-        const saveModify = () => handleSavePage(moduleKey);
-
-        return (
-          <ModuleCompoent
-            key={moduleKey}
-            config={config}
-            updateConfig={updateConfig}
-            saveModify={saveModify}
-          />
-        );
-      })}
-
-      {visibleElements.map((tmplElId) => {
         const elTmplConfig = tmplConfig.data[tmplElId];
         const elPageConfig = renderData[tmplElId] || {};
         const [type] = tmplElId.split('-');
@@ -578,11 +585,10 @@ interface EditPanelProps {
   iframeDoc: React.RefObject<Document | null>;
   timerManagerRef: React.RefObject<TimerManager | null>;
   visibleModules: string[];
-  visibleElements: string[];
 }
 
 function EditPanel(props: EditPanelProps) {
-  const { timerManagerRef, visibleModules, visibleElements } = props;
+  const { timerManagerRef, visibleModules } = props;
   const { pageId, tmplConfig, pageConfig, pageModifys } = useEditPageContext();
 
   const [fixedList, setFixedList] = useState<string[]>([]);
@@ -627,7 +633,6 @@ function EditPanel(props: EditPanelProps) {
 
   function test() {
     console.log('visibleModules:', visibleModules);
-    console.log('visibleElements:', visibleElements);
     console.log('tmplConfig:', tmplConfig);
     console.log('pageConfig:', pageConfig);
     console.log('pageModifys:', pageModifys);
@@ -677,8 +682,7 @@ function EditPanel(props: EditPanelProps) {
 
       {isDev && (
         <Button onClick={test} className={styles.testBtn}>
-          visibleModules.length: {visibleModules.length} --
-          visibleElements.length: {visibleElements.length}
+          visibleModules.length: {visibleModules.length}
         </Button>
       )}
     </div>

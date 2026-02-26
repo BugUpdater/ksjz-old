@@ -36,29 +36,18 @@ const pageUrl = getPageUrl(pageId, true);
 let messageBridge: PostMessageBridge;
 let messageBridgeInited = false;
 
-type VisibleChangeInfo<T extends Record<string, any> = object> = {
+interface VisibleChangeInfo {
+  list: string[];
   isVisible: boolean;
   acrossSide: string;
-} & {
-  [P in keyof T]: T[P];
-};
-
-type ModuleVisibleChangeInfo = VisibleChangeInfo<{
-  moduleKey: string;
-}>;
-
-type ElementVisibleChangeInfo = VisibleChangeInfo<{
-  tmplElId: string;
-}>;
+  key: string;
+}
 
 const initMessageBridge = (
   win: Window,
   handleMessageBridgeReady: () => void,
   listenModuleVisibleRef: React.RefObject<
-    ((info: ModuleVisibleChangeInfo) => void) | null
-  >,
-  listenElementVisibleRef: React.RefObject<
-    ((info: ElementVisibleChangeInfo) => void) | null
+    ((info: VisibleChangeInfo) => void) | null
   >,
 ) => {
   if (!win || messageBridge) {
@@ -76,12 +65,6 @@ const initMessageBridge = (
     if (data.actionType === 'MODULE_VISIBLE_CHANGE') {
       const { payload } = data;
       payload && listenModuleVisibleRef.current?.(payload);
-      return;
-    }
-
-    if (data.actionType === 'ELEMENT_VISIBLE_CHANGE') {
-      const { payload } = data;
-      payload && listenElementVisibleRef.current?.(payload);
       return;
     }
   });
@@ -166,7 +149,7 @@ const setPreviewPageTextNodeValue = async (
  * 设置预览页面的高亮框
  */
 const setPreviewPageHighlightRect = async (
-  tmplElId: string,
+  key: string,
   textNodeIndex?: number,
 ) => {
   if (!messageBridgeInited) {
@@ -174,10 +157,11 @@ const setPreviewPageHighlightRect = async (
     return;
   }
 
+  const keyField = isPageModule(key) ? 'moduleKey' : 'tmplElId';
   await messageBridge.send<ActionMessage>({
     type: 'KSJZ_ACTION',
     actionType: 'ADD_HIGHLIGHT_RECT',
-    payload: { tmplElId, textNodeIndex },
+    payload: { [keyField]: key, textNodeIndex },
   });
 };
 
@@ -291,12 +275,12 @@ function EditPage() {
   const iframeDoc = useRef<Document>(null);
 
   const [visibleModules, setVisibleModules] = useState<string[]>([]);
-  const [visibleElements, setVisibleElements] = useState<string[]>([]);
 
   const listenModuleVisibleRef =
-    useRef<(info: ModuleVisibleChangeInfo) => void>(null);
-  const listenElementVisibleRef =
-    useRef<(info: ElementVisibleChangeInfo) => void>(null);
+    useRef<(info: VisibleChangeInfo) => void>(null);
+
+  listenModuleVisibleRef.current = (info: VisibleChangeInfo) =>
+    setVisibleModules(info.list);
 
   // 已保存的渲染数据，用于对比修改
   const savedRenderData = useRef<RenderData>({});
@@ -344,44 +328,6 @@ function EditPage() {
     !configInited && setConfigInited(true);
   };
 
-  const getListenVisibleCallback = (targetType: 'module' | 'element') => {
-    const list = targetType === 'module' ? visibleModules : visibleElements;
-    const setList =
-      targetType === 'module' ? setVisibleModules : setVisibleElements;
-
-    return (info: ModuleVisibleChangeInfo | ElementVisibleChangeInfo) => {
-      const key =
-        targetType === 'module'
-          ? (info as ModuleVisibleChangeInfo).moduleKey
-          : (info as ElementVisibleChangeInfo).tmplElId;
-      if (!key) {
-        return;
-      }
-
-      const index = list.indexOf(key);
-      const isExist = index !== -1;
-
-      const newList = [...list];
-
-      const { isVisible, acrossSide } = info;
-      if (isVisible && !isExist) {
-        // 变为可见
-        if (acrossSide === 'top') {
-          newList.unshift(key);
-        } else {
-          newList.push(key);
-        }
-      } else if (!isVisible && isExist) {
-        // 变为不可见
-        newList.splice(index, 1);
-      }
-      setList(newList);
-    };
-  };
-
-  listenModuleVisibleRef.current = getListenVisibleCallback('module');
-  listenElementVisibleRef.current = getListenVisibleCallback('element');
-
   useEffect(() => {
     const iframeEl = pageIframe.current;
     if (iframeEl) {
@@ -408,7 +354,6 @@ function EditPage() {
           win,
           handleMessageBridgeReady,
           listenModuleVisibleRef,
-          listenElementVisibleRef,
         );
 
       win?.addEventListener('load', () => {
@@ -504,7 +449,6 @@ function EditPage() {
                 iframeDoc={iframeDoc}
                 timerManagerRef={timerManagerRef}
                 visibleModules={visibleModules}
-                visibleElements={visibleElements}
               />
             </EditPageContext>
           ) : (

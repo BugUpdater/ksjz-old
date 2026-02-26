@@ -32,7 +32,7 @@ export interface IEditPageContext {
     text: string,
   ) => Promise<void>;
   setPreviewPageHighlightRect: (
-    tmplElId: string,
+    key: string,
     textNodeIndex?: number,
   ) => Promise<void>;
   removePreviewPageHighlightRect: () => Promise<void>;

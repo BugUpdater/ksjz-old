@@ -43,8 +43,13 @@ type VideoGlightboxConfig = ModuleConfig<{
 }>;
 
 function VideoGlightbox(_props: ModuleProps) {
-  const { config, updateConfig, saveModify } =
-    _props as ModuleProps<VideoGlightboxConfig>;
+  const {
+    config,
+    updateConfig,
+    saveModify,
+    setHighlightRect,
+    removeHighlightRect,
+  } = _props as ModuleProps<VideoGlightboxConfig>;
   const { pageId, pageUrl, pageModifys } = useEditPageContext();
 
   const { moduleKey, video, cover } = config;
@@ -195,6 +200,8 @@ function VideoGlightbox(_props: ModuleProps) {
           保存
         </Button>
       }
+      onMouseEnter={setHighlightRect}
+      onMouseLeave={removeHighlightRect}
     >
       {pageId}--{moduleKey}--{video}--{cover}
       <Upload className={styles.imgUpload} {...uploadProps}>
