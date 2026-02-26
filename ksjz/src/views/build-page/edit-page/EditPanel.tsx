@@ -21,7 +21,6 @@ import { isDev, isPageModule } from '@build-page/utils/common';
 import { toAbsoluteUrl, isBlobUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
-import type { TimerManager } from '@build-page/utils/animation';
 import { useEditPageContext } from '@build-page/edit-page/EditPageContext';
 
 import type { ElementType, ModuleConfig, ModuleProps } from '@build-page/types';
@@ -581,17 +580,20 @@ const VisiblePanel = (props: EditPanelProps) => {
 };
 
 interface EditPanelProps {
-  iframeWin: React.RefObject<Window | null>;
-  timerManagerRef: React.RefObject<TimerManager | null>;
   visibleModules: string[];
 }
 
 function EditPanel(props: EditPanelProps) {
-  const { timerManagerRef, visibleModules } = props;
-  const { pageId, tmplConfig, pageConfig, pageModifys } = useEditPageContext();
+  const { visibleModules } = props;
+  const {
+    pageId,
+    tmplConfig,
+    pageConfig,
+    pageModifys,
+    pausePreviewPageAnimation,
+  } = useEditPageContext();
 
   const [fixedList, setFixedList] = useState<string[]>([]);
-  const [disabledStopAnimate, setDisabledStopAnimate] = useState(false);
 
   useMount(() => {
     setTimeout(() => {
@@ -638,25 +640,6 @@ function EditPanel(props: EditPanelProps) {
     console.log('localImageData:', localImageData);
   }
 
-  const handleStopPageAnimate: React.MouseEventHandler<HTMLElement> = () => {
-    if (disabledStopAnimate) {
-      return;
-    }
-
-    const timerManager = timerManagerRef.current;
-    if (timerManager) {
-      // 关闭动画后可能加入新动画，因此需要重复关闭，不判断 isPaused
-      // const { isPaused } = timerManager.getStatus();
-      // if (isPaused) {
-      //   return;
-      // }
-
-      timerManager.pauseAll();
-      // todo: 暂时不禁用
-      Math.random() < 0 && setDisabledStopAnimate(true);
-    }
-  };
-
   return (
     <div className={styles.editPanel}>
       <Flex className={styles.header} align='center' justify='space-between'>
@@ -667,12 +650,7 @@ function EditPanel(props: EditPanelProps) {
           </div>
         </Flex>
 
-        <Button
-          type='primary'
-          size='small'
-          disabled={disabledStopAnimate}
-          onClick={handleStopPageAnimate}
-        >
+        <Button type='primary' size='small' onClick={pausePreviewPageAnimation}>
           关闭页面动画
         </Button>
       </Flex>

@@ -36,6 +36,7 @@ export interface IEditPageContext {
     textNodeIndex?: number,
   ) => Promise<void>;
   removePreviewPageHighlightRect: () => Promise<void>;
+  pausePreviewPageAnimation: () => Promise<void>;
 }
 
 export const EditPageContext = createContext<IEditPageContext>(

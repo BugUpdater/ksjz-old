@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { message, Spin, Splitter } from 'antd';
 import { cloneDeep, isEqual, pick } from 'lodash-es';
 
@@ -10,10 +10,6 @@ import {
   isPageModule,
 } from '@build-page/utils/common';
 import { getPageUrl } from '@build-page/utils/url';
-import {
-  getTimerManager,
-  type TimerManager,
-} from '@build-page/utils/animation';
 import PostMessageBridge, { type ActionMessage } from '@/utils/messageHandler';
 import type {
   ModuleConfig,
@@ -181,6 +177,21 @@ const removePreviewPageHighlightRect = async () => {
 };
 
 /**
+ * 暂停预览页面的动画
+ */
+const pausePreviewPageAnimation = async () => {
+  if (!messageBridgeInited) {
+    console.warn('messageBridge 未初始化完成');
+    return;
+  }
+
+  await messageBridge.send<ActionMessage>({
+    type: 'KSJZ_ACTION',
+    actionType: 'PAUSE_ALL_ANIMATION',
+  });
+};
+
+/**
  * 比较新旧页面配置，生成页面修改内容
  */
 const generatePageModifys = (
@@ -256,7 +267,6 @@ const getDefaultPageConfig = (): PageConfig => ({
 
 function EditPage() {
   const pageIframe = useRef<HTMLIFrameElement>(null);
-  const timerManagerRef = useRef<TimerManager>(null);
 
   const [pageType, setPageType] = useState<PageType>('page');
   const [tmplConfig, setTmplConfig] = useState<TmplConfig>({
@@ -270,8 +280,6 @@ function EditPage() {
     getDefaultPageConfig(),
   );
   const [configInited, setConfigInited] = useState(false);
-
-  const iframeWin = useRef<Window>(null);
 
   const [visibleModules, setVisibleModules] = useState<string[]>([]);
 
@@ -327,30 +335,15 @@ function EditPage() {
     !configInited && setConfigInited(true);
   };
 
-  useEffect(() => {
-    const iframeEl = pageIframe.current;
-    if (iframeEl) {
-      iframeEl.onload = function () {
-        if (iframeWin.current) {
-          const timerManager = getTimerManager(iframeWin.current);
-          timerManagerRef.current = timerManager;
-          console.log('timerManager installed!', timerManager);
-          timerManager.pauseAll();
-        }
-      };
-    }
-  }, []);
-
   useLayoutEffect(() => {
     const iframeEl = pageIframe.current;
     if (iframeEl) {
-      const { contentWindow: win } = iframeEl;
-      iframeWin.current = win;
+      const { contentWindow } = iframeEl;
 
-      // 跨域时，iframe win 的 load事件不会触发，拿到 win对象就初始化 PostMessageBridge
-      win &&
+      // 跨域时，iframe contentWindow 的 load事件不会触发，拿到 win对象就初始化 PostMessageBridge
+      contentWindow &&
         initMessageBridge(
-          win,
+          contentWindow,
           handleMessageBridgeReady,
           listenModuleVisibleRef,
         );
@@ -425,6 +418,7 @@ function EditPage() {
     setPreviewPageTextNodeValue,
     setPreviewPageHighlightRect,
     removePreviewPageHighlightRect,
+    pausePreviewPageAnimation,
   };
 
   return (
@@ -437,11 +431,7 @@ function EditPage() {
         <Splitter.Panel collapsible defaultSize={500} min={500} max={'80%'}>
           {configInited && renderData ? (
             <EditPageContext value={contextValue}>
-              <EditPanel
-                iframeWin={iframeWin}
-                timerManagerRef={timerManagerRef}
-                visibleModules={visibleModules}
-              />
+              <EditPanel visibleModules={visibleModules} />
             </EditPageContext>
           ) : (
             <Spin tip='页面解析中'>
