@@ -144,7 +144,7 @@ const ImgCard = (props: CardProps) => {
       return fileList;
     });
 
-    setElAttribute('src', url);
+    await setElAttribute('src', url);
     await updateConfig({ src: url });
   };
 
@@ -201,12 +201,12 @@ const ImgCard = (props: CardProps) => {
       const dimensions = await getImageDimensions(localUrl);
       setImgDimensions(dimensions);
 
-      setElAttribute('src', localUrl);
-      updateConfig({ src: localUrl });
+      await setElAttribute('src', localUrl);
+      await updateConfig({ src: localUrl });
 
       return false;
     },
-    onRemove: (file) => {
+    onRemove: async (file) => {
       const index = fileList.indexOf(file);
       const newFileList = fileList.slice();
       newFileList.splice(index, 1);
@@ -219,8 +219,8 @@ const ImgCard = (props: CardProps) => {
       setImgDimensions({ width: 0, height: 0 });
 
       if (tmplImgSrc) {
-        setElAttribute('src', tmplImgSrc);
-        updateConfig({ src: tmplImgSrc });
+        await setElAttribute('src', tmplImgSrc);
+        await updateConfig({ src: tmplImgSrc });
       }
     },
     onPreview: handlePreview,
@@ -244,13 +244,17 @@ const ImgCard = (props: CardProps) => {
     });
   };
 
-  const handleMouseEnter: React.MouseEventHandler<HTMLDivElement> = () => {
+  const handleMouseEnter: React.MouseEventHandler<
+    HTMLDivElement
+  > = async () => {
     console.log('mouse in id:', id);
-    setHighlightRect();
+    await setHighlightRect();
   };
 
-  const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
-    removeHighlightRect();
+  const handleMouseLeave: React.MouseEventHandler<
+    HTMLDivElement
+  > = async () => {
+    await removeHighlightRect();
   };
 
   const renderDesc = (
@@ -372,21 +376,26 @@ const TxtCard = (props: CardProps) => {
   const [saving, setSaving] = useState(false);
 
   const updateTextNode = (text: string) => {
-    setTextNodeValue(index as number, `${leftSpace}${text}${rightSpace}`);
+    return setTextNodeValue(
+      index as number,
+      `${leftSpace}${text}${rightSpace}`,
+    );
   };
 
-  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+  const handleTextChange = async (
+    e: React.ChangeEvent<HTMLTextAreaElement>,
+  ) => {
     const text = e.target.value || '';
-    updateTextNode(text);
-    updateConfig({ text });
+    await updateTextNode(text);
+    await updateConfig({ text });
   };
 
-  const handleRestore = () => {
+  const handleRestore = async () => {
     if (!tmplText) {
       return;
     }
-    updateTextNode(tmplText);
-    updateConfig({ text: tmplText });
+    await updateTextNode(tmplText);
+    await updateConfig({ text: tmplText });
   };
 
   const handleSave = async () => {
@@ -395,21 +404,25 @@ const TxtCard = (props: CardProps) => {
     // 保存时再检查首尾空白符号 (输入过程中保留，以便输入中间带空格的字符串)
     const trimValue = pageText.trim();
     if (trimValue !== pageText) {
-      updateTextNode(trimValue);
-      updateConfig({ text: trimValue });
+      await updateTextNode(trimValue);
+      await updateConfig({ text: trimValue });
     }
 
     await saveModify();
     setSaving(false);
   };
 
-  const handleMouseEnter: React.MouseEventHandler<HTMLDivElement> = () => {
+  const handleMouseEnter: React.MouseEventHandler<
+    HTMLDivElement
+  > = async () => {
     console.log('mouse in id:', id);
-    setHighlightRect(index as number);
+    await setHighlightRect(index as number);
   };
 
-  const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = () => {
-    removeHighlightRect();
+  const handleMouseLeave: React.MouseEventHandler<
+    HTMLDivElement
+  > = async () => {
+    await removeHighlightRect();
   };
 
   return (
