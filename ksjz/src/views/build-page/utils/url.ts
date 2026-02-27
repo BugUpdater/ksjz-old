@@ -89,3 +89,61 @@ export async function blobUrlToBase64(blobUrl: string): Promise<string> {
     reader.readAsDataURL(blob);
   });
 }
+
+/**
+ * Parses a base64 string that may include a data URI prefix and extracts the MIME type and the actual base64 data.
+ * @param base64String - The base64 encoded string, which may include a data URI prefix (e.g., 'data:image/png;base64,...').
+ * @returns An object containing the MIME type and the base64 data.
+ *
+ * @example
+ * parseBase64('data:image/png;base64,iVBORw0KGgoAAAANSUhEUg...')
+ * // returns { mime: 'image/png', base64Data: 'iVBORw0KGgoAAAANSUhEUg...' }
+ *
+ * parseBase64('iVBORw0KGgoAAAANSUhEUg...')
+ * // returns { mime: 'application/octet-stream', base64Data: 'iVBORw0KGgoAAAANSUhEUg...' }
+ */
+export function parseBase64(base64String: string) {
+  const DEFAULT_MIME = 'application/octet-stream';
+  const [mime, base64Data] = (() => {
+    if (base64String.includes(',')) {
+      const [prefix, data] = base64String.split(',');
+      const [, matchMime] = /:(.*?);/.exec(prefix) || [];
+      return [matchMime || DEFAULT_MIME, data];
+    }
+    return [DEFAULT_MIME, base64String];
+  })();
+  return { mime, base64Data };
+}
+
+/**
+ * Converts a base64 string to a File object.
+ * @param base64String - The base64 encoded string, typically with a data URI prefix.
+ * @param fileName - The desired name for the file.
+ * @returns A File object.
+ *
+ * @example base64String:
+ * - base64Image 'data:image/png;base64,xxx...'
+ * - base64Text 'data:text/plain;base64,SGVsbG8gV29ybGQh' base64ToFile(base64Text, 'hello.txt')
+ */
+export function base64ToFile(base64String: string, fileName: string): File {
+  // 1. Separate the MIME type and the actual base64 data
+  const { mime, base64Data } = parseBase64(base64String);
+
+  // 2. Decode the base64 string using atob()
+  const byteCharacters = atob(base64Data);
+
+  // 3. Create a Uint8Array from the decoded binary string
+  const byteArrays = [];
+  for (let i = 0; i < byteCharacters.length; i++) {
+    byteArrays.push(byteCharacters.charCodeAt(i));
+  }
+  const byteArray = new Uint8Array(byteArrays);
+
+  // 4. Create a Blob object
+  const blob = new Blob([byteArray], { type: mime });
+
+  // 5. Create a File object from the Blob
+  const file = new File([blob], fileName, { type: mime });
+
+  return file;
+}
