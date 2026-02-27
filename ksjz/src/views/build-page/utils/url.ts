@@ -68,3 +68,24 @@ export function getDomainUrl(domain: string) {
 export function getTemplateUrl(id: string) {
   return `${window.location.protocol}//page-tmpl-${id}.ksjz.store`;
 }
+
+/**
+ * Converts a Blob URL to a Base64 data string (data URL).
+ * @param blobUrl The URL created by URL.createObjectURL().
+ * @returns A promise that resolves with the Base64 data URL.
+ */
+export async function blobUrlToBase64(blobUrl: string): Promise<string> {
+  // 1. Fetch the blob data from the object URL
+  const response = await fetch(blobUrl);
+  const blob = await response.blob();
+
+  // 2. Use FileReader to convert the Blob to a Data URL (which contains Base64)
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      resolve(reader.result as string); // result is the data URL (e.g., data:image/png;base64,...)
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}

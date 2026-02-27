@@ -18,7 +18,11 @@ import {
   Tooltip,
 } from 'antd';
 import { isDev, isPageModule } from '@build-page/utils/common';
-import { toAbsoluteUrl, isBlobUrl } from '@build-page/utils/url';
+import {
+  toAbsoluteUrl,
+  isBlobUrl,
+  blobUrlToBase64,
+} from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
 import { useEditPageContext } from '@build-page/edit-page/EditPageContext';
@@ -201,7 +205,10 @@ const ImgCard = (props: CardProps) => {
       const dimensions = await getImageDimensions(localUrl);
       setImgDimensions(dimensions);
 
-      await setElAttribute('src', localUrl);
+      // 由于跨域问题，预览页面域名下 的图片无法直接使用 主站的 blobUrl，需要转换成 base64Url
+      const base64Url = await blobUrlToBase64(localUrl);
+      await setElAttribute('src', base64Url);
+
       await updateConfig({ src: localUrl });
 
       return false;
