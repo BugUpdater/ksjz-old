@@ -73,7 +73,8 @@ function getMaxSize(file) {
 
 const getUploadDir = (req) => {
     // todo: 从 req 的 token 中 解析出 userId
-    const userId = TEST_USER_ID;
+    const pageId = new URL(req.headers.referer).searchParams.get('id');
+    const userId = pageId === 'f7jbd' ? 'test' : TEST_USER_ID;
     const uploadDir = path.join(UPLOAD_ROOT, 'page', userId);
     mkdirIfNotExist(uploadDir);
     return uploadDir
