@@ -88,7 +88,7 @@ const getPublicUrl = (serverPath) => {
  * @param {string} originalname
  */
 const getUniqueName = (originalname) => {
-    return `${Date.now()}-${originalname}`;
+    return `${Date.now()}-${originalname.replace(/\s/g, '_')}`;
 }
 
 /**
@@ -287,7 +287,7 @@ function setUpFileServices(app) {
                     data: getFileInfo(req.file)
                 });
             } catch (err) {
-            logRequestError(req, err);
+                logRequestError(req, err);
                 res.status(200).json({
                     success: false,
                     message: '文件上传出错',
@@ -412,7 +412,7 @@ function setUpFileServices(app) {
                     fs.unlinkSync(filepath);
                     deletedCount++;
                 } catch (err) {
-            logRequestError(req, err);
+                    logRequestError(req, err);
                     errors.push({
                         filename: filename,
                         error: err.message
