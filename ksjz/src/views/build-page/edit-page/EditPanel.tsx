@@ -18,11 +18,7 @@ import {
   Tooltip,
 } from 'antd';
 import { isDev, isPageModule } from '@build-page/utils/common';
-import {
-  toAbsoluteUrl,
-  isBlobUrl,
-  blobUrlToBase64,
-} from '@build-page/utils/url';
+import { toAbsoluteUrl, blobOrFileToBase64 } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
 import { useEditPageContext } from '@build-page/edit-page/EditPageContext';
@@ -44,7 +40,7 @@ const { TextArea } = Input;
 
 /**
  * 本地图片数据缓存
- * @note <本地blob:链接, File>
+ * @note <本地图片base64链接, File>
  */
 const localImageData = new Map<string, File>();
 
@@ -98,7 +94,7 @@ const ImgCard = (props: CardProps) => {
   const [saving, setSaving] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
-  const localUrlRef = useRef('');
+  const localImageBase64Ref = useRef('');
 
   // 宽高尺寸
   const [{ width: tmplWidth, height: tmplHeight }, setTmplDimensions] =
@@ -119,12 +115,12 @@ const ImgCard = (props: CardProps) => {
     }
   });
 
-  const uploadImage = async (blobUrl: string) => {
-    if (!blobUrl) {
+  const uploadImage = async (base64Url: string) => {
+    if (!base64Url) {
       return;
     }
 
-    const fileData = localImageData.get(blobUrl);
+    const fileData = localImageData.get(base64Url);
     if (!fileData) {
       return;
     }
@@ -134,10 +130,6 @@ const ImgCard = (props: CardProps) => {
     if (!url) {
       return { error: '图片上传失败' };
     }
-
-    // 清掉本地缓存
-    localImageData.delete(blobUrl);
-    URL.revokeObjectURL(blobUrl);
 
     console.log('uploadFile file url:', url);
 
@@ -150,6 +142,9 @@ const ImgCard = (props: CardProps) => {
 
     await setElAttribute('src', url);
     await updateConfig({ src: url });
+
+    // 清掉本地缓存
+    localImageData.delete(base64Url);
   };
 
   const handleSave = async () => {
@@ -160,7 +155,7 @@ const ImgCard = (props: CardProps) => {
     // 上传图片
     if (srcModify && srcModify.type === 'set') {
       const imgUrl = srcModify.value || '';
-      if (isBlobUrl(imgUrl)) {
+      if (localImageData.has(imgUrl)) {
         const { error } = (await uploadImage(imgUrl)) || {};
         if (error) {
           message.warning(error);
@@ -186,8 +181,9 @@ const ImgCard = (props: CardProps) => {
     if (newFileList.length) {
       const [file] = newFileList;
       // 设置本地预览url
-      file.preview = localUrlRef.current;
-      file.url = localUrlRef.current;
+      file.preview = localImageBase64Ref.current;
+      file.url = localImageBase64Ref.current;
+      localImageBase64Ref.current = '';
     }
     setFileList(newFileList);
   };
@@ -197,16 +193,17 @@ const ImgCard = (props: CardProps) => {
     beforeUpload: async (file) => {
       setFileList([...fileList, file]);
 
-      const localUrl = URL.createObjectURL(file as FileType);
-      localUrlRef.current = localUrl;
-      // file 数据如果页面滚动后卡片卸载了会丢失，需要保存到 localImageData
-      localImageData.set(localUrl, file as FileType);
+      // 由于跨域问题，预览页面域名下 的图片无法直接使用 主站 URL.createObjectURL 生成的 blobUrl，需要转换成 base64Url
+      const base64Url = await blobOrFileToBase64(file);
 
-      const dimensions = await getImageDimensions(localUrl);
+      // 存起来供预览用
+      localImageBase64Ref.current = base64Url;
+      // file 数据如果页面滚动后卡片卸载了会丢失，需要保存到 localImageData
+      localImageData.set(base64Url, file as FileType);
+
+      const dimensions = await getImageDimensions(base64Url);
       setImgDimensions(dimensions);
 
-      // 由于跨域问题，预览页面域名下 的图片无法直接使用 主站的 blobUrl，需要转换成 base64Url
-      const base64Url = await blobUrlToBase64(localUrl);
       await setElAttribute('src', base64Url);
       await updateConfig({ src: base64Url });
 
@@ -218,10 +215,6 @@ const ImgCard = (props: CardProps) => {
       newFileList.splice(index, 1);
       setFileList(newFileList);
 
-      if (file.url && isBlobUrl(file.url)) {
-        localImageData.delete(file.url);
-        URL.revokeObjectURL(file.url);
-      }
       setImgDimensions({ width: 0, height: 0 });
 
       if (tmplImgSrc) {
@@ -621,11 +614,7 @@ function EditPanel(props: EditPanelProps) {
     }, 1000);
   });
 
-  // revokeObjectURL
   useUnmount(() => {
-    for (const [key] of localImageData) {
-      URL.revokeObjectURL(key);
-    }
     localImageData.clear();
   });
 
