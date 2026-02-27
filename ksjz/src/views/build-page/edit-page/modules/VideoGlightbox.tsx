@@ -18,7 +18,11 @@ import {
   // savePage,
 } from '@/services/build-page';
 import { useEditPageContext } from '@build-page/edit-page/EditPageContext';
-import { toAbsoluteUrl, isBlobUrl } from '@build-page/utils/url';
+import {
+  toAbsoluteUrl,
+  isBlobUrl,
+  blobUrlToBase64,
+} from '@build-page/utils/url';
 
 import styles from './VideoGlightbox.module.scss';
 
@@ -155,7 +159,9 @@ function VideoGlightbox(_props: ModuleProps) {
       // file 数据如果页面滚动后卡片卸载了会丢失，需要保存到 localImageData
       localImageData.set(localUrl, file as FileType);
 
-      await updateConfig({ cover: localUrl });
+      // 由于跨域问题，预览页面域名下 的图片无法直接使用 主站的 blobUrl，需要转换成 base64Url
+      const base64Url = await blobUrlToBase64(localUrl);
+      await updateConfig({ cover: base64Url });
 
       return false;
     },

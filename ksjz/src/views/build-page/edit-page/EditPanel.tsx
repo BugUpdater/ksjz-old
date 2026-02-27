@@ -208,8 +208,7 @@ const ImgCard = (props: CardProps) => {
       // 由于跨域问题，预览页面域名下 的图片无法直接使用 主站的 blobUrl，需要转换成 base64Url
       const base64Url = await blobUrlToBase64(localUrl);
       await setElAttribute('src', base64Url);
-
-      await updateConfig({ src: localUrl });
+      await updateConfig({ src: base64Url });
 
       return false;
     },
