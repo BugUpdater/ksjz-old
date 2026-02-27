@@ -152,7 +152,10 @@ export function base64ToFile(base64String: string, fileName: string): File {
   const blob = new Blob([byteArray], { type: mime });
 
   // 5. Create a File object from the Blob
-  const file = new File([blob], fileName, { type: mime });
+  const file = new File([blob], fileName, {
+    type: mime,
+    lastModified: new Date().getTime(),
+  });
 
   return file;
 }
