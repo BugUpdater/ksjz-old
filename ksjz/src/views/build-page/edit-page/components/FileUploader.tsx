@@ -1,16 +1,10 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
-import {
-  Image,
-  Modal,
-  type UploadFile,
-  type GetProp,
-  type UploadProps,
-  Upload,
-} from 'antd';
+import { type UploadFile, type GetProp, type UploadProps, Upload } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
-import { DEFAULT_IMG } from '@build-page/utils/image';
 import { blobOrFileToBase64 } from '@build-page/utils/url';
 import { uploadImage, uploadVideo } from '@/services/build-page';
+import GLightbox from 'glightbox';
+import 'glightbox/dist/css/glightbox.min.css';
 
 import { localFileData } from './fileUploaderCache';
 import styles from './FileUploader.module.scss';
@@ -60,8 +54,6 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
           ]
         : [],
     );
-    const [previewOpen, setPreviewOpen] = useState(false);
-    const [previewUrl, setPreviewUrl] = useState('');
     const localFileBase64Ref = useRef('');
 
     useImperativeHandle(ref, () => ({
@@ -89,8 +81,13 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
     }));
 
     const handlePreview = async (file: UploadFile) => {
-      setPreviewUrl(file.url || (file.preview as string));
-      setPreviewOpen(true);
+      const url = file.url || (file.preview as string);
+      if (!url) return;
+
+      const lightbox = GLightbox({
+        elements: [{ href: url, type: isVideo ? 'video' : 'image' }] as any,
+      });
+      lightbox.open();
     };
 
     const handleChange: UploadProps['onChange'] = ({
@@ -140,53 +137,9 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
     };
 
     return (
-      <>
-        <Upload className={styles.imgUpload} {...uploadProps}>
-          {fileList.length >= 1 ? null : uploadButton}
-        </Upload>
-
-        {/* 预览界面 */}
-        {isVideo ? (
-          <Modal
-            open={previewOpen}
-            footer={null}
-            closeIcon={null}
-            onCancel={() => {
-              setPreviewOpen(false);
-              setPreviewUrl('');
-            }}
-            styles={{
-              content: {
-                backgroundColor: 'transparent',
-                boxShadow: 'none',
-                border: 'none',
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-              },
-            }}
-          >
-            <video
-              src={previewUrl}
-              controls
-              style={{ display: 'block', maxWidth: '80vw', maxHeight: '80vh' }}
-            />
-          </Modal>
-        ) : (
-          previewUrl && (
-            <Image
-              wrapperStyle={{ display: 'none' }}
-              preview={{
-                visible: previewOpen,
-                onVisibleChange: (visible) => setPreviewOpen(visible),
-                afterOpenChange: (visible) => !visible && setPreviewUrl(''),
-              }}
-              src={previewUrl}
-              fallback={DEFAULT_IMG}
-            />
-          )
-        )}
-      </>
+      <Upload className={styles.imgUpload} {...uploadProps}>
+        {fileList.length >= 1 ? null : uploadButton}
+      </Upload>
     );
   },
 );
