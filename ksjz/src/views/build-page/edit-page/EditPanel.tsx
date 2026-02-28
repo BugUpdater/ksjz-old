@@ -6,19 +6,15 @@ import {
   Tabs,
   type TabsProps,
   Image,
-  type UploadFile,
-  type GetProp,
-  type UploadProps,
   message,
-  Upload,
   Space,
   Empty,
   Input,
   Flex,
   Tooltip,
 } from 'antd';
-import { isDev, isPageModule } from '@build-page/utils/common';
-import { toAbsoluteUrl, blobOrFileToBase64 } from '@build-page/utils/url';
+import { isDev, isPageModule, addDisplayName } from '@build-page/utils/common';
+import { toAbsoluteUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
 import { useEditPageContext } from '@build-page/edit-page/EditPageContext';
@@ -28,21 +24,17 @@ import {
   ArrowRightOutlined,
   ExclamationCircleOutlined,
   FileSyncOutlined,
-  PlusOutlined,
   ToolTwoTone,
 } from '@ant-design/icons';
-import { uploadFile } from '@/services/build-page';
+import FileUploader, {
+  type FileUploaderHandle,
+} from './components/FileUploader';
+import { clearLocalImageData } from './components/fileUploaderCache';
 
 import styles from './EditPanel.module.scss';
 import VideoGlightbox from './modules/VideoGlightbox';
 
 const { TextArea } = Input;
-
-/**
- * 本地图片数据缓存
- * @note <本地图片base64链接, File>
- */
-const localImageData = new Map<string, File>();
 
 interface CardProps extends EditPanelProps {
   id: string;
@@ -55,8 +47,6 @@ interface CardProps extends EditPanelProps {
   setHighlightRect: (textNodeIndex?: number) => Promise<void>;
   removeHighlightRect: () => Promise<void>;
 }
-
-type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
 
 const ImgCard = (props: CardProps) => {
   const {
@@ -79,22 +69,8 @@ const ImgCard = (props: CardProps) => {
 
   const isCustomImg = pageImgUrl && pageImgUrl !== tmplImgUrl;
 
-  const [fileList, setFileList] = useState<UploadFile[]>(
-    isCustomImg
-      ? [
-          {
-            uid: '-1',
-            name: 'image.png',
-            status: 'done',
-            url: pageImgUrl,
-          },
-        ]
-      : [],
-  );
+  const fileUploaderRef = useRef<FileUploaderHandle>(null);
   const [saving, setSaving] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewImage, setPreviewImage] = useState('');
-  const localImageBase64Ref = useRef('');
 
   // 宽高尺寸
   const [{ width: tmplWidth, height: tmplHeight }, setTmplDimensions] =
@@ -108,44 +84,17 @@ const ImgCard = (props: CardProps) => {
   const tmplRatio = simplifyRatio(tmplWidth, tmplHeight);
   const imgRatio = simplifyRatio(imgWidth, imgHeight);
 
+  const setImageUrl = async (url: string) => {
+    await setElAttribute('src', url);
+    await updateConfig({ src: url });
+  };
+
   useMount(async () => {
     if (isCustomImg) {
       const dimensions = await getImageDimensions(pageImgUrl);
       setImgDimensions(dimensions);
     }
   });
-
-  const uploadImage = async (base64Url: string) => {
-    if (!base64Url) {
-      return;
-    }
-
-    const fileData = localImageData.get(base64Url);
-    if (!fileData) {
-      return;
-    }
-
-    const { success, data } = await uploadFile(fileData);
-    const url = success && data && data.url;
-    if (!url) {
-      return { error: '图片上传失败' };
-    }
-
-    console.log('uploadFile file url:', url);
-
-    setFileList((fileList) => {
-      if (fileList.length) {
-        fileList[0].url = url;
-      }
-      return fileList;
-    });
-
-    await setElAttribute('src', url);
-    await updateConfig({ src: url });
-
-    // 清掉本地缓存
-    localImageData.delete(base64Url);
-  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -155,10 +104,13 @@ const ImgCard = (props: CardProps) => {
     // 上传图片
     if (srcModify && srcModify.type === 'set') {
       const imgUrl = srcModify.value || '';
-      if (localImageData.has(imgUrl)) {
-        const { error } = (await uploadImage(imgUrl)) || {};
-        if (error) {
-          message.warning(error);
+      if (fileUploaderRef.current?.isLocalFile(imgUrl)) {
+        const result = await fileUploaderRef.current.uploadToServer(
+          imgUrl,
+          setImageUrl,
+        );
+        if (result?.error) {
+          message.warning(result.error);
           setSaving(false);
           return;
         }
@@ -168,72 +120,6 @@ const ImgCard = (props: CardProps) => {
     await saveModify();
     setSaving(false);
   };
-
-  const handlePreview = async (file: UploadFile) => {
-    // if (!file.url && !file.preview) {
-    //   file.preview = URL.createObjectURL(file.originFileObj as FileType);
-    // }
-    setPreviewImage(file.url || (file.preview as string));
-    setPreviewOpen(true);
-  };
-
-  const handleChange: UploadProps['onChange'] = ({ fileList: newFileList }) => {
-    if (newFileList.length) {
-      const [file] = newFileList;
-      // 设置本地预览url
-      file.preview = localImageBase64Ref.current;
-      file.url = localImageBase64Ref.current;
-      localImageBase64Ref.current = '';
-    }
-    setFileList(newFileList);
-  };
-
-  const uploadProps: UploadProps = {
-    listType: 'picture-card',
-    beforeUpload: async (file) => {
-      setFileList([...fileList, file]);
-
-      // 由于跨域问题，预览页面域名下 的图片无法直接使用 主站 URL.createObjectURL 生成的 blobUrl，需要转换成 base64Url
-      const base64Url = await blobOrFileToBase64(file);
-
-      // 存起来供预览用
-      localImageBase64Ref.current = base64Url;
-      // file 数据如果页面滚动后卡片卸载了会丢失，需要保存到 localImageData
-      localImageData.set(base64Url, file as FileType);
-
-      const dimensions = await getImageDimensions(base64Url);
-      setImgDimensions(dimensions);
-
-      await setElAttribute('src', base64Url);
-      await updateConfig({ src: base64Url });
-
-      return false;
-    },
-    onRemove: async (file) => {
-      const index = fileList.indexOf(file);
-      const newFileList = fileList.slice();
-      newFileList.splice(index, 1);
-      setFileList(newFileList);
-
-      setImgDimensions({ width: 0, height: 0 });
-
-      if (tmplImgSrc) {
-        await setElAttribute('src', tmplImgSrc);
-        await updateConfig({ src: tmplImgSrc });
-      }
-    },
-    onPreview: handlePreview,
-    onChange: handleChange,
-    fileList,
-    maxCount: 1,
-  };
-
-  const uploadButton = (
-    <button style={{ border: 0, background: 'none' }} type='button'>
-      <PlusOutlined />
-      <div style={{ marginTop: 8 }}>选择</div>
-    </button>
-  );
 
   const handleTmplImgLoad: React.ReactEventHandler<HTMLImageElement> = (e) => {
     const imgEl = e.target as HTMLImageElement;
@@ -328,21 +214,21 @@ const ImgCard = (props: CardProps) => {
         )}
 
         <div className={styles.pageImgInfo}>
-          <Upload className={styles.imgUpload} {...uploadProps}>
-            {fileList.length >= 1 ? null : uploadButton}
-          </Upload>
-          {previewImage && (
-            <Image
-              wrapperStyle={{ display: 'none' }}
-              preview={{
-                visible: previewOpen,
-                onVisibleChange: (visible) => setPreviewOpen(visible),
-                afterOpenChange: (visible) => !visible && setPreviewImage(''),
-              }}
-              src={previewImage}
-              fallback={DEFAULT_IMG}
-            />
-          )}
+          <FileUploader
+            ref={fileUploaderRef}
+            initialUrl={isCustomImg ? pageImgUrl : undefined}
+            onFileSelect={async (base64Url) => {
+              const dimensions = await getImageDimensions(base64Url);
+              setImgDimensions(dimensions);
+              await setImageUrl(base64Url);
+            }}
+            onFileRemove={async () => {
+              setImgDimensions({ width: 0, height: 0 });
+              if (tmplImgSrc) {
+                await setImageUrl(tmplImgSrc);
+              }
+            }}
+          />
 
           {renderDesc(imgWidth, imgHeight, imgRatio)}
         </div>
@@ -615,7 +501,7 @@ function EditPanel(props: EditPanelProps) {
   });
 
   useUnmount(() => {
-    localImageData.clear();
+    clearLocalImageData();
   });
 
   const items = useMemo(() => {
@@ -645,7 +531,6 @@ function EditPanel(props: EditPanelProps) {
     console.log('tmplConfig:', tmplConfig);
     console.log('pageConfig:', pageConfig);
     console.log('pageModifys:', pageModifys);
-    console.log('localImageData:', localImageData);
   }
 
   return (
@@ -673,5 +558,7 @@ function EditPanel(props: EditPanelProps) {
     </div>
   );
 }
+
+addDisplayName(EditPanel, 'EditPanel');
 
 export default EditPanel;
