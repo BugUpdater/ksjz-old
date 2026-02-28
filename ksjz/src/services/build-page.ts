@@ -107,16 +107,13 @@ export interface UploadedFile {
   url: string;
 }
 
-export async function uploadFile(file: File) {
+async function uploadFile(file: File, endpoint: string) {
   try {
     const formData = new FormData();
-    // // In browser, you'd typically get file from input: <input type="file">
-    // const blob = new Blob(['file content here'], { type: 'text/plain' });
-    // formData.append('file', blob, 'example.txt');
     formData.append('file', file);
 
     const response = await axios.post<ApiResponse<UploadedFile>>(
-      '/api/page-server/file/upload/image',
+      endpoint,
       formData,
       {
         headers: {
@@ -136,4 +133,12 @@ export async function uploadFile(file: File) {
     message.warning(errTips || '服务异常');
     return { success: false } as ApiResponse;
   }
+}
+
+export function uploadImage(file: File) {
+  return uploadFile(file, '/api/page-server/file/upload/image');
+}
+
+export function uploadVideo(file: File) {
+  return uploadFile(file, '/api/page-server/file/upload/video');
 }

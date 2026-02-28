@@ -29,7 +29,7 @@ import {
 import FileUploader, {
   type FileUploaderHandle,
 } from './components/FileUploader';
-import { clearLocalImageData } from './components/fileUploaderCache';
+import { clearLocalFileData } from './components/fileUploaderCache';
 
 import styles from './EditPanel.module.scss';
 import VideoGlightbox from './modules/VideoGlightbox';
@@ -501,7 +501,7 @@ function EditPanel(props: EditPanelProps) {
   });
 
   useUnmount(() => {
-    clearLocalImageData();
+    clearLocalFileData();
   });
 
   const items = useMemo(() => {

@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import {
   Image,
+  Modal,
   type UploadFile,
   type GetProp,
   type UploadProps,
@@ -9,9 +10,9 @@ import {
 import { PlusOutlined } from '@ant-design/icons';
 import { DEFAULT_IMG } from '@build-page/utils/image';
 import { blobOrFileToBase64 } from '@build-page/utils/url';
-import { uploadFile } from '@/services/build-page';
+import { uploadImage, uploadVideo } from '@/services/build-page';
 
-import { localImageData } from './fileUploaderCache';
+import { localFileData } from './fileUploaderCache';
 import styles from './FileUploader.module.scss';
 
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
@@ -34,34 +35,46 @@ export interface FileUploaderHandle {
 }
 
 interface FileUploaderProps {
-  /** Initial image URL to display (if already set) */
+  /** Initial file URL to display (if already set) */
   initialUrl?: string;
   /** Called when user selects a file, receives base64 url */
   onFileSelect: (base64Url: string) => Promise<void>;
   /** Called when user removes the file */
   onFileRemove?: () => Promise<void>;
+  /** File type to upload, defaults to 'image' */
+  type?: 'image' | 'video';
 }
 
 const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
-  ({ initialUrl, onFileSelect, onFileRemove }, ref) => {
+  ({ initialUrl, onFileSelect, onFileRemove, type = 'image' }, ref) => {
+    const isVideo = type === 'video';
     const [fileList, setFileList] = useState<UploadFile[]>(
       initialUrl
-        ? [{ uid: '-1', name: 'image.png', status: 'done', url: initialUrl }]
+        ? [
+            {
+              uid: '-1',
+              name: isVideo ? 'video.mp4' : 'image.png',
+              status: 'done',
+              url: initialUrl,
+            },
+          ]
         : [],
     );
     const [previewOpen, setPreviewOpen] = useState(false);
-    const [previewImage, setPreviewImage] = useState('');
-    const localImageBase64Ref = useRef('');
+    const [previewUrl, setPreviewUrl] = useState('');
+    const localFileBase64Ref = useRef('');
 
     useImperativeHandle(ref, () => ({
-      isLocalFile: (url) => localImageData.has(url),
+      isLocalFile: (url) => localFileData.has(url),
       uploadToServer: async (base64Url, onSuccess) => {
-        const fileData = localImageData.get(base64Url);
+        const fileData = localFileData.get(base64Url);
         if (!fileData) return;
 
-        const { success, data } = await uploadFile(fileData);
+        const { success, data } = isVideo
+          ? await uploadVideo(fileData)
+          : await uploadImage(fileData);
         const url = success && data && data.url;
-        if (!url) return { error: '图片上传失败' };
+        if (!url) return { error: isVideo ? '视频上传失败' : '图片上传失败' };
 
         console.log('uploadFile file url:', url);
 
@@ -71,38 +84,43 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
         });
 
         await onSuccess(url);
-        localImageData.delete(base64Url);
+        localFileData.delete(base64Url);
       },
     }));
 
     const handlePreview = async (file: UploadFile) => {
-      setPreviewImage(file.url || (file.preview as string));
+      setPreviewUrl(file.url || (file.preview as string));
       setPreviewOpen(true);
     };
 
-    const handleChange: UploadProps['onChange'] = ({ fileList: newFileList }) => {
+    const handleChange: UploadProps['onChange'] = ({
+      fileList: newFileList,
+    }) => {
       if (newFileList.length) {
         const [file] = newFileList;
         // 设置本地预览url
-        file.preview = localImageBase64Ref.current;
-        file.url = localImageBase64Ref.current;
-        localImageBase64Ref.current = '';
+        file.preview = localFileBase64Ref.current;
+        file.url = localFileBase64Ref.current;
+        localFileBase64Ref.current = '';
       }
       setFileList(newFileList);
     };
 
     const uploadProps: UploadProps = {
       listType: 'picture-card',
+      accept: isVideo ? 'video/*' : 'image/*',
+      // Prevent antd from treating video data URLs as broken images
+      isImageUrl: isVideo ? () => false : undefined,
       beforeUpload: async (file) => {
         setFileList([...fileList, file]);
 
-        // 由于跨域问题，预览页面域名下的图片无法直接使用主站 URL.createObjectURL 生成的 blobUrl，需要转换成 base64Url
+        // 由于跨域问题，预览页面域名下的文件无法直接使用主站 URL.createObjectURL 生成的 blobUrl，需要转换成 base64Url
         const base64Url = await blobOrFileToBase64(file);
 
         // 存起来供预览用
-        localImageBase64Ref.current = base64Url;
-        // file 数据如果页面滚动后卡片卸载了会丢失，需要保存到 localImageData
-        localImageData.set(base64Url, file as FileType);
+        localFileBase64Ref.current = base64Url;
+        // file 数据如果页面滚动后卡片卸载了会丢失，需要保存到 localFileData
+        localFileData.set(base64Url, file as FileType);
 
         await onFileSelect(base64Url);
         return false;
@@ -126,17 +144,35 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
         <Upload className={styles.imgUpload} {...uploadProps}>
           {fileList.length >= 1 ? null : uploadButton}
         </Upload>
-        {previewImage && (
-          <Image
-            wrapperStyle={{ display: 'none' }}
-            preview={{
-              visible: previewOpen,
-              onVisibleChange: (visible) => setPreviewOpen(visible),
-              afterOpenChange: (visible) => !visible && setPreviewImage(''),
+        {isVideo ? (
+          <Modal
+            open={previewOpen}
+            footer={null}
+            onCancel={() => {
+              setPreviewOpen(false);
+              setPreviewUrl('');
             }}
-            src={previewImage}
-            fallback={DEFAULT_IMG}
-          />
+            width='auto'
+          >
+            <video
+              src={previewUrl}
+              controls
+              style={{ maxWidth: '80vw', maxHeight: '80vh', display: 'block' }}
+            />
+          </Modal>
+        ) : (
+          previewUrl && (
+            <Image
+              wrapperStyle={{ display: 'none' }}
+              preview={{
+                visible: previewOpen,
+                onVisibleChange: (visible) => setPreviewOpen(visible),
+                afterOpenChange: (visible) => !visible && setPreviewUrl(''),
+              }}
+              src={previewUrl}
+              fallback={DEFAULT_IMG}
+            />
+          )
         )}
       </>
     );
