@@ -361,9 +361,7 @@ function EditPage() {
     };
     setRenderData(newRenderData);
 
-    if (isPageModule(moduleKey)) {
-      await setPreviewPageModuleConfig(moduleKey, moduleConfig);
-    }
+    await setPreviewPageModuleConfig(moduleKey, moduleConfig);
 
     const newModifys = generatePageModifys(
       savedRenderData.current,
