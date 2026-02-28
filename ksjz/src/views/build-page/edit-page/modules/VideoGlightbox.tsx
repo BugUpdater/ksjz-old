@@ -32,9 +32,10 @@ function VideoGlightbox(_props: ModuleProps) {
   } = _props as ModuleProps<VideoGlightboxConfig>;
   const { pageId, pageUrl, pageModifys } = useEditPageContext();
 
-  const { moduleKey, video, cover } = config;
+  const { moduleKey, cover, video } = config;
 
   const absoluteCover = toAbsoluteUrl(cover, pageUrl);
+  const absoluteVideo = toAbsoluteUrl(video, pageUrl);
 
   const fileUploaderRef = useRef<FileUploaderHandle>(null);
   const [saving, setSaving] = useState(false);
@@ -86,12 +87,20 @@ function VideoGlightbox(_props: ModuleProps) {
       onMouseEnter={setHighlightRect}
       onMouseLeave={removeHighlightRect}
     >
-      {pageId}--{moduleKey}--{video}--{cover}
+      {pageId}--{moduleKey}--{video.startsWith('http') ? video : '本地视频'}--
+      {cover.startsWith('http') ? cover : '本地封面'}
       <FileUploader
         ref={fileUploaderRef}
         initialUrl={absoluteCover}
         onFileSelect={async (base64Url) => {
           await updateConfig({ cover: base64Url });
+        }}
+      />
+      <FileUploader
+        type='video'
+        initialUrl={absoluteVideo}
+        onFileSelect={async (base64Url) => {
+          await updateConfig({ video: base64Url });
         }}
       />
     </Card>

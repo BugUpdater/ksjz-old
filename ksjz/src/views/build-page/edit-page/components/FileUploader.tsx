@@ -144,20 +144,32 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
         <Upload className={styles.imgUpload} {...uploadProps}>
           {fileList.length >= 1 ? null : uploadButton}
         </Upload>
+
+        {/* 预览界面 */}
         {isVideo ? (
           <Modal
             open={previewOpen}
             footer={null}
+            closeIcon={null}
             onCancel={() => {
               setPreviewOpen(false);
               setPreviewUrl('');
             }}
-            width='auto'
+            styles={{
+              content: {
+                backgroundColor: 'transparent',
+                boxShadow: 'none',
+                border: 'none',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+              },
+            }}
           >
             <video
               src={previewUrl}
               controls
-              style={{ maxWidth: '80vw', maxHeight: '80vh', display: 'block' }}
+              style={{ display: 'block', maxWidth: '80vw', maxHeight: '80vh' }}
             />
           </Modal>
         ) : (
