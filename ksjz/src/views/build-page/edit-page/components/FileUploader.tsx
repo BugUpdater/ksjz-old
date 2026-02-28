@@ -1,5 +1,6 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { type UploadFile, type GetProp, type UploadProps, Upload } from 'antd';
+import clsx from 'clsx';
 import { PlusOutlined } from '@ant-design/icons';
 import { blobOrFileToBase64 } from '@build-page/utils/url';
 import { uploadImage, uploadVideo } from '@/services/build-page';
@@ -12,9 +13,9 @@ import styles from './FileUploader.module.scss';
 type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
 
 const uploadButton = (
-  <button style={{ border: 0, background: 'none' }} type='button'>
+  <button className={styles.selectBtn} type='button'>
     <PlusOutlined />
-    <div style={{ marginTop: 8 }}>选择</div>
+    <div>选择</div>
   </button>
 );
 
@@ -37,17 +38,30 @@ interface FileUploaderProps {
   onFileRemove?: () => Promise<void>;
   /** File type to upload, defaults to 'image' */
   type?: 'image' | 'video';
+  /** Whether the uploader should take full width of its container */
+  fullWidth?: boolean;
 }
 
 const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
-  ({ initialUrl, onFileSelect, onFileRemove, type = 'image' }, ref) => {
+  (
+    {
+      initialUrl,
+      onFileSelect,
+      onFileRemove,
+      type = 'image',
+      fullWidth = false,
+    },
+    ref,
+  ) => {
     const isVideo = type === 'video';
     const [fileList, setFileList] = useState<UploadFile[]>(
       initialUrl
         ? [
             {
               uid: '-1',
-              name: isVideo ? 'video.mp4' : 'image.png',
+              name:
+                initialUrl.split('/').pop() ||
+                (isVideo ? 'video.mp4' : 'image.png'),
               status: 'done',
               url: initialUrl,
             },
@@ -104,7 +118,7 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
     };
 
     const uploadProps: UploadProps = {
-      listType: 'picture-card',
+      listType: fullWidth ? 'picture' : 'picture-card',
       accept: isVideo ? 'video/*' : 'image/*',
       // Prevent antd from treating video data URLs as broken images
       isImageUrl: isVideo ? () => false : undefined,
@@ -137,7 +151,10 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
     };
 
     return (
-      <Upload className={styles.imgUpload} {...uploadProps}>
+      <Upload
+        className={clsx(styles.imgUpload, fullWidth && styles.fullWidth)}
+        {...uploadProps}
+      >
         {fileList.length >= 1 ? null : uploadButton}
       </Upload>
     );

@@ -1,3 +1,34 @@
-.imgUpload :global(.ant-upload) button {
-  cursor: pointer;
+.imgUpload {
+  .selectBtn {
+    cursor: pointer;
+    border: 0;
+    background: none;
+  }
+
+  &:not(.fullWidth) {
+    .selectBtn {
+      >div {
+        margin-top: 8px;
+      }
+    }
+  }
+
+  &.fullWidth {
+    :global(.ant-upload) {
+      width: 100%;
+    }
+
+    .selectBtn {
+      display: flex;
+      width: 100%;
+      color: #1677ff;
+      align-items: center;
+      justify-content: center;
+      height: 66px;
+      padding: 8px;
+      border: 1px solid #d9d9d9;
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+  }
 }

@@ -91,6 +91,7 @@ function VideoGlightbox(_props: ModuleProps) {
       {cover.startsWith('http') ? cover : '本地封面'}
       <FileUploader
         ref={fileUploaderRef}
+        fullWidth
         initialUrl={absoluteCover}
         onFileSelect={async (base64Url) => {
           await updateConfig({ cover: base64Url });
@@ -98,6 +99,7 @@ function VideoGlightbox(_props: ModuleProps) {
       />
       <FileUploader
         type='video'
+        fullWidth
         initialUrl={absoluteVideo}
         onFileSelect={async (base64Url) => {
           await updateConfig({ video: base64Url });
