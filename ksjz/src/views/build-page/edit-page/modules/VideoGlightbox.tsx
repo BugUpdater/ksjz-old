@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Button, Card, message } from 'antd';
+import { Button, Card, Flex, message } from 'antd';
 import { addDisplayName } from '@build-page/utils/common';
 import type { ModuleConfig, ModuleProps } from '@build-page/types';
 import { useEditPageContext } from '@build-page/edit-page/EditPageContext';
@@ -30,36 +30,41 @@ function VideoGlightbox(_props: ModuleProps) {
     setHighlightRect,
     removeHighlightRect,
   } = _props as ModuleProps<VideoGlightboxConfig>;
-  const { pageId, pageUrl, pageModifys } = useEditPageContext();
+  const { pageUrl, pageModifys } = useEditPageContext();
 
   const { moduleKey, cover, video } = config;
 
   const absoluteCover = toAbsoluteUrl(cover, pageUrl);
   const absoluteVideo = toAbsoluteUrl(video, pageUrl);
 
-  const fileUploaderRef = useRef<FileUploaderHandle>(null);
+  const imageUploaderRef = useRef<FileUploaderHandle>(null);
+  const videoUploaderRef = useRef<FileUploaderHandle>(null);
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
     setSaving(true);
 
-    const { cover: coverModify } = pageModifys[moduleKey];
+    // 上传封面和视频文件（如果是本地文件的话）
+    const modifys = pageModifys[moduleKey];
+    const uploads = [
+      { key: 'cover', ref: imageUploaderRef },
+      { key: 'video', ref: videoUploaderRef },
+    ] as const;
 
-    // 上传图片
-    if (coverModify && coverModify.type === 'set') {
-      const imgUrl = coverModify.value || '';
-      if (fileUploaderRef.current?.isLocalFile(imgUrl)) {
-        const result = await fileUploaderRef.current.uploadToServer(
-          imgUrl,
-          async (url) => {
-            await updateConfig({ cover: url });
-          },
-        );
-        if (result?.error) {
-          message.warning(result.error);
-          setSaving(false);
-          return;
-        }
+    for (const { key, ref } of uploads) {
+      const modify = modifys[key];
+      if (modify?.type !== 'set') continue;
+
+      const fileUrl = modify.value || '';
+      if (!ref.current?.isLocalFile(fileUrl)) continue;
+
+      const result = await ref.current.uploadToServer(fileUrl, async (url) => {
+        await updateConfig({ [key]: url });
+      });
+      if (result?.error) {
+        message.warning(result.error);
+        setSaving(false);
+        return;
       }
     }
 
@@ -87,24 +92,32 @@ function VideoGlightbox(_props: ModuleProps) {
       onMouseEnter={setHighlightRect}
       onMouseLeave={removeHighlightRect}
     >
-      {pageId}--{moduleKey}--{video.startsWith('http') ? video : '本地视频'}--
-      {cover.startsWith('http') ? cover : '本地封面'}
-      <FileUploader
-        ref={fileUploaderRef}
-        fullWidth
-        initialUrl={absoluteCover}
-        onFileSelect={async (base64Url) => {
-          await updateConfig({ cover: base64Url });
-        }}
-      />
-      <FileUploader
-        type='video'
-        fullWidth
-        initialUrl={absoluteVideo}
-        onFileSelect={async (base64Url) => {
-          await updateConfig({ video: base64Url });
-        }}
-      />
+      <Flex vertical gap={'small'}>
+        <div>
+          <div>视频封面:</div>
+          <FileUploader
+            ref={imageUploaderRef}
+            fullWidth
+            initialUrl={absoluteCover}
+            onFileSelect={async (base64Url) => {
+              await updateConfig({ cover: base64Url });
+            }}
+          />
+        </div>
+
+        <div>
+          <div>视频文件:</div>
+          <FileUploader
+            ref={videoUploaderRef}
+            type='video'
+            fullWidth
+            initialUrl={absoluteVideo}
+            onFileSelect={async (base64Url) => {
+              await updateConfig({ video: base64Url });
+            }}
+          />
+        </div>
+      </Flex>
     </Card>
   );
 }
