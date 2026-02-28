@@ -110,6 +110,9 @@ export interface UploadedFile {
 async function uploadFile(file: File, endpoint: string) {
   try {
     const formData = new FormData();
+    // In browser, you'd typically get file from input: <input type="file">
+    // const blob = new Blob(['file content here'], { type: 'text/plain' });
+    // formData.append('file', blob, 'example.txt');
     formData.append('file', file);
 
     const response = await axios.post<ApiResponse<UploadedFile>>(
