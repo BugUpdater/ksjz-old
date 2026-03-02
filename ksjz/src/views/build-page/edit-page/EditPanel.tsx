@@ -217,10 +217,10 @@ const ImgCard = (props: CardProps) => {
           <FileUploader
             ref={fileUploaderRef}
             initialUrl={isCustomImg ? pageImgUrl : undefined}
-            onFileSelect={async (base64Url) => {
-              const dimensions = await getImageDimensions(base64Url);
+            onFileSelect={async (blobUrl) => {
+              const dimensions = await getImageDimensions(blobUrl);
               setImgDimensions(dimensions);
-              await setImageUrl(base64Url);
+              await setImageUrl(blobUrl);
             }}
             onFileRemove={async () => {
               setImgDimensions({ width: 0, height: 0 });
@@ -488,6 +488,7 @@ function EditPanel(props: EditPanelProps) {
     tmplConfig,
     pageConfig,
     pageModifys,
+    renderData,
     pausePreviewPageAnimation,
   } = useEditPageContext();
 
@@ -531,6 +532,7 @@ function EditPanel(props: EditPanelProps) {
     console.log('tmplConfig:', tmplConfig);
     console.log('pageConfig:', pageConfig);
     console.log('pageModifys:', pageModifys);
+    console.log('renderData:', renderData);
   }
 
   return (

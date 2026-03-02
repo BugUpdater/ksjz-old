@@ -2,7 +2,7 @@ import { isDev } from './common';
 import { EDIT_MODE_FLAG } from './const';
 
 export function toAbsoluteUrl(url: string, baseUrl?: string): string {
-  if (!url) {
+  if (!url || typeof url !== 'string') {
     return '';
   }
 
@@ -22,7 +22,7 @@ export function toAbsoluteUrl(url: string, baseUrl?: string): string {
 }
 
 export function isBlobUrl(url: string) {
-  return !!(url && url.startsWith('blob:'));
+  return typeof url === 'string' && url.startsWith('blob:');
 }
 
 /**
@@ -69,6 +69,14 @@ export function getTemplateUrl(id: string) {
   return `${window.location.protocol}//page-tmpl-${id}.ksjz.store`;
 }
 
+export function blobToFile(blob: Blob, fileName = 'file'): File {
+  return new File([blob], fileName, {
+    type: blob.type,
+    // lastModified 不传默认 Date.now()，这里设置多余，保持默认行为即可
+    // lastModified: Date.now(),
+  });
+}
+
 /**
  * Use FileReader to convert the Blob or File data to a Data URL (which contains Base64)
  */
@@ -86,17 +94,41 @@ export async function blobOrFileToBase64(
 }
 
 /**
+ * Converts a Blob URL to a blob data
+ * @param blobUrl The URL created by URL.createObjectURL().
+ * @returns A promise that resolves with the blob data.
+ */
+export async function blobUrlToBlob(blobUrl: string): Promise<Blob> {
+  const response = await fetch(blobUrl);
+  return response.blob();
+}
+
+export async function blobUrlToArrayBuffer(
+  blobUrl: string,
+): Promise<ArrayBuffer> {
+  const response = await fetch(blobUrl);
+  return response.arrayBuffer();
+}
+
+/**
  * Converts a Blob URL to a Base64 data string (data URL).
  * @param blobUrl The URL created by URL.createObjectURL().
  * @returns A promise that resolves with the Base64 data URL.
  */
 export async function blobUrlToBase64(blobUrl: string): Promise<string> {
   // 1. Fetch the blob data from the object URL
-  const response = await fetch(blobUrl);
-  const blob = await response.blob();
+  const blob = await blobUrlToBlob(blobUrl);
 
   // 2. convert the Blob to a Data URL
   return blobOrFileToBase64(blob);
+}
+
+export async function blobUrlToFile(
+  blobUrl: string,
+  fileName = 'file',
+): Promise<File> {
+  const blob = await blobUrlToBlob(blobUrl);
+  return blobToFile(blob, fileName || blobUrl.split('/').pop() || 'file');
 }
 
 /**
@@ -134,7 +166,7 @@ export function parseBase64(base64String: string) {
  * - base64Image 'data:image/png;base64,xxx...'
  * - base64Text 'data:text/plain;base64,SGVsbG8gV29ybGQh' base64ToFile(base64Text, 'hello.txt')
  */
-export function base64ToFile(base64String: string, fileName: string): File {
+export function base64ToFile(base64String: string, fileName = 'file'): File {
   // 1. Separate the MIME type and the actual base64 data
   const { mime, base64Data } = parseBase64(base64String);
 
@@ -152,10 +184,7 @@ export function base64ToFile(base64String: string, fileName: string): File {
   const blob = new Blob([byteArray], { type: mime });
 
   // 5. Create a File object from the Blob
-  const file = new File([blob], fileName, {
-    type: mime,
-    lastModified: new Date().getTime(),
-  });
+  const file = blobToFile(blob, fileName);
 
   return file;
 }

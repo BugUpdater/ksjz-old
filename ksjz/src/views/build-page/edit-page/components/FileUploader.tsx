@@ -2,7 +2,6 @@ import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { type UploadFile, type GetProp, type UploadProps, Upload } from 'antd';
 import clsx from 'clsx';
 import { PlusOutlined } from '@ant-design/icons';
-import { blobOrFileToBase64 } from '@build-page/utils/url';
 import { uploadImage, uploadVideo } from '@/services/build-page';
 import GLightbox from 'glightbox';
 import 'glightbox/dist/css/glightbox.min.css';
@@ -24,7 +23,7 @@ export interface FileUploaderHandle {
   isLocalFile: (url: string) => boolean;
   /** Upload the local file to server, calls onSuccess with server URL */
   uploadToServer: (
-    base64Url: string,
+    blobUrl: string,
     onSuccess: (serverUrl: string) => Promise<void>,
   ) => Promise<{ error: string } | void>;
 }
@@ -32,8 +31,8 @@ export interface FileUploaderHandle {
 interface FileUploaderProps {
   /** Initial file URL to display (if already set) */
   initialUrl?: string;
-  /** Called when user selects a file, receives base64 url */
-  onFileSelect: (base64Url: string) => Promise<void>;
+  /** Called when user selects a file, receives blob url */
+  onFileSelect: (blobUrl: string) => Promise<void>;
   /** Called when user removes the file */
   onFileRemove?: () => Promise<void>;
   /** File type to upload, defaults to 'image' */
@@ -68,12 +67,12 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
           ]
         : [],
     );
-    const localFileBase64Ref = useRef('');
+    const localFileBlobUrlRef = useRef('');
 
     useImperativeHandle(ref, () => ({
       isLocalFile: (url) => localFileData.has(url),
-      uploadToServer: async (base64Url, onSuccess) => {
-        const fileData = localFileData.get(base64Url);
+      uploadToServer: async (blobUrl, onSuccess) => {
+        const fileData = localFileData.get(blobUrl);
         if (!fileData) return;
 
         const { success, data } = isVideo
@@ -90,7 +89,7 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
         });
 
         await onSuccess(url);
-        localFileData.delete(base64Url);
+        localFileData.delete(blobUrl);
       },
     }));
 
@@ -110,9 +109,9 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
       if (newFileList.length) {
         const [file] = newFileList;
         // 设置本地预览url
-        file.preview = localFileBase64Ref.current;
-        file.url = localFileBase64Ref.current;
-        localFileBase64Ref.current = '';
+        file.preview = localFileBlobUrlRef.current;
+        file.url = localFileBlobUrlRef.current;
+        localFileBlobUrlRef.current = '';
       }
       setFileList(newFileList);
     };
@@ -125,15 +124,15 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
       beforeUpload: async (file) => {
         setFileList([...fileList, file]);
 
-        // 由于跨域问题，预览页面域名下的文件无法直接使用主站 URL.createObjectURL 生成的 blobUrl，需要转换成 base64Url
-        const base64Url = await blobOrFileToBase64(file);
+        // 由于跨域问题，预览页面域名下的文件无法直接使用主站 URL.createObjectURL 生成的 blobUrl (在messageHandler那边会转回原始file数据发送，接收时重新生成blobUrl)
+        const blobUrl = URL.createObjectURL(file);
 
         // 存起来供预览用
-        localFileBase64Ref.current = base64Url;
+        localFileBlobUrlRef.current = blobUrl;
         // file 数据如果页面滚动后卡片卸载了会丢失，需要保存到 localFileData
-        localFileData.set(base64Url, file as FileType);
+        localFileData.set(blobUrl, file as FileType);
 
-        await onFileSelect(base64Url);
+        await onFileSelect(blobUrl);
         return false;
       },
       onRemove: async (file) => {

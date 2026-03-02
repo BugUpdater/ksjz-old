@@ -17,6 +17,21 @@ export function getMapKeyByValue<K, V>(map: Map<K, V>, searchValue: V) {
 }
 
 /**
+ * 生成随机字符串
+ */
+export const getRandomString = (length = 5) =>
+  Math.random().toString(36).substring(2).slice(0, length);
+
+/**
+ * 类型更准确的 Object.entries
+ */
+export function objectEntries<T extends Record<PropertyKey, unknown>>(
+  o: T,
+): [keyof T, T[keyof T]][] {
+  return Object.entries(o) as [keyof T, T[keyof T]][];
+}
+
+/**
  * 阻止冒泡
  */
 export function makeStopPropagation<T = HTMLElement>(
@@ -105,6 +120,72 @@ export function isPageModule(moduleKey: string) {
   return moduleKey.includes('__');
 }
 
+export function isTextElId(tmplElId: string) {
+  const [type] = tmplElId.split('-');
+  return type === 'txt';
+}
+
 export const formatTimestamp = (timestamp: number) => {
   return dayjs(timestamp).format('YYYY-MM-DD HH:mm');
 };
+
+interface RecurseConvertObjectOptions {
+  convertCase: (key: string, value: any) => boolean;
+  keyConverter?: (key: string, value: any) => string | Promise<string>;
+  valueConverter?: (value: any, key: string) => any | Promise<any>;
+  // 以下4个参数可以传入空数组变量，以便外部获取转换结果
+  beforeKeys?: string[];
+  afterKeys?: string[];
+  beforeValues?: any[];
+  afterValues?: any[];
+}
+
+/**
+ * 通用的递归转换对象数据方法
+ * 
+ * @example
+ * // Rename all keys named "url" to "src", and resolve relative URLs to absolute
+  recurseConvertObject(data, {
+    convertCase: (key) => key === 'url',
+    keyConverter: () => 'src',
+    valueConverter: (val) => resolveUrl(val),
+  });
+ */
+export async function recurseConvertObject(
+  obj: any,
+  options: RecurseConvertObjectOptions,
+  _key = '',
+): Promise<any> {
+  const {
+    convertCase,
+    keyConverter,
+    valueConverter,
+    beforeKeys = [],
+    afterKeys = [],
+    beforeValues = [],
+    afterValues = [],
+  } = options;
+  // convertCase 可能针对 object类型的 value，所以要放在 下面的 object递归判断前面
+  if (valueConverter && convertCase(_key, obj)) {
+    beforeValues.push(obj);
+    const newValue = await valueConverter(obj, _key);
+    afterValues.push(newValue);
+    return newValue;
+  }
+
+  if (typeof obj === 'object' && obj !== null) {
+    for (const [key, value] of Object.entries(obj)) {
+      let targetKey = key;
+      if (keyConverter && convertCase(key, value)) {
+        beforeKeys.push(key);
+        delete obj[key];
+        targetKey = await keyConverter(key, value);
+        afterKeys.push(targetKey);
+      }
+      obj[targetKey] = await recurseConvertObject(value, options, key);
+    }
+    return obj;
+  }
+
+  return obj;
+}

@@ -1,3 +1,7 @@
+import { cloneDeep } from 'lodash-es';
+import { recurseConvertObject } from '@/views/build-page/utils/common';
+import { blobUrlToArrayBuffer, isBlobUrl } from '@/views/build-page/utils/url';
+
 const TYPE_PREFIX = 'KSJZ';
 
 export const MESSAGE_TYPES = [
@@ -51,15 +55,49 @@ export type MessageHandler<D extends MessageData = MessageData, T = any> = (
   origin: string,
 ) => T | Promise<T>;
 
+export interface MessageBridgeOptions {
+  /**
+   * 是否自动将跨域的 Blob URL 转换为 ArrayBuffer 对象后发送，接收方开启时会自动将 ArrayBuffer 转为新的 Blob URL，默认为 true
+   */
+  autoCrossDomainBlobUrl?: boolean;
+}
+
+const DEFAULT_OPTIONS: MessageBridgeOptions = {
+  autoCrossDomainBlobUrl: true,
+};
+
+async function blobUrlToBuffer(obj: any) {
+  const buffers: ArrayBuffer[] = [];
+  await recurseConvertObject(obj, {
+    convertCase: (_key, value) => typeof value === 'string' && isBlobUrl(value),
+    valueConverter: (value) => blobUrlToArrayBuffer(value),
+    afterValues: buffers,
+  });
+  return buffers;
+}
+
+async function bufferToBlobUrl(obj: any) {
+  await recurseConvertObject(obj, {
+    convertCase: (_key, value) => value instanceof ArrayBuffer,
+    valueConverter: (value) => URL.createObjectURL(new Blob([value])),
+  });
+}
+
 class PostMessageBridge {
   private handlers: Map<MessageType, MessageHandler[]> = new Map();
   private allowedOrigins: string[];
   private target: Window;
+  private options: MessageBridgeOptions;
 
   private handleMessage = this._handleMessage.bind(this);
 
-  constructor(target: Window, allowedOrigins: string[]) {
+  constructor(
+    target: Window,
+    allowedOrigins: string[],
+    options?: MessageBridgeOptions,
+  ) {
     this.target = target;
+    this.options = { ...DEFAULT_OPTIONS, ...options };
     this.allowedOrigins = allowedOrigins;
     this.init();
   }
@@ -90,29 +128,34 @@ class PostMessageBridge {
 
     handlers.forEach(async (handler) => {
       try {
+        const { autoCrossDomainBlobUrl } = this.options;
+        if (autoCrossDomainBlobUrl && event.origin !== location.origin) {
+          await bufferToBlobUrl(message);
+        }
+
         const result = await handler(message, event.origin);
 
         isAction &&
-          this.send(
+          (await this.send(
             {
               type: 'KSJZ_RESULT',
               receivedMessage: message,
               result,
             } as Omit<ResultMessage, 'timestamp'>,
             event.origin,
-          );
+          ));
       } catch (error) {
         console.error('[PostMessageBridge] Error in message handler:', error);
 
         isAction &&
-          this.send(
+          (await this.send(
             {
               type: 'KSJZ_ERROR',
               receivedMessage: message,
               error: String(error) || '未知错误',
             } as Omit<ErrorMessage, 'timestamp'>,
             event.origin,
-          );
+          ));
       }
     });
   }
@@ -153,13 +196,14 @@ class PostMessageBridge {
     return this;
   }
 
-  send<T extends MessageData = MessageData>(
+  async send<T extends MessageData = MessageData>(
     message: Omit<T, 'timestamp'>,
     targetOrigin?: string,
   ) {
     const timestamp = Date.now();
     const fullMessage: MessageData = {
-      ...message,
+      // 后续 blobUrlToBuffer 等操作会直接对 message 修改，会影响数据源，需要 clone
+      ...cloneDeep(message),
       timestamp,
     };
 
@@ -170,6 +214,12 @@ class PostMessageBridge {
       this.target.postMessage(fullMessage, origin);
       return Promise.resolve();
     }
+
+    const { autoCrossDomainBlobUrl } = this.options;
+    const buffers =
+      autoCrossDomainBlobUrl && origin !== location.origin
+        ? await blobUrlToBuffer((fullMessage as ActionMessage).payload)
+        : [];
 
     // 通过 timestamp 判断是否为对应的响应
     const isCurrentResponse = (data: MessageData) => {
@@ -203,7 +253,7 @@ class PostMessageBridge {
       this.on('KSJZ_RESULT', resultHandler);
       this.on('KSJZ_ERROR', errorHandler);
 
-      this.target.postMessage(fullMessage, origin);
+      this.target.postMessage(fullMessage, origin, buffers);
     });
   }
 

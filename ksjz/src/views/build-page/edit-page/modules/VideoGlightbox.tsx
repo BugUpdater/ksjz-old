@@ -99,8 +99,8 @@ function VideoGlightbox(_props: ModuleProps) {
             ref={imageUploaderRef}
             fullWidth
             initialUrl={absoluteCover}
-            onFileSelect={async (base64Url) => {
-              await updateConfig({ cover: base64Url });
+            onFileSelect={async (blobUrl) => {
+              await updateConfig({ cover: blobUrl });
             }}
           />
         </div>
@@ -112,8 +112,8 @@ function VideoGlightbox(_props: ModuleProps) {
             type='video'
             fullWidth
             initialUrl={absoluteVideo}
-            onFileSelect={async (base64Url) => {
-              await updateConfig({ video: base64Url });
+            onFileSelect={async (blobUrl) => {
+              await updateConfig({ video: blobUrl });
             }}
           />
         </div>
