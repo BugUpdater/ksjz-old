@@ -111,7 +111,7 @@ async function blobUrlToBuffer(obj: any) {
   });
 
   blobUrls.forEach((url) => convertedBlobUrls.add(url));
-  return [...new Set(buffers)];
+  return [...new Set(buffers.filter((b) => b instanceof ArrayBuffer))];
 }
 
 const extractKey = (obj: Record<string, any>, key: string) => {
