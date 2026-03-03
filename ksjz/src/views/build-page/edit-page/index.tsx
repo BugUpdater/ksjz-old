@@ -102,6 +102,24 @@ const setPreviewPageModuleConfig = async (
 };
 
 /**
+ * 获取预览页面的模块配置
+ * @param {string} [moduleKey] 指定模块key，可选，不传默认返回全部 renderData
+ */
+const getPreviewPageModuleConfig = async (moduleKey?: string) => {
+  if (!messageBridgeInited) {
+    console.warn('messageBridge 未初始化完成');
+    return;
+  }
+
+  const rsp = await messageBridge.send<ActionMessage>({
+    type: 'KSJZ_ACTION',
+    actionType: 'GET_RENDER_DATA',
+    payload: { moduleKey },
+  });
+  return rsp?.result || {};
+};
+
+/**
  * 设置预览页面的元素属性
  */
 const setPreviewPageElAttribute = async (
@@ -417,6 +435,7 @@ function EditPage() {
     setPreviewPageHighlightRect,
     removePreviewPageHighlightRect,
     pausePreviewPageAnimation,
+    getPreviewPageModuleConfig,
   };
 
   return (

@@ -37,6 +37,7 @@ export interface IEditPageContext {
   ) => Promise<void>;
   removePreviewPageHighlightRect: () => Promise<void>;
   pausePreviewPageAnimation: () => Promise<void>;
+  getPreviewPageModuleConfig: (moduleKey?: string) => Promise<any>;
 }
 
 export const EditPageContext = createContext<IEditPageContext>(

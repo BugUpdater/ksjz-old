@@ -490,6 +490,7 @@ function EditPanel(props: EditPanelProps) {
     pageModifys,
     renderData,
     pausePreviewPageAnimation,
+    getPreviewPageModuleConfig,
   } = useEditPageContext();
 
   const [fixedList, setFixedList] = useState<string[]>([]);
@@ -527,12 +528,13 @@ function EditPanel(props: EditPanelProps) {
     return tabs;
   }, [props]);
 
-  function test() {
+  async function test() {
     console.log('visibleModules:', visibleModules);
     console.log('tmplConfig:', tmplConfig);
     console.log('pageConfig:', pageConfig);
     console.log('pageModifys:', pageModifys);
     console.log('renderData:', renderData);
+    console.log('PreviewPage renderData:', await getPreviewPageModuleConfig());
   }
 
   return (

@@ -66,20 +66,103 @@ const DEFAULT_OPTIONS: MessageBridgeOptions = {
   autoCrossDomainBlobUrl: true,
 };
 
+const ORIGINAL_BLOB_URL_KEY_SUFFIX = '__ORIGINAL_BLOB_URL__';
+const CONVERTED_BLOB_URL_PREFIX = '__CONVERTED_BLOB_URL__';
+const MIME_TYPE_KEY_SUFFIX = '__MIME_TYPE__';
+
+/** 发送方用: 已转化的 blobUrl Set */
+const convertedBlobUrls = new Set<string>();
+/** 接收方用: 已转化的 原始blobUrl-->新blobUrl Map */
+const convertedOriginalBlobUrls = new Map<string, string>();
+
 async function blobUrlToBuffer(obj: any) {
+  const blobUrls: string[] = [];
   const buffers: ArrayBuffer[] = [];
+  const convertedMap: Map<
+    string,
+    { buffer: ArrayBuffer; blobUrl: string; mimeType: string }
+  > = new Map();
+
   await recurseConvertObject(obj, {
     convertCase: (_key, value) => typeof value === 'string' && isBlobUrl(value),
-    valueConverter: (value) => blobUrlToArrayBuffer(value),
+    valueConverter: async (value: string, key, obj) => {
+      // 模块级缓存 —— 用于跨消息复用
+      if (convertedBlobUrls.has(value)) {
+        // 无需重复生成buffer，加个特殊前缀标记由接收方处理
+        return CONVERTED_BLOB_URL_PREFIX + value;
+      }
+
+      // 消息级缓存 —— 用于同一消息内跨字段复用
+      // (由于 buffer 会被 postMessage transfer 掉以节省内存，不能跨消息复用 buffer)
+      const cachedInfo = convertedMap.get(value);
+
+      obj[key + ORIGINAL_BLOB_URL_KEY_SUFFIX] = cachedInfo?.blobUrl ?? value;
+      const mimeType = cachedInfo?.mimeType ?? 'image/png';
+      obj[key + MIME_TYPE_KEY_SUFFIX] = mimeType;
+      // 同一消息内共享buffer
+      const buffer = cachedInfo?.buffer ?? (await blobUrlToArrayBuffer(value));
+
+      !cachedInfo &&
+        convertedMap.set(value, { buffer, blobUrl: value, mimeType });
+      return buffer;
+    },
+    beforeValues: blobUrls,
     afterValues: buffers,
   });
-  return buffers;
+
+  blobUrls.forEach((url) => convertedBlobUrls.add(url));
+  return [...new Set(buffers)];
 }
 
+const extractKey = (obj: Record<string, any>, key: string) => {
+  const value = obj[key];
+  delete obj[key];
+  return value;
+};
+
 async function bufferToBlobUrl(obj: any) {
+  // buffer 处理
   await recurseConvertObject(obj, {
-    convertCase: (_key, value) => value instanceof ArrayBuffer,
-    valueConverter: (value) => URL.createObjectURL(new Blob([value])),
+    convertCase: (key, value, obj) =>
+      value instanceof ArrayBuffer && !!obj[key + ORIGINAL_BLOB_URL_KEY_SUFFIX],
+    valueConverter: (value: ArrayBuffer, key, obj) => {
+      const originalBlobUrl = extractKey(
+        obj,
+        key + ORIGINAL_BLOB_URL_KEY_SUFFIX,
+      );
+      const mimeType =
+        extractKey(obj, key + MIME_TYPE_KEY_SUFFIX) || 'image/png';
+
+      const cachedBlobUrl = convertedOriginalBlobUrls.get(originalBlobUrl);
+      if (cachedBlobUrl) {
+        return cachedBlobUrl;
+      }
+
+      const newBlobUrl = URL.createObjectURL(
+        new Blob([value], { type: mimeType }),
+      );
+      convertedOriginalBlobUrls.set(originalBlobUrl, newBlobUrl);
+      return newBlobUrl;
+    },
+  });
+
+  // 已缓存 blobUrl 处理
+  await recurseConvertObject(obj, {
+    convertCase: (_key, value) =>
+      typeof value === 'string' && value.startsWith(CONVERTED_BLOB_URL_PREFIX),
+    valueConverter: (value: string) => {
+      const originalBlobUrl = value.replace(CONVERTED_BLOB_URL_PREFIX, '');
+
+      const cachedBlobUrl = convertedOriginalBlobUrls.get(originalBlobUrl);
+      if (cachedBlobUrl) {
+        return cachedBlobUrl;
+      }
+
+      console.warn(
+        `[PostMessageBridge] blobUrl 缓存异常: 未找到 ${originalBlobUrl} 转化后的缓存值`,
+      );
+      return originalBlobUrl;
+    },
   });
 }
 
@@ -116,6 +199,7 @@ class PostMessageBridge {
     if (
       typeof event.data !== 'object' ||
       event.data === null ||
+      !event.data.type ||
       !MESSAGE_TYPES.includes(event.data.type)
     ) {
       return;
@@ -129,7 +213,11 @@ class PostMessageBridge {
     handlers.forEach(async (handler) => {
       try {
         const { autoCrossDomainBlobUrl } = this.options;
-        if (autoCrossDomainBlobUrl && event.origin !== location.origin) {
+        if (
+          isAction &&
+          autoCrossDomainBlobUrl &&
+          event.origin !== location.origin
+        ) {
           await bufferToBlobUrl(message);
         }
 

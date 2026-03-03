@@ -130,9 +130,17 @@ export const formatTimestamp = (timestamp: number) => {
 };
 
 interface RecurseConvertObjectOptions {
-  convertCase: (key: string, value: any) => boolean;
-  keyConverter?: (key: string, value: any) => string | Promise<string>;
-  valueConverter?: (value: any, key: string) => any | Promise<any>;
+  convertCase: (key: string, value: any, obj: Record<string, any>) => boolean;
+  keyConverter?: (
+    key: string,
+    value: any,
+    obj: Record<string, any>,
+  ) => string | Promise<string>;
+  valueConverter?: (
+    value: any,
+    key: string,
+    obj: Record<string, any>,
+  ) => any | Promise<any>;
   // 以下4个参数可以传入空数组变量，以便外部获取转换结果
   beforeKeys?: string[];
   afterKeys?: string[];
@@ -154,7 +162,8 @@ interface RecurseConvertObjectOptions {
 export async function recurseConvertObject(
   obj: any,
   options: RecurseConvertObjectOptions,
-  _key = '',
+  _key: string = '',
+  _obj: Record<string, any> = {},
 ): Promise<any> {
   const {
     convertCase,
@@ -166,23 +175,23 @@ export async function recurseConvertObject(
     afterValues = [],
   } = options;
   // convertCase 可能针对 object类型的 value，所以要放在 下面的 object递归判断前面
-  if (valueConverter && convertCase(_key, obj)) {
-    beforeValues.push(obj);
-    const newValue = await valueConverter(obj, _key);
+  if (valueConverter && convertCase(_key, obj, _obj)) {
+    const newValue = await valueConverter(obj, _key, _obj);
     afterValues.push(newValue);
+    beforeValues.push(obj);
     return newValue;
   }
 
   if (typeof obj === 'object' && obj !== null) {
     for (const [key, value] of Object.entries(obj)) {
       let targetKey = key;
-      if (keyConverter && convertCase(key, value)) {
+      if (keyConverter && convertCase(key, value, obj)) {
+        targetKey = await keyConverter(key, value, obj);
+        afterKeys.push(targetKey);
         beforeKeys.push(key);
         delete obj[key];
-        targetKey = await keyConverter(key, value);
-        afterKeys.push(targetKey);
       }
-      obj[targetKey] = await recurseConvertObject(value, options, key);
+      obj[targetKey] = await recurseConvertObject(value, options, key, obj);
     }
     return obj;
   }
