@@ -140,7 +140,10 @@ interface RecurseConvertObjectOptions {
     value: any,
     key: string,
     obj: Record<string, any>,
+    newKey: string,
   ) => any | Promise<any>;
+  /** 新key已存在时，是否覆盖，默认 true */
+  overrideExistKey?: boolean;
   // 以下4个参数可以传入空数组变量，以便外部获取转换结果
   beforeKeys?: string[];
   afterKeys?: string[];
@@ -164,6 +167,7 @@ export async function recurseConvertObject(
   options: RecurseConvertObjectOptions,
   _key: string = '',
   _obj: Record<string, any> = {},
+  _newKey: string = '',
 ): Promise<any> {
   const {
     convertCase,
@@ -173,25 +177,45 @@ export async function recurseConvertObject(
     afterKeys = [],
     beforeValues = [],
     afterValues = [],
+    overrideExistKey = true,
   } = options;
   // convertCase 可能针对 object类型的 value，所以要放在 下面的 object递归判断前面
   if (valueConverter && convertCase(_key, obj, _obj)) {
-    const newValue = await valueConverter(obj, _key, _obj);
+    const newValue = await valueConverter(obj, _key, _obj, _newKey);
     afterValues.push(newValue);
     beforeValues.push(obj);
     return newValue;
   }
 
   if (typeof obj === 'object' && obj !== null) {
-    for (const [key, value] of Object.entries(obj)) {
-      let targetKey = key;
+    for (const key in obj) {
+      // 转换过程中可能删除key，已删除的跳过遍历防止重新生成
+      if (!Object.hasOwn(obj, key)) {
+        continue;
+      }
+
+      const value = obj[key];
+
+      let newKey = '';
       if (keyConverter && convertCase(key, value, obj)) {
-        targetKey = await keyConverter(key, value, obj);
-        afterKeys.push(targetKey);
+        newKey = await keyConverter(key, value, obj);
+        afterKeys.push(newKey);
         beforeKeys.push(key);
         delete obj[key];
       }
-      obj[targetKey] = await recurseConvertObject(value, options, key, obj);
+
+      // 新key已存在时，可配置是否覆盖
+      if (newKey && Object.hasOwn(obj, newKey) && !overrideExistKey) {
+        continue;
+      }
+
+      obj[newKey || key] = await recurseConvertObject(
+        value,
+        options,
+        key,
+        obj,
+        newKey,
+      );
     }
     return obj;
   }
