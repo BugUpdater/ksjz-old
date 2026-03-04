@@ -11,6 +11,7 @@ import {
 } from '@build-page/utils/common';
 import { getPageUrl } from '@build-page/utils/url';
 import PostMessageBridge, { type ActionMessage } from '@/utils/messageHandler';
+// import { useNextTick } from '@/hooks/useNextTick';
 import type {
   ModuleConfig,
   RenderData,
@@ -313,13 +314,13 @@ function EditPage() {
   const [renderData, setRenderData] = useState<RenderData>(null!);
 
   // savedRenderData 和 renderData 比较出的修改内容
-  const [pageModifys, setPageModifys] = useState<PageModifys>({});
+  const [pageModifys, _setPageModifys] = useState<PageModifys>({});
   // 存放跨渲染最新的 pageModifys
   const pageModifysRef = useRef(pageModifys);
 
-  const updatePageModifys = (modifys: PageModifys) => {
+  const setPageModifys = (modifys: PageModifys) => {
     pageModifysRef.current = modifys;
-    setPageModifys(modifys);
+    _setPageModifys(modifys);
   };
 
   const handleMessageBridgeReady = async () => {
@@ -386,11 +387,16 @@ function EditPage() {
       newRenderData,
       moduleKey,
     );
-    updatePageModifys(newModifys);
+    setPageModifys(newModifys);
   };
+
+  // const nextTick = useNextTick();
 
   // 保存页面，传入 moduleKey 仅保存对应模块的配置
   const handleSavePage = async (moduleKey?: string) => {
+    // 无效，后续有空再研究...
+    // await nextTick();
+
     // 用 pageModifysRef.current 以获取最新 pageModifys
     // (比如 上传图片后用图片url setPageModifys，如果马上保存，这里直接拿 pageModifys 仍然是 blob:链接)
     const modifysToSave = moduleKey
@@ -408,10 +414,10 @@ function EditPage() {
         if (moduleKey) {
           savedRenderData.current[moduleKey] = renderData[moduleKey];
           delete pageModifysRef.current[moduleKey];
-          updatePageModifys({ ...pageModifysRef.current });
+          setPageModifys({ ...pageModifysRef.current });
         } else {
           savedRenderData.current = renderData;
-          updatePageModifys({});
+          setPageModifys({});
         }
         message.success('保存成功');
       }
