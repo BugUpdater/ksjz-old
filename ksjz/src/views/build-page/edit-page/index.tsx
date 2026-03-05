@@ -9,8 +9,11 @@ import {
   getRenderDataFromConfig,
   isPageModule,
 } from '@build-page/utils/common';
-import { getPageUrl } from '@build-page/utils/url';
-import PostMessageBridge, { type ActionMessage } from '@/utils/messageHandler';
+import { getPageUrl, isBlobUrl } from '@build-page/utils/url';
+import PostMessageBridge, {
+  createBlobUrlData,
+  type ActionMessage,
+} from '@/utils/messageHandler';
 // import { useNextTick } from '@/hooks/useNextTick';
 import type {
   ModuleConfig,
@@ -127,17 +130,26 @@ const setPreviewPageElAttribute = async (
   tmplElId: string,
   attr: string,
   value: any,
-  extra: Record<PropertyKey, any> = {},
+  /** value 入参为 blobUrl 时，用这个字段传入 mimeType */
+  blobUrlMimeType?: string,
 ) => {
   if (!messageBridgeInited) {
     console.warn('messageBridge 未初始化完成');
     return;
   }
 
+  const valueData =
+    isBlobUrl(value) && blobUrlMimeType
+      ? createBlobUrlData('value', value, blobUrlMimeType)
+      : { value };
   await messageBridge.send<ActionMessage>({
     type: 'KSJZ_ACTION',
     actionType: 'SET_ELEMENT_ATTRIBUTE',
-    payload: { tmplElId, attr, value, ...extra },
+    payload: {
+      tmplElId,
+      attr,
+      ...valueData,
+    },
   });
 };
 

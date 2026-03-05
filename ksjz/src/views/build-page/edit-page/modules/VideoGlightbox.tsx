@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Button, Card, Flex, message } from 'antd';
 import { addDisplayName } from '@build-page/utils/common';
+import { createBlobUrlData } from '@/utils/messageHandler';
 import type { ModuleConfig, ModuleProps } from '@build-page/types';
 import { useEditPageContext } from '@build-page/edit-page/EditPageContext';
 import { toAbsoluteUrl } from '@build-page/utils/url';
@@ -100,10 +101,9 @@ function VideoGlightbox(_props: ModuleProps) {
             fullWidth
             initialUrl={absoluteCover}
             onFileSelect={async (blobUrl, file) => {
-              await updateConfig({
-                cover: blobUrl,
-                [Symbol.for('cover')]: file.type,
-              });
+              await updateConfig(
+                createBlobUrlData('cover', blobUrl, file.type),
+              );
             }}
           />
         </div>
@@ -116,10 +116,9 @@ function VideoGlightbox(_props: ModuleProps) {
             fullWidth
             initialUrl={absoluteVideo}
             onFileSelect={async (blobUrl, file) => {
-              await updateConfig({
-                video: blobUrl,
-                [Symbol.for('video')]: file.type,
-              });
+              await updateConfig(
+                createBlobUrlData('video', blobUrl, file.type),
+              );
             }}
           />
         </div>

@@ -14,11 +14,11 @@ import {
   Tooltip,
 } from 'antd';
 import { isDev, isPageModule, addDisplayName } from '@build-page/utils/common';
-import { toAbsoluteUrl } from '@build-page/utils/url';
+import { isBlobUrl, toAbsoluteUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
 import { useEditPageContext } from '@build-page/edit-page/EditPageContext';
-
+import { createBlobUrlData } from '@/utils/messageHandler';
 import type { ElementType, ModuleConfig, ModuleProps } from '@build-page/types';
 import {
   ArrowRightOutlined,
@@ -45,7 +45,7 @@ interface CardProps extends EditPanelProps {
   setElAttribute: (
     attr: string,
     value: any,
-    extra?: Record<PropertyKey, any>,
+    blobUrlMimeType?: string,
   ) => Promise<void>;
   setTextNodeValue: (index: number, text: string) => Promise<void>;
   setHighlightRect: (textNodeIndex?: number) => Promise<void>;
@@ -89,8 +89,13 @@ const ImgCard = (props: CardProps) => {
   const imgRatio = simplifyRatio(imgWidth, imgHeight);
 
   const setImageUrl = async (url: string, mimeType?: string) => {
-    await setElAttribute('src', url, { [Symbol.for('value')]: mimeType });
-    await updateConfig({ src: url, [Symbol.for('src')]: mimeType });
+    await setElAttribute('src', url, mimeType);
+
+    const srcConfig =
+      isBlobUrl(url) && mimeType
+        ? createBlobUrlData('src', url, mimeType)
+        : { src: url };
+    await updateConfig(srcConfig);
   };
 
   useMount(async () => {
@@ -456,8 +461,8 @@ const VisiblePanel = (props: EditPanelProps) => {
         const setElAttribute = (
           attr: string,
           value: any,
-          extra?: Record<PropertyKey, any>,
-        ) => setPreviewPageElAttribute(tmplElId, attr, value, extra);
+          blobUrlMimeType?: string,
+        ) => setPreviewPageElAttribute(tmplElId, attr, value, blobUrlMimeType);
         const setTextNodeValue = (index: number, text: string) =>
           setPreviewPageTextNodeValue(tmplElId, index, text);
         const setHighlightRect = (textNodeIndex?: number) =>

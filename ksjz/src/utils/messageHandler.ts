@@ -58,6 +58,15 @@ export type MessageHandler<D extends MessageData = MessageData, T = any> = (
   origin: string,
 ) => T | Promise<T>;
 
+export const createBlobUrlData = (
+  key: PropertyKey,
+  blobUrl: string,
+  mimeType: string,
+) => ({
+  [key]: blobUrl,
+  [Symbol.for(String(key))]: mimeType,
+});
+
 export interface MessageBridgeOptions {
   /**
    * 是否自动将跨域的 Blob URL 转换为 ArrayBuffer 对象后发送，接收方开启时会自动将 ArrayBuffer 转为新的 Blob URL，默认为 true
