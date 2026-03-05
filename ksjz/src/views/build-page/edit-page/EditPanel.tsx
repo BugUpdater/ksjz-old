@@ -38,11 +38,15 @@ const { TextArea } = Input;
 
 interface CardProps extends EditPanelProps {
   id: string;
-  elTmplConfig?: Record<string, any>;
-  elPageConfig: Record<string, any>;
+  elTmplConfig?: Record<PropertyKey, any>;
+  elPageConfig: Record<PropertyKey, any>;
   updateConfig: (newConfig: Partial<ModuleConfig>) => Promise<void>;
   saveModify: () => Promise<void>;
-  setElAttribute: (attr: string, value: any) => Promise<void>;
+  setElAttribute: (
+    attr: string,
+    value: any,
+    extra?: Record<PropertyKey, any>,
+  ) => Promise<void>;
   setTextNodeValue: (index: number, text: string) => Promise<void>;
   setHighlightRect: (textNodeIndex?: number) => Promise<void>;
   removeHighlightRect: () => Promise<void>;
@@ -84,9 +88,9 @@ const ImgCard = (props: CardProps) => {
   const tmplRatio = simplifyRatio(tmplWidth, tmplHeight);
   const imgRatio = simplifyRatio(imgWidth, imgHeight);
 
-  const setImageUrl = async (url: string) => {
-    await setElAttribute('src', url);
-    await updateConfig({ src: url });
+  const setImageUrl = async (url: string, mimeType?: string) => {
+    await setElAttribute('src', url, { [Symbol.for('value')]: mimeType });
+    await updateConfig({ src: url, [Symbol.for('src')]: mimeType });
   };
 
   useMount(async () => {
@@ -217,10 +221,10 @@ const ImgCard = (props: CardProps) => {
           <FileUploader
             ref={fileUploaderRef}
             initialUrl={isCustomImg ? pageImgUrl : undefined}
-            onFileSelect={async (blobUrl) => {
+            onFileSelect={async (blobUrl, file) => {
               const dimensions = await getImageDimensions(blobUrl);
               setImgDimensions(dimensions);
-              await setImageUrl(blobUrl);
+              await setImageUrl(blobUrl, file.type);
             }}
             onFileRemove={async () => {
               setImgDimensions({ width: 0, height: 0 });
@@ -449,8 +453,11 @@ const VisiblePanel = (props: EditPanelProps) => {
         };
 
         const saveModify = () => handleSavePage(tmplElId);
-        const setElAttribute = (attr: string, value: any) =>
-          setPreviewPageElAttribute(tmplElId, attr, value);
+        const setElAttribute = (
+          attr: string,
+          value: any,
+          extra?: Record<PropertyKey, any>,
+        ) => setPreviewPageElAttribute(tmplElId, attr, value, extra);
         const setTextNodeValue = (index: number, text: string) =>
           setPreviewPageTextNodeValue(tmplElId, index, text);
         const setHighlightRect = (textNodeIndex?: number) =>

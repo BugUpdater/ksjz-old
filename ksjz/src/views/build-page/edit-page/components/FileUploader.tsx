@@ -32,7 +32,7 @@ interface FileUploaderProps {
   /** Initial file URL to display (if already set) */
   initialUrl?: string;
   /** Called when user selects a file, receives blob url */
-  onFileSelect: (blobUrl: string) => Promise<void>;
+  onFileSelect: (blobUrl: string, file: File) => Promise<void>;
   /** Called when user removes the file */
   onFileRemove?: () => Promise<void>;
   /** File type to upload, defaults to 'image' */
@@ -132,7 +132,7 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
         // file 数据如果页面滚动后卡片卸载了会丢失，需要保存到 localFileData
         localFileData.set(blobUrl, file as FileType);
 
-        await onFileSelect(blobUrl);
+        await onFileSelect(blobUrl, file);
         return false;
       },
       onRemove: async (file) => {

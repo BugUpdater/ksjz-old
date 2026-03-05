@@ -88,7 +88,7 @@ const getPreviewPageConfig = async () => {
  */
 const setPreviewPageModuleConfig = async (
   moduleKey: string,
-  moduleConfig: Record<string, any>,
+  moduleConfig: Record<PropertyKey, any>,
 ) => {
   if (!messageBridgeInited) {
     console.warn('messageBridge 未初始化完成');
@@ -127,6 +127,7 @@ const setPreviewPageElAttribute = async (
   tmplElId: string,
   attr: string,
   value: any,
+  extra: Record<PropertyKey, any> = {},
 ) => {
   if (!messageBridgeInited) {
     console.warn('messageBridge 未初始化完成');
@@ -136,7 +137,7 @@ const setPreviewPageElAttribute = async (
   await messageBridge.send<ActionMessage>({
     type: 'KSJZ_ACTION',
     actionType: 'SET_ELEMENT_ATTRIBUTE',
-    payload: { tmplElId, attr, value },
+    payload: { tmplElId, attr, value, ...extra },
   });
 };
 

@@ -129,17 +129,30 @@ export const formatTimestamp = (timestamp: number) => {
   return dayjs(timestamp).format('YYYY-MM-DD HH:mm');
 };
 
+/**
+ * 提取对象中的某个key (取值并删除key)
+ */
+export const extractKey = (obj: Record<PropertyKey, any>, key: PropertyKey) => {
+  const value = obj[key];
+  delete obj[key];
+  return value;
+};
+
 interface RecurseConvertObjectOptions {
-  convertCase: (key: string, value: any, obj: Record<string, any>) => boolean;
+  convertCase: (
+    key: string,
+    value: any,
+    obj: Record<PropertyKey, any>,
+  ) => boolean;
   keyConverter?: (
     key: string,
     value: any,
-    obj: Record<string, any>,
+    obj: Record<PropertyKey, any>,
   ) => string | Promise<string>;
   valueConverter?: (
     value: any,
     key: string,
-    obj: Record<string, any>,
+    obj: Record<PropertyKey, any>,
     newKey: string,
   ) => any | Promise<any>;
   /** 新key已存在时，是否覆盖，默认 true */
@@ -166,7 +179,7 @@ export async function recurseConvertObject(
   obj: any,
   options: RecurseConvertObjectOptions,
   _key: string = '',
-  _obj: Record<string, any> = {},
+  _obj: Record<PropertyKey, any> = {},
   _newKey: string = '',
 ): Promise<any> {
   const {

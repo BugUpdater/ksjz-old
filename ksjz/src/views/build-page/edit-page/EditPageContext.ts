@@ -25,6 +25,7 @@ export interface IEditPageContext {
     tmplElId: string,
     attr: string,
     value: any,
+    extra?: Record<PropertyKey, any>,
   ) => Promise<void>;
   setPreviewPageTextNodeValue: (
     tmplElId: string,

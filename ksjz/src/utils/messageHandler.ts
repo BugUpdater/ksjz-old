@@ -1,5 +1,8 @@
 import { cloneDeep } from 'lodash-es';
-import { recurseConvertObject } from '@/views/build-page/utils/common';
+import {
+  extractKey,
+  recurseConvertObject,
+} from '@/views/build-page/utils/common';
 import { blobUrlToArrayBuffer, isBlobUrl } from '@/views/build-page/utils/url';
 
 const TYPE_PREFIX = 'KSJZ';
@@ -69,6 +72,7 @@ const DEFAULT_OPTIONS: MessageBridgeOptions = {
 const ORIGINAL_BLOB_URL_KEY_SUFFIX = '__ORIGINAL_BLOB_URL__';
 const CONVERTED_BLOB_URL_PREFIX = '__CONVERTED_BLOB_URL__';
 const MIME_TYPE_KEY_SUFFIX = '__MIME_TYPE__';
+const DEFAULT_MIME_TYPE = 'image/png';
 
 /** 发送方用: 已转化的 blobUrl Set */
 const convertedBlobUrls = new Set<string>();
@@ -88,6 +92,8 @@ async function blobUrlToBuffer(obj: any) {
     valueConverter: async (value: string, key, obj) => {
       // 模块级缓存 —— 用于跨消息复用
       if (convertedBlobUrls.has(value)) {
+        // 实际上Symbol属性也可以不删除，跨域传输会自动忽略 (引用的是当前的全局Symbol对象)
+        delete obj[Symbol.for(key)];
         // 无需重复生成buffer，加个特殊前缀标记由接收方处理
         return CONVERTED_BLOB_URL_PREFIX + value;
       }
@@ -96,10 +102,17 @@ async function blobUrlToBuffer(obj: any) {
       // (由于 buffer 会被 postMessage transfer 掉以节省内存，不能跨消息复用 buffer)
       const cachedInfo = convertedMap.get(value);
 
+      // blobUrl
       obj[key + ORIGINAL_BLOB_URL_KEY_SUFFIX] = cachedInfo?.blobUrl ?? value;
-      const mimeType = cachedInfo?.mimeType ?? 'image/png';
+
+      // mimeType
+      const mimeType =
+        cachedInfo?.mimeType ??
+        extractKey(obj, Symbol.for(key)) ??
+        DEFAULT_MIME_TYPE;
       obj[key + MIME_TYPE_KEY_SUFFIX] = mimeType;
-      // 同一消息内共享buffer
+
+      // buffer: 同一消息内共享buffer
       const buffer = cachedInfo?.buffer ?? (await blobUrlToArrayBuffer(value));
 
       !cachedInfo &&
@@ -114,12 +127,6 @@ async function blobUrlToBuffer(obj: any) {
   return [...new Set(buffers.filter((b) => b instanceof ArrayBuffer))];
 }
 
-const extractKey = (obj: Record<string, any>, key: string) => {
-  const value = obj[key];
-  delete obj[key];
-  return value;
-};
-
 async function bufferToBlobUrl(obj: any) {
   // buffer 处理
   await recurseConvertObject(obj, {
@@ -131,7 +138,7 @@ async function bufferToBlobUrl(obj: any) {
         key + ORIGINAL_BLOB_URL_KEY_SUFFIX,
       );
       const mimeType =
-        extractKey(obj, key + MIME_TYPE_KEY_SUFFIX) || 'image/png';
+        extractKey(obj, key + MIME_TYPE_KEY_SUFFIX) || DEFAULT_MIME_TYPE;
 
       const cachedBlobUrl = convertedOriginalBlobUrls.get(originalBlobUrl);
       if (cachedBlobUrl) {

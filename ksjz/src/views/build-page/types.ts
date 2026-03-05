@@ -5,7 +5,7 @@ export type PageType = 'tmpl' | 'page';
 export type ModuleType = 'video-glightbox';
 export type ModuleKey = `${ModuleType}__${string}`;
 
-export type ModuleConfig<T extends Record<string, any> = object> = {
+export type ModuleConfig<T extends Record<PropertyKey, any> = object> = {
   // ---- common keys ----
   [prop: string]: any;
   /**

@@ -99,8 +99,11 @@ function VideoGlightbox(_props: ModuleProps) {
             ref={imageUploaderRef}
             fullWidth
             initialUrl={absoluteCover}
-            onFileSelect={async (blobUrl) => {
-              await updateConfig({ cover: blobUrl });
+            onFileSelect={async (blobUrl, file) => {
+              await updateConfig({
+                cover: blobUrl,
+                [Symbol.for('cover')]: file.type,
+              });
             }}
           />
         </div>
@@ -112,8 +115,11 @@ function VideoGlightbox(_props: ModuleProps) {
             type='video'
             fullWidth
             initialUrl={absoluteVideo}
-            onFileSelect={async (blobUrl) => {
-              await updateConfig({ video: blobUrl });
+            onFileSelect={async (blobUrl, file) => {
+              await updateConfig({
+                video: blobUrl,
+                [Symbol.for('video')]: file.type,
+              });
             }}
           />
         </div>
