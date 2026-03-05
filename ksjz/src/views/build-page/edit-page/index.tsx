@@ -317,7 +317,14 @@ function EditPage() {
   // 已保存的渲染数据，用于对比修改
   const savedRenderData = useRef<RenderData>({});
   // 本地实时修改的渲染数据
-  const [renderData, setRenderData] = useState<RenderData>(null!);
+  const [renderData, _setRenderData] = useState<RenderData>(null!);
+  // 存放跨渲染最新的 renderData
+  const renderDataRef = useRef(renderData);
+
+  const setRenderData = (renderData: RenderData) => {
+    renderDataRef.current = renderData;
+    _setRenderData(renderData);
+  };
 
   // savedRenderData 和 renderData 比较出的修改内容
   const [pageModifys, _setPageModifys] = useState<PageModifys>({});
@@ -417,11 +424,11 @@ function EditPage() {
       if (success) {
         // 不直接触发刷新请求最新置，防止并发操作时被其它来源的修改弄乱当前配置和对应修改
         if (moduleKey) {
-          savedRenderData.current[moduleKey] = renderData[moduleKey];
+          savedRenderData.current[moduleKey] = renderDataRef.current[moduleKey];
           delete pageModifysRef.current[moduleKey];
           setPageModifys({ ...pageModifysRef.current });
         } else {
-          savedRenderData.current = renderData;
+          savedRenderData.current = renderDataRef.current;
           setPageModifys({});
         }
         message.success('保存成功');
