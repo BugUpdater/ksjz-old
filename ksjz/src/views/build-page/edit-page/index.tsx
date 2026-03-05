@@ -217,58 +217,51 @@ const pausePreviewPageAnimation = async () => {
 const generatePageModifys = (
   savedRenderData: RenderData,
   renderData: RenderData,
-  moduleKey?: string,
 ) => {
   const modifys: PageModifys = {};
 
-  Object.entries(renderData).forEach(
-    ([currentModuleKey, currentModuleConfig]) => {
-      if (moduleKey && moduleKey !== currentModuleKey) {
-        return;
+  Object.entries(renderData).forEach(([moduleKey, currentModuleConfig]) => {
+    const savedModuleConfig = savedRenderData[moduleKey] || {};
+    const moduleModifys: ModuleModifys = {};
+
+    // 检查修改和删除的属性
+    Object.entries(currentModuleConfig).forEach(([prop, value]) => {
+      const savedValue = savedModuleConfig[prop];
+
+      const isChanged =
+        typeof value !== 'undefined' && !isEqual(value, savedValue);
+
+      if (isChanged) {
+        moduleModifys[prop] = {
+          type: 'set',
+          value,
+        };
       }
 
-      const savedModuleConfig = savedRenderData[currentModuleKey] || {};
-      const moduleModifys: ModuleModifys = {};
+      const isRemoved =
+        typeof value === 'undefined' && typeof savedValue !== 'undefined';
 
-      // 检查修改和删除的属性
-      Object.entries(currentModuleConfig).forEach(([prop, value]) => {
-        const savedValue = savedModuleConfig[prop];
-
-        const isChanged =
-          typeof value !== 'undefined' && !isEqual(value, savedValue);
-
-        if (isChanged) {
-          moduleModifys[prop] = {
-            type: 'set',
-            value,
-          };
-        }
-
-        const isRemoved =
-          typeof value === 'undefined' && typeof savedValue !== 'undefined';
-
-        if (isRemoved) {
-          moduleModifys[prop] = {
-            type: 'remove',
-            value: savedValue,
-          };
-        }
-      });
-
-      Object.entries(savedModuleConfig).forEach(([prop, savedValue]) => {
-        if (!(prop in currentModuleConfig)) {
-          moduleModifys[prop] = {
-            type: 'remove',
-            value: savedValue,
-          };
-        }
-      });
-
-      if (Object.keys(moduleModifys).length) {
-        modifys[currentModuleKey] = moduleModifys;
+      if (isRemoved) {
+        moduleModifys[prop] = {
+          type: 'remove',
+          value: savedValue,
+        };
       }
-    },
-  );
+    });
+
+    Object.entries(savedModuleConfig).forEach(([prop, savedValue]) => {
+      if (!(prop in currentModuleConfig)) {
+        moduleModifys[prop] = {
+          type: 'remove',
+          value: savedValue,
+        };
+      }
+    });
+
+    if (Object.keys(moduleModifys).length) {
+      modifys[moduleKey] = moduleModifys;
+    }
+  });
 
   return modifys;
 };
@@ -386,7 +379,6 @@ function EditPage() {
     const newModifys = generatePageModifys(
       savedRenderData.current,
       newRenderData,
-      moduleKey,
     );
     setPageModifys(newModifys);
   };
