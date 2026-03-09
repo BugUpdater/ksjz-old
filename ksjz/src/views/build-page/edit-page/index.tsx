@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { message, Spin, Splitter } from 'antd';
-import { cloneDeep, isEqual, pick } from 'lodash-es';
+import { cloneDeep, isEqual } from 'lodash-es';
 
 import EditPanel from './EditPanel';
 import styles from './index.module.scss';
@@ -23,6 +23,8 @@ import type {
   ModuleModifys,
   PageModifys,
   PageType,
+  GetPreviewPageRenderData,
+  SetPreviewPageRenderData,
 } from '@build-page/types';
 import { getTemplateConfig, savePage } from '@/services/build-page';
 import {
@@ -87,11 +89,11 @@ const getPreviewPageConfig = async () => {
 };
 
 /**
- * 设置预览页面的模块配置
+ * 设置预览页面的渲染数据
  */
-const setPreviewPageModuleConfig = async (
-  moduleKey: string,
-  moduleConfig: Record<PropertyKey, any>,
+const setPreviewPageRenderData: SetPreviewPageRenderData = async (
+  data: RenderData | string,
+  moduleConfig?: ModuleConfig,
 ) => {
   if (!messageBridgeInited) {
     console.warn('messageBridge 未初始化完成');
@@ -101,15 +103,20 @@ const setPreviewPageModuleConfig = async (
   await messageBridge.send<ActionMessage>({
     type: 'KSJZ_ACTION',
     actionType: 'SET_RENDER_DATA',
-    payload: { moduleKey, moduleConfig },
+    payload:
+      typeof data === 'string'
+        ? { moduleKey: data, moduleConfig: moduleConfig! }
+        : { renderData: data },
   });
 };
 
 /**
- * 获取预览页面的模块配置
- * @param {string} [moduleKey] 指定模块key，可选，不传默认返回全部 renderData
+ * 获取预览页面的 渲染数据
+ * @param moduleKey 可选，返回指定模块配置
  */
-const getPreviewPageModuleConfig = async (moduleKey?: string) => {
+const getPreviewPageRenderData: GetPreviewPageRenderData = async (
+  moduleKey?: string,
+) => {
   if (!messageBridgeInited) {
     console.warn('messageBridge 未初始化完成');
     return;
@@ -317,24 +324,10 @@ function EditPage() {
   // 已保存的渲染数据，用于对比修改
   const savedRenderData = useRef<RenderData>({});
   // 本地实时修改的渲染数据
-  const [renderData, _setRenderData] = useState<RenderData>(null!);
-  // 存放跨渲染最新的 renderData
-  const renderDataRef = useRef(renderData);
-
-  const setRenderData = (renderData: RenderData) => {
-    renderDataRef.current = renderData;
-    _setRenderData(renderData);
-  };
+  const [renderData, setRenderData] = useState<RenderData>(null!);
 
   // savedRenderData 和 renderData 比较出的修改内容
-  const [pageModifys, _setPageModifys] = useState<PageModifys>({});
-  // 存放跨渲染最新的 pageModifys
-  const pageModifysRef = useRef(pageModifys);
-
-  const setPageModifys = (modifys: PageModifys) => {
-    pageModifysRef.current = modifys;
-    _setPageModifys(modifys);
-  };
+  const [pageModifys, setPageModifys] = useState<PageModifys>({});
 
   const handleMessageBridgeReady = async () => {
     if (renderData) {
@@ -383,54 +376,49 @@ function EditPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleModuleConfigChange = async (
-    moduleKey: string,
-    moduleConfig: ModuleConfig,
-  ) => {
-    const newRenderData = {
-      ...renderData,
-      [moduleKey]: moduleConfig || {},
-    };
-    setRenderData(newRenderData);
+  const handleRenderDataChange = async (renderData: RenderData) => {
+    setRenderData(renderData);
+    await setPreviewPageRenderData(renderData);
 
-    await setPreviewPageModuleConfig(moduleKey, moduleConfig);
-
-    const newModifys = generatePageModifys(
+    const newPageModifys = generatePageModifys(
       savedRenderData.current,
-      newRenderData,
+      renderData,
     );
-    setPageModifys(newModifys);
+    setPageModifys(newPageModifys);
+    return newPageModifys;
   };
 
   // const nextTick = useNextTick();
 
-  // 保存页面，传入 moduleKey 仅保存对应模块的配置
-  const handleSavePage = async (moduleKey?: string) => {
-    // 无效，后续有空再研究...
-    // await nextTick();
-
-    // 用 pageModifysRef.current 以获取最新 pageModifys
-    // (比如 上传图片后用图片url setPageModifys，如果马上保存，这里直接拿 pageModifys 仍然是 blob:链接)
-    const modifysToSave = moduleKey
-      ? pick(pageModifysRef.current, moduleKey)
-      : pageModifysRef.current;
-
-    if (!Object.keys(modifysToSave).length) {
+  // 保存页面
+  // (手动传modifys和data入参用于在 状态更新前提前传入最新状态 等场景)
+  // 比如 上传图片后用图片url setPageModifys，如果马上保存，这里直接拿 pageModifys 仍然是 blob:链接
+  // -- await nextTick() 无效，后续有空再研究...
+  const handleSavePage = async (
+    modifys: PageModifys = pageModifys,
+    data: RenderData = renderData,
+  ) => {
+    if (!modifys || !Object.keys(modifys).length) {
       return;
     }
 
     try {
-      const { success } = await savePage(pageId, modifysToSave);
+      const { success } = await savePage(pageId, modifys);
       if (success) {
+        // 已保存的模块，后续状态更新会假设保存期间对应模块无新增修改
+        const savedModuleKeys = Object.keys(modifys);
+
         // 不直接触发刷新请求最新置，防止并发操作时被其它来源的修改弄乱当前配置和对应修改
-        if (moduleKey) {
-          savedRenderData.current[moduleKey] = renderDataRef.current[moduleKey];
-          delete pageModifysRef.current[moduleKey];
-          setPageModifys({ ...pageModifysRef.current });
-        } else {
-          savedRenderData.current = renderDataRef.current;
-          setPageModifys({});
-        }
+        savedModuleKeys.forEach((key) => {
+          savedRenderData.current[key] = data[key];
+        });
+        setPageModifys((pre) => {
+          const newPageModifys = { ...pre };
+          savedModuleKeys.forEach((key) => {
+            delete newPageModifys[key];
+          });
+          return newPageModifys;
+        });
         message.success('保存成功');
       }
     } catch (error) {
@@ -446,14 +434,14 @@ function EditPage() {
     pageConfig,
     renderData: renderData!,
     pageModifys,
-    handleModuleConfigChange,
+    handleRenderDataChange,
     handleSavePage,
     setPreviewPageElAttribute,
     setPreviewPageTextNodeValue,
     setPreviewPageHighlightRect,
     removePreviewPageHighlightRect,
     pausePreviewPageAnimation,
-    getPreviewPageModuleConfig,
+    getPreviewPageRenderData,
   };
 
   return (

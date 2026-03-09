@@ -26,13 +26,13 @@ type VideoGlightboxConfig = ModuleConfig<{
 function VideoGlightbox(_props: ModuleProps) {
   const {
     config,
+    modifys,
     updateConfig,
     saveModify,
     setHighlightRect,
     removeHighlightRect,
   } = _props as ModuleProps<VideoGlightboxConfig>;
-  const { pageUrl, pageModifys } = useEditPageContext();
-
+  const { pageUrl } = useEditPageContext();
   const { moduleKey, cover, video } = config;
 
   const absoluteCover = toAbsoluteUrl(cover, pageUrl);
@@ -45,8 +45,10 @@ function VideoGlightbox(_props: ModuleProps) {
   const handleSave = async () => {
     setSaving(true);
 
+    let modifyToSave = modifys;
+    let configToSave = config;
+
     // 上传封面和视频文件（如果是本地文件的话）
-    const modifys = pageModifys[moduleKey];
     const uploads = [
       { key: 'cover', ref: imageUploaderRef },
       { key: 'video', ref: videoUploaderRef },
@@ -60,7 +62,11 @@ function VideoGlightbox(_props: ModuleProps) {
       if (!ref.current?.isLocalFile(fileUrl)) continue;
 
       const result = await ref.current.uploadToServer(fileUrl, async (url) => {
-        await updateConfig({ [key]: url });
+        // 注意，这里要传入 updateConfig 第二个参数
+        [modifyToSave, configToSave] = await updateConfig(
+          { [key]: url },
+          configToSave,
+        );
       });
       if (result?.error) {
         message.warning(result.error);
@@ -69,7 +75,7 @@ function VideoGlightbox(_props: ModuleProps) {
       }
     }
 
-    await saveModify();
+    await saveModify(modifyToSave, configToSave);
     setSaving(false);
   };
 
@@ -83,15 +89,15 @@ function VideoGlightbox(_props: ModuleProps) {
         <Button
           type='primary'
           size='small'
-          disabled={!pageModifys[moduleKey]}
+          disabled={!modifys}
           loading={saving}
           onClick={handleSave}
         >
           保存
         </Button>
       }
-      onMouseEnter={setHighlightRect}
-      onMouseLeave={removeHighlightRect}
+      onMouseEnter={() => setHighlightRect()}
+      onMouseLeave={() => removeHighlightRect()}
     >
       <Flex vertical gap={'small'}>
         <div>

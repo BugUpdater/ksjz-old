@@ -85,7 +85,7 @@ const FileUploader = forwardRef<FileUploaderHandle, FileUploaderProps>(
 
         setFileList((fl) => {
           if (fl.length) fl[0].url = url;
-          return fl;
+          return [...fl];
         });
 
         await onSuccess(url);

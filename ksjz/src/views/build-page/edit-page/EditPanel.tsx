@@ -19,7 +19,12 @@ import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
 import { useEditPageContext } from '@build-page/edit-page/EditPageContext';
 import { createBlobUrlData } from '@/utils/messageHandler';
-import type { ElementType, ModuleConfig, ModuleProps } from '@build-page/types';
+import type {
+  ElementType,
+  ModuleConfig,
+  ModuleModifys,
+  ModuleProps,
+} from '@build-page/types';
 import {
   ArrowRightOutlined,
   ExclamationCircleOutlined,
@@ -36,39 +41,35 @@ import VideoGlightbox from './modules/VideoGlightbox';
 
 const { TextArea } = Input;
 
-interface CardProps extends EditPanelProps {
-  id: string;
-  elTmplConfig?: Record<PropertyKey, any>;
-  elPageConfig: Record<PropertyKey, any>;
-  updateConfig: (newConfig: Partial<ModuleConfig>) => Promise<void>;
-  saveModify: () => Promise<void>;
+interface CardProps<
+  C extends ModuleConfig = ModuleConfig,
+> extends ModuleProps<C> {
   setElAttribute: (
     attr: string,
     value: any,
     blobUrlMimeType?: string,
   ) => Promise<void>;
   setTextNodeValue: (index: number, text: string) => Promise<void>;
-  setHighlightRect: (textNodeIndex?: number) => Promise<void>;
-  removeHighlightRect: () => Promise<void>;
 }
 
 const ImgCard = (props: CardProps) => {
   const {
-    elTmplConfig,
-    elPageConfig,
-    id,
+    moduleKey,
+    config,
+    tmplConfig,
+    modifys,
     updateConfig,
     saveModify,
     setElAttribute,
     setHighlightRect,
     removeHighlightRect,
   } = props;
-  const { pageUrl, pageModifys } = useEditPageContext();
+  const { pageUrl } = useEditPageContext();
 
-  const { src: tmplImgSrc = '' } = elTmplConfig || {};
+  const { src: tmplImgSrc = '' } = tmplConfig || { src: '' };
   const tmplImgUrl = toAbsoluteUrl(String(tmplImgSrc), pageUrl);
 
-  const { src: pageImgSrc = '' } = elPageConfig;
+  const { src: pageImgSrc = '' } = config;
   const pageImgUrl = toAbsoluteUrl(String(pageImgSrc), pageUrl);
 
   const isCustomImg = pageImgUrl && pageImgUrl !== tmplImgUrl;
@@ -95,7 +96,7 @@ const ImgCard = (props: CardProps) => {
       isBlobUrl(url) && mimeType
         ? createBlobUrlData('src', url, mimeType)
         : { src: url };
-    await updateConfig(srcConfig);
+    return updateConfig(srcConfig);
   };
 
   useMount(async () => {
@@ -108,7 +109,10 @@ const ImgCard = (props: CardProps) => {
   const handleSave = async () => {
     setSaving(true);
 
-    const { src: srcModify } = pageModifys[id];
+    const { src: srcModify } = modifys;
+
+    let modifyToSave = modifys;
+    let configToSave = config;
 
     // 上传图片
     if (srcModify && srcModify.type === 'set') {
@@ -116,7 +120,9 @@ const ImgCard = (props: CardProps) => {
       if (fileUploaderRef.current?.isLocalFile(imgUrl)) {
         const result = await fileUploaderRef.current.uploadToServer(
           imgUrl,
-          setImageUrl,
+          async (serverUrl) => {
+            [modifyToSave, configToSave] = await setImageUrl(serverUrl);
+          },
         );
         if (result?.error) {
           message.warning(result.error);
@@ -126,7 +132,7 @@ const ImgCard = (props: CardProps) => {
       }
     }
 
-    await saveModify();
+    await saveModify(modifyToSave, configToSave);
     setSaving(false);
   };
 
@@ -136,19 +142,6 @@ const ImgCard = (props: CardProps) => {
       width: imgEl.naturalWidth || 0,
       height: imgEl.naturalHeight || 0,
     });
-  };
-
-  const handleMouseEnter: React.MouseEventHandler<
-    HTMLDivElement
-  > = async () => {
-    console.log('mouse in id:', id);
-    await setHighlightRect();
-  };
-
-  const handleMouseLeave: React.MouseEventHandler<
-    HTMLDivElement
-  > = async () => {
-    await removeHighlightRect();
   };
 
   const renderDesc = (
@@ -172,22 +165,22 @@ const ImgCard = (props: CardProps) => {
   return (
     <Card
       className={styles.card}
-      data-tmpl-el-id={id}
+      data-tmpl-el-id={moduleKey}
       size='small'
       title={tmplImgUrl ? '图片' : '定制图片'}
       extra={
         <Button
           type='primary'
           size='small'
-          disabled={!pageModifys[id]}
+          disabled={!modifys}
           loading={saving}
           onClick={handleSave}
         >
           保存
         </Button>
       }
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onMouseEnter={() => setHighlightRect()}
+      onMouseLeave={() => removeHighlightRect()}
     >
       {tmplImgUrl && (
         <Space className={styles.hint}>
@@ -208,7 +201,7 @@ const ImgCard = (props: CardProps) => {
               <div className={styles.imgContainer}>
                 <Image
                   className={styles.tmplImg}
-                  alt={`image(${id})`}
+                  alt={`image(${moduleKey})`}
                   src={tmplImgUrl}
                   fallback={DEFAULT_IMG}
                   onLoad={handleTmplImgLoad}
@@ -248,30 +241,29 @@ const ImgCard = (props: CardProps) => {
 
 const TxtCard = (props: CardProps) => {
   const {
-    elTmplConfig,
-    elPageConfig,
-    id,
+    moduleKey,
+    config,
+    tmplConfig,
+    modifys,
     updateConfig,
     saveModify,
     setTextNodeValue,
     setHighlightRect,
     removeHighlightRect,
   } = props;
-  const { pageModifys } = useEditPageContext();
-
-  const { text: tmplText = '' } = elTmplConfig || {};
+  const { text: tmplText = '' } = tmplConfig || { text: '' };
   const {
-    index,
+    index: textNodeIndex,
     text: pageText,
     leftSpace = '',
     rightSpace = '',
-  } = elPageConfig;
+  } = config;
 
   const [saving, setSaving] = useState(false);
 
   const updateTextNode = (text: string) => {
     return setTextNodeValue(
-      index as number,
+      textNodeIndex as number,
       `${leftSpace}${text}${rightSpace}`,
     );
   };
@@ -295,34 +287,24 @@ const TxtCard = (props: CardProps) => {
   const handleSave = async () => {
     setSaving(true);
 
+    let modifyToSave = modifys;
+    let configToSave = config;
+
     // 保存时再检查首尾空白符号 (输入过程中保留，以便输入中间带空格的字符串)
     const trimValue = pageText.trim();
     if (trimValue !== pageText) {
       await updateTextNode(trimValue);
-      await updateConfig({ text: trimValue });
+      [modifyToSave, configToSave] = await updateConfig({ text: trimValue });
     }
 
-    await saveModify();
+    await saveModify(modifyToSave, configToSave);
     setSaving(false);
-  };
-
-  const handleMouseEnter: React.MouseEventHandler<
-    HTMLDivElement
-  > = async () => {
-    console.log('mouse in id:', id);
-    await setHighlightRect(index as number);
-  };
-
-  const handleMouseLeave: React.MouseEventHandler<
-    HTMLDivElement
-  > = async () => {
-    await removeHighlightRect();
   };
 
   return (
     <Card
       className={styles.card}
-      data-tmpl-el-id={id}
+      data-tmpl-el-id={moduleKey}
       size='small'
       title={tmplText ? '文本' : '定制文本'}
       extra={
@@ -330,7 +312,7 @@ const TxtCard = (props: CardProps) => {
           <Button
             type='primary'
             size='small'
-            disabled={!pageModifys[id]}
+            disabled={!modifys}
             loading={saving}
             onClick={handleSave}
           >
@@ -338,8 +320,8 @@ const TxtCard = (props: CardProps) => {
           </Button>
         </Space>
       }
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onMouseEnter={() => setHighlightRect(textNodeIndex as number)}
+      onMouseLeave={() => removeHighlightRect()}
     >
       <Flex gap='small'>
         <Flex style={{ height: 32 }} align='center'>
@@ -382,7 +364,7 @@ const cardCompoentMap: Record<ElementType, (props: CardProps) => JSX.Element> =
     // 文本
     txt: TxtCard,
     // 链接
-    link: (props: CardProps) => <div>link element: {props.id}</div>,
+    link: (props: CardProps) => <div>link element: {props.moduleKey}</div>,
   };
 
 const VisiblePanel = (props: EditPanelProps) => {
@@ -390,7 +372,8 @@ const VisiblePanel = (props: EditPanelProps) => {
   const {
     tmplConfig,
     renderData,
-    handleModuleConfigChange,
+    pageModifys,
+    handleRenderDataChange,
     handleSavePage,
 
     setPreviewPageElAttribute,
@@ -406,8 +389,55 @@ const VisiblePanel = (props: EditPanelProps) => {
   return (
     <div>
       {visibleModules.map((moduleKey) => {
+        const config = renderData[moduleKey] || {};
+        const modifys = pageModifys[moduleKey];
+
+        const updateConfig = async <T extends ModuleConfig = ModuleConfig>(
+          newConfig: Partial<T>,
+          baseConfig: T = config as T,
+        ) => {
+          const newModuleConfig = {
+            ...baseConfig,
+            ...newConfig,
+          } as T;
+          const pageModifys = await handleRenderDataChange({
+            ...renderData,
+            [moduleKey]: newModuleConfig,
+          });
+          return [pageModifys[moduleKey], newModuleConfig] as const;
+        };
+
+        const saveModify = async <T extends ModuleConfig = ModuleConfig>(
+          modifyToSave: ModuleModifys = modifys,
+          configToSave: T = config as T,
+        ) => {
+          if (!modifyToSave || !Object.keys(modifyToSave).length) {
+            return;
+          }
+          return handleSavePage(
+            { [moduleKey]: modifyToSave },
+            {
+              ...renderData,
+              [moduleKey]: configToSave,
+            },
+          );
+        };
+
+        const setHighlightRect = (textNodeIndex?: number) =>
+          setPreviewPageHighlightRect(moduleKey, textNodeIndex);
+
+        const props: ModuleProps = {
+          moduleKey: moduleKey,
+          config,
+          tmplConfig: tmplConfig.data[moduleKey],
+          modifys,
+          updateConfig,
+          saveModify,
+          setHighlightRect: setHighlightRect,
+          removeHighlightRect: removePreviewPageHighlightRect,
+        };
+
         if (isPageModule(moduleKey)) {
-          const config = renderData[moduleKey];
           const [type] = moduleKey.split('__');
           const ModuleCompoent = moduleCompoentMap[type];
 
@@ -415,34 +445,12 @@ const VisiblePanel = (props: EditPanelProps) => {
             return null;
           }
 
-          const updateConfig = (newConfig: Partial<ModuleConfig>) => {
-            return handleModuleConfigChange(moduleKey, {
-              ...config,
-              ...newConfig,
-            });
-          };
-
-          const saveModify = () => handleSavePage(moduleKey);
-          const setHighlightRect = () => setPreviewPageHighlightRect(moduleKey);
-          const removeHighlightRect = () => removePreviewPageHighlightRect();
-
-          return (
-            <ModuleCompoent
-              key={moduleKey}
-              config={config}
-              updateConfig={updateConfig}
-              saveModify={saveModify}
-              setHighlightRect={setHighlightRect}
-              removeHighlightRect={removeHighlightRect}
-            />
-          );
+          return <ModuleCompoent key={moduleKey} {...props} />;
         }
 
         // 元素类型
         const tmplElId = moduleKey;
 
-        const elTmplConfig = tmplConfig.data[tmplElId];
-        const elPageConfig = renderData[tmplElId] || {};
         const [type] = tmplElId.split('-');
         const CardComponent = cardCompoentMap[type as ElementType];
 
@@ -450,14 +458,6 @@ const VisiblePanel = (props: EditPanelProps) => {
           return null;
         }
 
-        const updateConfig = (newConfig: Partial<ModuleConfig>) => {
-          return handleModuleConfigChange(tmplElId, {
-            ...elPageConfig,
-            ...newConfig,
-          });
-        };
-
-        const saveModify = () => handleSavePage(tmplElId);
         const setElAttribute = (
           attr: string,
           value: any,
@@ -465,23 +465,13 @@ const VisiblePanel = (props: EditPanelProps) => {
         ) => setPreviewPageElAttribute(tmplElId, attr, value, blobUrlMimeType);
         const setTextNodeValue = (index: number, text: string) =>
           setPreviewPageTextNodeValue(tmplElId, index, text);
-        const setHighlightRect = (textNodeIndex?: number) =>
-          setPreviewPageHighlightRect(tmplElId, textNodeIndex);
-        const removeHighlightRect = () => removePreviewPageHighlightRect();
 
         return (
           <CardComponent
             key={tmplElId}
             {...props}
-            id={tmplElId}
-            elTmplConfig={elTmplConfig}
-            elPageConfig={elPageConfig}
-            updateConfig={updateConfig}
-            saveModify={saveModify}
             setElAttribute={setElAttribute}
             setTextNodeValue={setTextNodeValue}
-            setHighlightRect={setHighlightRect}
-            removeHighlightRect={removeHighlightRect}
           />
         );
       })}
@@ -502,7 +492,7 @@ function EditPanel(props: EditPanelProps) {
     pageModifys,
     renderData,
     pausePreviewPageAnimation,
-    getPreviewPageModuleConfig,
+    getPreviewPageRenderData,
   } = useEditPageContext();
 
   const [fixedList, setFixedList] = useState<string[]>([]);
@@ -546,7 +536,7 @@ function EditPanel(props: EditPanelProps) {
     console.log('pageConfig:', pageConfig);
     console.log('pageModifys:', pageModifys);
     console.log('renderData:', renderData);
-    console.log('PreviewPage renderData:', await getPreviewPageModuleConfig());
+    console.log('PreviewPage renderData:', await getPreviewPageRenderData());
   }
 
   return (

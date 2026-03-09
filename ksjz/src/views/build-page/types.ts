@@ -7,7 +7,7 @@ export type ModuleKey = `${ModuleType}__${string}`;
 
 export type ModuleConfig<T extends Record<PropertyKey, any> = object> = {
   // ---- common keys ----
-  [prop: string]: any;
+  [prop: PropertyKey]: any;
   /**
    * 模块唯一标识，格式: 模块类型__唯一id
    */
@@ -69,10 +69,29 @@ export type ModuleModifys = Record<string, Modify>;
 
 export type PageModifys = Record<string, ModuleModifys>;
 
+export interface GetPreviewPageRenderData {
+  (): Promise<RenderData>;
+  (moduleKey: string): Promise<ModuleConfig>;
+}
+
+export interface SetPreviewPageRenderData {
+  (renderData: RenderData): Promise<void>;
+  (moduleKey: string, moduleConfig: ModuleConfig): Promise<void>;
+}
+
 export interface ModuleProps<C extends ModuleConfig = ModuleConfig> {
+  moduleKey: string;
   config: C;
-  updateConfig: <T = C>(newConfig: Partial<T>) => Promise<void>;
-  saveModify: () => Promise<void>;
-  setHighlightRect: () => Promise<void>;
+  tmplConfig?: C;
+  modifys: ModuleModifys;
+  updateConfig: <T extends C = C>(
+    newConfig: Partial<T>,
+    baseConfig?: T,
+  ) => Promise<readonly [ModuleModifys, T]>;
+  saveModify: <T extends C = C>(
+    modifyToSave?: ModuleModifys,
+    configToSave?: T,
+  ) => Promise<void>;
+  setHighlightRect: (textNodeIndex?: number) => Promise<void>;
   removeHighlightRect: () => Promise<void>;
 }

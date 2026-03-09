@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import type {
-  ModuleConfig,
+  GetPreviewPageRenderData,
   PageConfig,
   PageModifys,
   PageType,
@@ -16,11 +16,8 @@ export interface IEditPageContext {
   pageConfig: PageConfig;
   renderData: RenderData;
   pageModifys: PageModifys;
-  handleModuleConfigChange: <T extends ModuleConfig = ModuleConfig>(
-    moduleKey: string,
-    moduleConfig: T,
-  ) => Promise<void>;
-  handleSavePage: (moduleKey?: string) => Promise<void>;
+  handleRenderDataChange: (renderData: RenderData) => Promise<PageModifys>;
+  handleSavePage: (modifys?: PageModifys, data?: RenderData) => Promise<void>;
   setPreviewPageElAttribute: (
     tmplElId: string,
     attr: string,
@@ -38,7 +35,7 @@ export interface IEditPageContext {
   ) => Promise<void>;
   removePreviewPageHighlightRect: () => Promise<void>;
   pausePreviewPageAnimation: () => Promise<void>;
-  getPreviewPageModuleConfig: (moduleKey?: string) => Promise<any>;
+  getPreviewPageRenderData: GetPreviewPageRenderData;
 }
 
 export const EditPageContext = createContext<IEditPageContext>(
