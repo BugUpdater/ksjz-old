@@ -82,7 +82,7 @@ const getUploadDir = (req) => {
 
 const getPublicUrl = (serverPath) => {
     const publicPath = path.relative(UPLOAD_ROOT, serverPath);
-    return `http://cdn.ksjz.store/${publicPath}`;
+    return `https://cdn.ksjz.store/${publicPath}`;
 }
 
 /**
