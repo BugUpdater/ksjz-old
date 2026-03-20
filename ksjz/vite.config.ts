@@ -11,7 +11,7 @@ const apiBackends = {
     rewrite: (path: string) => path.replace(/^\/api/, ''),
   },
   server: {
-    target: 'http://ksjz.store',
+    target: 'https://ksjz.store',
   },
 };
 
@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         // 图片上传接口固定用 服务端的接口以获得有效图片链接 (测试本地upload接口时可以注释掉)
         '/api/page-server/file': {
-          target: 'http://ksjz.store',
+          target: 'https://ksjz.store',
           changeOrigin: true,
           secure: false,
           ws: true,
