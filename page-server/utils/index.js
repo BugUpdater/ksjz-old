@@ -11,4 +11,5 @@ module.exports = {
     ...require('./log'),
     ...require('./render'),
     ...require('./script'),
+    ...require('./shell'),
 };

@@ -27,6 +27,8 @@ const {
     getModifyLog,
     writeModifyLog,
     readdirFiles,
+    execScript,
+    execShellDirScript,
 } = require('../utils');
 
 function checkPageExist(pageId) {
@@ -430,6 +432,37 @@ function setUpPageServices(app) {
             res.status(200).json({
                 success: false,
                 message: `页面删除出错`,
+                error: err.message
+            });
+        }
+    });
+
+    // curl http://localhost:8880/page-server/page/domain/check\?domain\=fengyielec.com
+    app.get(`${API_PREFIX}/page/domain/check`, async (req, res) => {
+        const domain = req.query.domain;
+
+        try {
+            if (!domain) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少domain',
+                });
+            }
+
+            // 使用
+            const { stdout } = await execScript(`dig +short ${domain} CNAME @8.8.8.8`);
+            const isValidCNAME = stdout.trim() === 'ksjz.store.';
+
+            res.status(200).json({
+                success: true,
+                message: '检查域名成功',
+                data: isValidCNAME,
+            });
+        } catch (err) {
+            logRequestError(req, err);
+            res.status(200).json({
+                success: false,
+                message: `检查域名出错: ${domain}`,
                 error: err.message
             });
         }
