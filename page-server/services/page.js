@@ -28,7 +28,8 @@ const {
     writeModifyLog,
     readdirFiles,
     execScript,
-    execShellDirScript,
+    existDomainNginxConf,
+    createDomainNginxConf,
 } = require('../utils');
 
 function checkPageExist(pageId) {
@@ -449,7 +450,6 @@ function setUpPageServices(app) {
                 });
             }
 
-            // 使用
             const { stdout } = await execScript(`dig +short ${domain} CNAME @8.8.8.8`);
             const isValidCNAME = stdout.trim() === 'ksjz.store.';
 
@@ -463,6 +463,49 @@ function setUpPageServices(app) {
             res.status(200).json({
                 success: false,
                 message: `检查域名出错: ${domain}`,
+                error: err.message
+            });
+        }
+    });
+
+    // curl -X POST http://localhost:8880/page-server/page/domain/bind -H "Content-Type: application/json" -d '{"domain": "ksjz.online", "pageId": "f7jbd"}'
+    app.post(`${API_PREFIX}/page/domain/bind`, async (req, res) => {
+        const { domain, pageId } = req.body;
+
+        try {
+            if (!domain) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少 domain',
+                });
+            }
+            if (!pageId) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少 pageId',
+                });
+            }
+
+
+
+            // 申请证书
+            if (!existDomainNginxConf(domain)) {
+                createDomainNginxConf(domain)
+            }
+
+            // const { stdout } = await execShellDirScript(`dig +short ${domain} CNAME @8.8.8.8`);
+            // const isValidCNAME = stdout.trim() === 'ksjz.store.';
+
+            res.status(200).json({
+                success: true,
+                message: '域名绑定成功',
+                data: `${domain} --> ${pageId}`,
+            });
+        } catch (err) {
+            logRequestError(req, err);
+            res.status(200).json({
+                success: false,
+                message: `检查绑定出错: ${domain} --> ${pageId}`,
                 error: err.message
             });
         }

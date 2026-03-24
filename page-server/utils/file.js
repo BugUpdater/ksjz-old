@@ -1,11 +1,31 @@
 const fs = require("fs");
 const path = require('path');
+const os = require('os');
+
+function isValidFile(path) {
+    return fs.existsSync(path) && fs.lstatSync(path).isFile();
+}
+
+function isValidDirectory(path) {
+    return fs.existsSync(path) && fs.lstatSync(path).isDirectory();
+}
+
+/**
+ * Node.js 不能直接识别 `~`，需要手动展开
+ * @note ~ 是 shell 的语法，由 bash/zsh 展开，Node.js 的文件 API 直接调用系统调用，不经过 shell，所以无法识别
+ */
+function expandHome(filePath) {
+    if (filePath.startsWith('~/') || filePath === '~') {
+        return path.join(os.homedir(), filePath.slice(1));
+    }
+    return filePath;
+}
 
 /**
  * 读取文件，自动检查文件是否存在
  */
 function readFile(filePath) {
-    if (fs.existsSync(filePath) && fs.lstatSync(filePath).isFile()) {
+    if (isValidFile(filePath)) {
         return fs.readFileSync(filePath, "utf-8");
     }
     return '';
@@ -82,6 +102,9 @@ function moveDir(source, dest, backup = true) {
 }
 
 function readdirFiles(path) {
+    if (!isValidDirectory(path)) {
+        return []
+    }
     return fs
         .readdirSync(path, { withFileTypes: true })
         .filter(dirent => dirent.isFile())
@@ -89,6 +112,9 @@ function readdirFiles(path) {
 }
 
 function readdirDirectories(path) {
+    if (!isValidDirectory(path)) {
+        return []
+    }
     return fs
         .readdirSync(path, { withFileTypes: true })
         .filter(dirent => dirent.isDirectory())
@@ -106,6 +132,9 @@ function deleteFile(path, backup = true) {
 }
 
 module.exports = {
+    isValidFile,
+    isValidDirectory,
+    expandHome,
     readFile,
     readJsonFile,
     getBackupPath,

@@ -12,4 +12,5 @@ module.exports = {
     ...require('./render'),
     ...require('./script'),
     ...require('./shell'),
+    ...require('./domain'),
 };
