@@ -1,4 +1,5 @@
-const { domainPathResolve, CERTBOT_WEBROOT_PATH } = require('./path');
+const fs = require("fs");
+const { domainPathResolve, CERTBOT_WEBROOT_PATH, pagePathResolve } = require('./path');
 const { isValidFile, writeFile } = require('./file');
 const { execScript } = require('./shell');
 
@@ -45,36 +46,50 @@ server {
 }
 
 /**
- * @param {string} domain
+ * @param {string[]} domains
  */
-async function createDomainCert(domain) {
+async function createDomainCert(...domains) {
     try {
-        // --noninteractive
-        const script = `certbot certonly --webroot --webroot-path ${CERTBOT_WEBROOT_PATH} --staging -d ${domain} -d cn.${domain} -d en.${domain}`;
-        console.log('【script】:', script)
+        const script = domains.reduce(
+            (acc, domain) => `${acc} -d ${domain}`,
+            `certbot certonly --noninteractive --webroot --webroot-path ${CERTBOT_WEBROOT_PATH} --agree-tos --email willarchen@163.com --staging`
+        )
+        console.log(`[createDomainCert(${domains}) 证书申请中...]`, script);
+
         const { stdout, stderr } = await execScript(script);
         const output = stdout + stderr; // certbot 部分输出在 stderr
-        console.log('【stdout】:', stdout)
-        console.log('【stderr】:', stderr)
 
         if (output.includes('Successfully received certificate')) {
-            console.log('createDomainCert: 证书申请成功');
+            console.log(`[createDomainCert(${domains}) 证书申请成功]`);
             return true;
         } else {
-            console.log('createDomainCert: 证书申请失败');
+            console.log(`[createDomainCert(${domains}) 证书申请失败]`, output);
             return false;
         }
 
     } catch ({ error, stderr }) {
-        console.log('【error】:', error.message)
-        console.log('【stderr】:', stderr)
-        console.error('createDomainCert: 执行失败:', stderr || error.message);
+        console.log(`[createDomainCert(${domains}) 执行失败 error.message]`, error.message)
+        console.log(`[createDomainCert(${domains}) 执行失败 stderr]`, stderr)
         return false;
     }
+}
+
+async function linkDomainDirToPage(domain, pageId) {
+    const { domainSiteDir } = domainPathResolve(domain);
+
+    // 覆盖模式: 已存在文件先删掉
+    if (fs.existsSync(domainSiteDir)) {
+        // rm -rf 危险操作，校验一下 domainSiteDir 长度避免bug直接删除了 系统根目录 。。。
+        domainSiteDir.length > 5 && (await execScript(`rm -rf ${domainSiteDir}`));
+    }
+
+    const { sitePageDir } = pagePathResolve(pageId);
+    return execScript(`ln -s ${sitePageDir} ${domainSiteDir}`);
 }
 
 module.exports = {
     existDomainNginxConf,
     createDomainNginxConf,
     createDomainCert,
+    linkDomainDirToPage,
 };

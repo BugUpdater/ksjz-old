@@ -28,6 +28,7 @@ const {
     writeModifyLog,
     readdirFiles,
     execScript,
+    linkDomainDirToPage,
     existDomainNginxConf,
     createDomainNginxConf,
     createDomainCert,
@@ -487,19 +488,35 @@ function setUpPageServices(app) {
                 });
             }
 
-            // 申请证书
+            // 创建 域名 --> 站点页面 的软连接
+            await linkDomainDirToPage(domain, pageId);
+
+            // 不存在对应的 NginxConf 文件 —— 申请证书 并 写入 NginxConf 文件
             if (!existDomainNginxConf(domain)) {
-                const applySuccess = await createDomainCert(domain);
+                // 1. 申请证书
+                const applySuccess = await createDomainCert(domain, `cn.${domain}`, `en.${domain}`);
                 if (!applySuccess) {
                     res.status(200).json({
                         success: false,
-                        message: `检查绑定出错: ${domain} --> ${pageId}`,
+                        message: `域名绑出错: ${domain} --> ${pageId}`,
                         error: '域名证书申请失败'
                     });
                     return;
                 }
 
+                // 2. 写入 NginxConf 文件，重载 nginx
                 createDomainNginxConf(domain);
+                try {
+                    await execScript('systemctl reload nginx');
+                } catch (error) {
+                    console.log('page/domain/bind --> systemctl reload nginx --> error:', error)
+                    res.status(200).json({
+                        success: false,
+                        message: `域名绑出错: ${domain} --> ${pageId}`,
+                        error: 'nginx 重载失败'
+                    });
+                    return;
+                }
             }
 
             res.status(200).json({
@@ -511,7 +528,7 @@ function setUpPageServices(app) {
             logRequestError(req, err);
             res.status(200).json({
                 success: false,
-                message: `检查绑定出错: ${domain} --> ${pageId}`,
+                message: `域名绑出错: ${domain} --> ${pageId}`,
                 error: err.message
             });
         }
