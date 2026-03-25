@@ -52,7 +52,7 @@ async function createDomainCert(...domains) {
     try {
         const script = domains.reduce(
             (acc, domain) => `${acc} -d ${domain}`,
-            `certbot certonly --noninteractive --webroot --webroot-path ${CERTBOT_WEBROOT_PATH} --agree-tos --email willarchen@163.com --staging`
+            `certbot certonly --noninteractive --webroot --webroot-path ${CERTBOT_WEBROOT_PATH} --agree-tos --email willarchen@163.com`
         )
         console.log(`[createDomainCert(${domains}) 证书申请中...]`, script);
 
