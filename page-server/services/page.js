@@ -30,6 +30,7 @@ const {
     execScript,
     existDomainNginxConf,
     createDomainNginxConf,
+    createDomainCert,
 } = require('../utils');
 
 function checkPageExist(pageId) {
@@ -486,15 +487,20 @@ function setUpPageServices(app) {
                 });
             }
 
-
-
             // 申请证书
             if (!existDomainNginxConf(domain)) {
-                createDomainNginxConf(domain)
-            }
+                const applySuccess = await createDomainCert(domain);
+                if (!applySuccess) {
+                    res.status(200).json({
+                        success: false,
+                        message: `检查绑定出错: ${domain} --> ${pageId}`,
+                        error: '域名证书申请失败'
+                    });
+                    return;
+                }
 
-            // const { stdout } = await execShellDirScript(`dig +short ${domain} CNAME @8.8.8.8`);
-            // const isValidCNAME = stdout.trim() === 'ksjz.store.';
+                createDomainNginxConf(domain);
+            }
 
             res.status(200).json({
                 success: true,

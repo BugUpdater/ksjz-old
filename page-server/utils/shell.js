@@ -5,7 +5,7 @@ const { exec } = require('child_process');
 function execScript(script) {
     return new Promise((resolve, reject) => {
         exec(script, (error, stdout, stderr) => {
-            if (error) reject(error);
+            if (error) reject({ error, stderr });
             else resolve({ stdout, stderr });
         });
     });

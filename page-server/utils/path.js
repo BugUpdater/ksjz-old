@@ -1,5 +1,5 @@
 /**
- * @import { TmplPathInfo, PagePathInfo } from '../JSDocTypes'
+ * @import { TmplPathInfo, PagePathInfo, DomainPathInfo } from '../JSDocTypes'
  */
 
 const fs = require("fs");
@@ -11,6 +11,8 @@ const TMPL_IMPORT_SITE_ROOT = path.resolve(__dirname, '../../../sites/page-tmpl-
 const TMPL_SITE_ROOT = path.resolve(__dirname, '../../../sites/page-tmpl.ksjz.store');
 /** 页面站点根目录 */
 const PAGE_SITE_ROOT = path.resolve(__dirname, '../../../sites/page.ksjz.store');
+/** 域名站点根目录 */
+const DOMAIN_SITE_ROOT = path.resolve(__dirname, '../../../sites/bound-domains');
 /** 服务器数据根目录 */
 const SERVER_DATA_ROOT = path.resolve(__dirname, '../../page-server-data');
 
@@ -25,6 +27,11 @@ const MODIFY_LOG_ROOT = path.join(SERVER_DATA_ROOT, 'modify-log');
 
 /** 文件上传根目录(子目录以用户id分类存放) */
 const UPLOAD_ROOT = path.resolve(__dirname, '../../uploads');
+
+/** nginx 配置根目录 */
+const NGINX_CONF_ROOT = '/etc/nginx/conf.d';
+/** certbot --webroot-path */
+const CERTBOT_WEBROOT_PATH = path.resolve(__dirname, '../../../sites/certbot');
 
 /**
  * 目录不存在时创建目录
@@ -42,12 +49,14 @@ mkdirIfNotExist(
     TMPL_IMPORT_SITE_ROOT,
     TMPL_SITE_ROOT,
     PAGE_SITE_ROOT,
+    DOMAIN_SITE_ROOT,
     SERVER_DATA_ROOT,
     PAGE_CONFIG_ROOT,
     DELETED_PAGE_CONFIG_ROOT,
     CUSTOM_SCRIPT_ROOT,
     MODIFY_LOG_ROOT,
     UPLOAD_ROOT,
+    CERTBOT_WEBROOT_PATH,
 )
 
 const tmplCachedPaths = new Map();
@@ -69,7 +78,7 @@ function tmplPathResolve(tmplId) {
 
     /** @type {TmplPathInfo} */
     const p = {
-        tmplId: tmplId,
+        tmplId,
         originalTmplDir: path.resolve(TMPL_IMPORT_SITE_ROOT, tmplId),
         tmplDir: path.join(SERVER_DATA_ROOT, tmplId),
         siteTmplDir: path.join(TMPL_SITE_ROOT, tmplId),
@@ -105,7 +114,7 @@ function pagePathResolve(pageId) {
 
     /** @type {PagePathInfo} */
     const p = {
-        pageId: pageId,
+        pageId,
         pageConfigPath: path.join(PAGE_CONFIG_ROOT, `${pageId}.json`),
         deletedPageConfigPath: path.join(DELETED_PAGE_CONFIG_ROOT, `${pageId}.json`),
         pageDir: path.join(SERVER_DATA_ROOT, pageId),
@@ -119,16 +128,50 @@ function pagePathResolve(pageId) {
     return p;
 }
 
+const domainCachedPaths = new Map();
+const MAX_DOMAIN_CACHED = 100;
+
+/**
+ * 域名路径解析
+ * @param {string} domain 
+ * @returns {DomainPathInfo}
+ */
+function domainPathResolve(domain) {
+    if (!domain) {
+        throw new Error('Missing domain when domainPathResolve');
+    }
+
+    if (domainCachedPaths.has(domain)) {
+        return domainCachedPaths.get(domain);
+    }
+
+    /** @type {DomainPathInfo} */
+    const p = {
+        domain,
+        domainSiteDir: path.join(DOMAIN_SITE_ROOT, domain),
+        domainNginxConf: path.join(NGINX_CONF_ROOT, `${domain}.conf`),
+    };
+
+    domainCachedPaths.size < MAX_DOMAIN_CACHED && domainCachedPaths.set(domain, p);
+
+    console.log('------>> domainPathResolve:', p)
+    return p;
+}
+
 module.exports = {
     TMPL_SITE_ROOT,
     PAGE_SITE_ROOT,
+    DOMAIN_SITE_ROOT,
     SERVER_DATA_ROOT,
     PAGE_CONFIG_ROOT,
     DELETED_PAGE_CONFIG_ROOT,
     CUSTOM_SCRIPT_ROOT,
     MODIFY_LOG_ROOT,
     UPLOAD_ROOT,
+    NGINX_CONF_ROOT,
+    CERTBOT_WEBROOT_PATH,
     mkdirIfNotExist,
     tmplPathResolve,
     pagePathResolve,
+    domainPathResolve,
 };

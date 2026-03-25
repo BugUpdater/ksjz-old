@@ -194,6 +194,13 @@
  */
 
 /**
+ * @typedef {object} DomainPathInfo
+ * @property {string} domain 域名
+ * @property {string} domainSiteDir 域名站点目录
+ * @property {string} domainNginxConf 域名nginx conf文件
+ */
+
+/**
  * @type {ModifierCallback}
  */
 const modifier = (node) => { }; // Exporting a value to ensure module is loaded
