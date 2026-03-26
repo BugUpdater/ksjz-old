@@ -30,6 +30,8 @@ const UPLOAD_ROOT = path.resolve(__dirname, '../../uploads');
 
 /** nginx 配置根目录 */
 const NGINX_CONF_ROOT = '/etc/nginx/conf.d';
+/** 域名 nginx 配置根目录 */
+const DOMAIN_NGINX_CONF_ROOT = path.join(NGINX_CONF_ROOT, 'bound-domains');
 /** certbot --webroot-path */
 const CERTBOT_WEBROOT_PATH = path.resolve(__dirname, '../../../sites/certbot');
 
@@ -50,6 +52,7 @@ mkdirIfNotExist(
     TMPL_SITE_ROOT,
     PAGE_SITE_ROOT,
     DOMAIN_SITE_ROOT,
+    DOMAIN_NGINX_CONF_ROOT,
     SERVER_DATA_ROOT,
     PAGE_CONFIG_ROOT,
     DELETED_PAGE_CONFIG_ROOT,
@@ -149,7 +152,7 @@ function domainPathResolve(domain) {
     const p = {
         domain,
         domainSiteDir: path.join(DOMAIN_SITE_ROOT, domain),
-        domainNginxConf: path.join(NGINX_CONF_ROOT, `${domain}.conf`),
+        domainNginxConf: path.join(DOMAIN_NGINX_CONF_ROOT, `${domain}.conf`),
     };
 
     domainCachedPaths.size < MAX_DOMAIN_CACHED && domainCachedPaths.set(domain, p);
