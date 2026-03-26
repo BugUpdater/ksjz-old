@@ -502,7 +502,7 @@ function setUpPageServices(app) {
                 if (!applySuccess) {
                     res.status(200).json({
                         success: false,
-                        message: `域名绑出错: ${domain} --> ${pageId}`,
+                        message: `绑定域名出错: ${domain} --> ${pageId}`,
                         error: '域名证书申请失败'
                     });
                     return;
@@ -516,7 +516,7 @@ function setUpPageServices(app) {
                     console.log('page/domain/bind --> systemctl reload nginx --> error:', error)
                     res.status(200).json({
                         success: false,
-                        message: `域名绑出错: ${domain} --> ${pageId}`,
+                        message: `绑定域名出错: ${domain} --> ${pageId}`,
                         error: 'nginx 重载失败'
                     });
                     return;
@@ -525,14 +525,14 @@ function setUpPageServices(app) {
 
             res.status(200).json({
                 success: true,
-                message: '域名绑定成功',
+                message: '绑定域名成功',
                 data: `${domain} --> ${pageId}`,
             });
         } catch (err) {
             logRequestError(req, err);
             res.status(200).json({
                 success: false,
-                message: `域名绑出错: ${domain} --> ${pageId}`,
+                message: `绑定域名出错: ${domain} --> ${pageId}`,
                 error: err.message
             });
         }
