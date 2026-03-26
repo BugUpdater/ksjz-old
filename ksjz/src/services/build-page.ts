@@ -79,6 +79,19 @@ export async function savePageScript(id: string, script: string) {
   return response.data;
 }
 
+export interface BindDomainInfo {
+  domain: string;
+  pageId: string;
+}
+
+export async function bindDomain(data: BindDomainInfo) {
+  const response = await apiClient.post<ApiResponse>(
+    '/api/page-server/page/domain/bind',
+    data,
+  );
+  return response.data;
+}
+
 export interface LogChange {
   pageType: PageType;
   moduleKey: string;
