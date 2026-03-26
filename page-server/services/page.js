@@ -452,7 +452,11 @@ function setUpPageServices(app) {
                 });
             }
 
-            const cnameRspList = await Promise.all([domain, `cn.${domain}`, `en.${domain}`].map(dm => execScript(`dig +short ${dm} CNAME @8.8.8.8`)));
+            const cnameRspList = await Promise.all(
+                [domain, `cn.${domain}`, `en.${domain}`].map(
+                    dm => execScript(`dig +short ${dm} CNAME @8.8.8.8`)
+                )
+            );
             const isValidCNAME = cnameRspList.every(rsp => rsp.stdout.trim() === 'ksjz.store.');
 
             res.status(200).json({
