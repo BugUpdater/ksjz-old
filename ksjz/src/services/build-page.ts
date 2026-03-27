@@ -92,6 +92,14 @@ export async function bindDomain(data: BindDomainInfo) {
   return response.data;
 }
 
+export async function checkDomain(domain: string) {
+  const response = await apiClient.get<ApiResponse<boolean>>(
+    '/api/page-server/page/domain/check',
+    { params: { domain } },
+  );
+  return response.data;
+}
+
 export interface LogChange {
   pageType: PageType;
   moduleKey: string;

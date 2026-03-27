@@ -21,6 +21,10 @@ import {
   Tooltip,
   Form,
   Input,
+  Alert,
+  Divider,
+  List,
+  Table,
 } from 'antd';
 import { useBoolean, useMount } from 'ahooks';
 import {
@@ -28,6 +32,7 @@ import {
   deletePage,
   bindDomain,
   type BindDomainInfo,
+  checkDomain,
 } from '@/services/build-page';
 import { getPageUrl, getDomainUrl } from '@build-page/utils/url';
 import {
@@ -171,6 +176,65 @@ const PageCard: React.FC<PageCardProps> = ({
   );
 };
 
+const domainCheckSteps = [
+  <span>
+    1. 打开域名购买平台的域名解析页面:
+    <a
+      href='https://dnsnext.console.aliyun.com/authoritative'
+      target='_blank'
+      style={{ marginLeft: 12 }}
+    >
+      阿里云
+    </a>
+    <Divider type='vertical' />
+    <a href='https://console.cloud.tencent.com/cns' target='_blank'>
+      腾讯云
+    </a>
+  </span>,
+  <span>
+    2. 找到对应域名，进入解析记录列表，添加两条记录:
+    <Table
+      columns={[
+        {
+          title: '主机记录(@和星号)',
+          dataIndex: 'host',
+          key: 'host',
+          align: 'center',
+        },
+        {
+          title: '记录类型',
+          dataIndex: 'type',
+          key: 'type',
+          align: 'center',
+        },
+        {
+          title: '记录值',
+          dataIndex: 'value',
+          key: 'value',
+          align: 'center',
+        },
+      ]}
+      dataSource={[
+        { key: 'main', host: '@', type: 'CNAME', value: 'ksjz.store' },
+        { key: 'subDomain', host: '*', type: 'CNAME', value: 'ksjz.store' },
+      ]}
+      pagination={false}
+      size='small'
+    />
+  </span>,
+  <span>3. 由于DNS有缓存，配置后仍不生效可以等待10分钟，确保解析生效</span>,
+];
+
+const domainCheckTitle = '绑定域名前，请先设置好域名的DNS解析';
+const domainCheckTips = (
+  <List
+    size='small'
+    bordered
+    dataSource={domainCheckSteps}
+    renderItem={(item) => <List.Item>{item}</List.Item>}
+  />
+);
+
 function MyPage() {
   const [pageList, setPageList] = useState<PageBaseConfig[]>([]);
   const [loading, { setTrue: makeLoading, setFalse: cancelLoading }] =
@@ -206,17 +270,32 @@ function MyPage() {
       const values = await form.validateFields();
 
       setBinding(true);
+      const { success: checkReqSuccess, data: isValid } = await checkDomain(
+        values.domain,
+      );
+
+      // 接口报错
+      if (!checkReqSuccess) {
+        return;
+      }
+
+      // 域名DNS检查不通过
+      if (!isValid) {
+        message.warning('域名DNS检查不通过');
+        return;
+      }
+
       const { success } = await bindDomain(values);
 
       if (success) {
         message.success('绑定域名成功');
         closeDomainModal();
       }
-
-      setBinding(false);
     } catch (error) {
       // 校验失败，error.errorFields 包含错误信息
       console.log('绑定表单校验失败:', error);
+    } finally {
+      setBinding(false);
     }
   };
 
@@ -244,37 +323,50 @@ function MyPage() {
       <Modal
         title='绑定域名'
         open={isDomainModalOpen}
+        width={680}
         onOk={handleBindDomain}
         onCancel={closeDomainModal}
         okButtonProps={{
           loading: binding,
         }}
       >
-        <Form
-          name='domain-form'
-          labelCol={{ span: 6 }}
-          wrapperCol={{ span: 14 }}
-          style={{ maxWidth: 600 }}
-          initialValues={{ pageId: '', domain: '' }}
-          autoComplete='off'
-          form={form}
-        >
-          <Form.Item label='页面ID' name='pageId'>
-            <Input
-              variant='borderless'
-              disabled
-              styles={{ input: { color: 'rgba(0, 0, 0, 0.88)' } }}
+        <div style={{ padding: '12px 24px' }}>
+          <Flex vertical gap={24}>
+            <Alert
+              type='warning'
+              showIcon
+              message={domainCheckTitle}
+              description={domainCheckTips}
             />
-          </Form.Item>
 
-          <Form.Item
-            label='域名'
-            name='domain'
-            rules={[{ required: true, message: '请输入域名' }]}
-          >
-            <Input />
-          </Form.Item>
-        </Form>
+            <Form
+              name='domain-form'
+              style={{ maxWidth: 600 }}
+              initialValues={{ pageId: '', domain: '' }}
+              autoComplete='off'
+              form={form}
+              layout='inline'
+            >
+              <Form.Item label='页面ID' name='pageId'>
+                <Input
+                  variant='borderless'
+                  disabled
+                  styles={{
+                    input: { width: 100, color: 'rgba(0, 0, 0, 0.88)' },
+                  }}
+                />
+              </Form.Item>
+
+              <Form.Item
+                label='域名'
+                name='domain'
+                rules={[{ required: true, message: '请输入域名' }]}
+              >
+                <Input allowClear styles={{ input: { width: 300 } }} />
+              </Form.Item>
+            </Form>
+          </Flex>
+        </div>
       </Modal>
     </div>
   );
