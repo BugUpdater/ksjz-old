@@ -461,14 +461,14 @@ function setUpPageServices(app) {
 
             res.status(200).json({
                 success: true,
-                message: '检查域名成功',
+                message: '检查域名调用成功',
                 data: isValidCNAME,
             });
         } catch (err) {
             logRequestError(req, err);
             res.status(200).json({
                 success: false,
-                message: `检查域名出错: ${domain}`,
+                message: `检查域名调用出错: ${domain}`,
                 error: err.message
             });
         }
