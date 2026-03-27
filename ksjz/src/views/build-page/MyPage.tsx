@@ -262,7 +262,9 @@ function MyPage() {
 
   const closeDomainModal = () => {
     _closeDomainModal();
-    form.resetFields();
+    setTimeout(() => {
+      form.resetFields();
+    }, 200);
   };
 
   const handleBindDomain = async () => {
@@ -347,12 +349,21 @@ function MyPage() {
               form={form}
               layout='inline'
             >
-              <Form.Item label='页面ID' name='pageId'>
+              <Form.Item
+                label='页面ID'
+                name='pageId'
+                required
+                style={{ marginLeft: 24 }}
+              >
                 <Input
                   variant='borderless'
                   disabled
                   styles={{
-                    input: { width: 100, color: 'rgba(0, 0, 0, 0.88)' },
+                    input: {
+                      width: 100,
+                      color: 'rgba(0, 0, 0, 0.88)',
+                      fontWeight: 'bold',
+                    },
                   }}
                 />
               </Form.Item>
@@ -362,7 +373,7 @@ function MyPage() {
                 name='domain'
                 rules={[{ required: true, message: '请输入域名' }]}
               >
-                <Input allowClear styles={{ input: { width: 300 } }} />
+                <Input allowClear styles={{ input: { width: 240 } }} />
               </Form.Item>
             </Form>
           </Flex>
