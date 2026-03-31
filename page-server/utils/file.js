@@ -2,12 +2,16 @@ const fs = require("fs");
 const path = require('path');
 const os = require('os');
 
-function isValidFile(path) {
-    return fs.existsSync(path) && fs.lstatSync(path).isFile();
+function isValidFile(file) {
+    return fs.existsSync(file) && fs.lstatSync(file).isFile();
 }
 
-function isValidDirectory(path) {
-    return fs.existsSync(path) && fs.lstatSync(path).isDirectory();
+function isValidDirectory(dir) {
+    return fs.existsSync(dir) && fs.lstatSync(dir).isDirectory();
+}
+
+function isValidSymbolicLink(filePath) {
+    return fs.existsSync(filePath) && fs.lstatSync(filePath).isSymbolicLink();
 }
 
 /**
@@ -101,24 +105,56 @@ function moveDir(source, dest, backup = true) {
     fs.renameSync(source, dest);
 }
 
-function readdirFiles(path) {
-    if (!isValidDirectory(path)) {
+/**
+ * 获取文件排序函数
+ * @param {string} dir 目录路径
+ * @param {'asc' | 'desc' | 'none'} [sortByTime] 排序方式，默认按修改时间降序
+ */
+function getFileSortFunc(dir, sortByTime = 'desc') {
+    return (a, b) => {
+        if (!sortByTime || sortByTime === 'none') {
+            return a.name.localeCompare(b.name);
+        }
+        const aStats = fs.lstatSync(path.join(dir, a.name));
+        const bStats = fs.lstatSync(path.join(dir, b.name));
+        return sortByTime === 'asc' ? aStats.mtimeMs - bStats.mtimeMs : bStats.mtimeMs - aStats.mtimeMs;
+    }
+}
+
+function readdirFiles(dir, { recursive = false, sortByTime = 'desc' } = {}) {
+    if (!isValidDirectory(dir)) {
         return []
     }
     return fs
-        .readdirSync(path, { withFileTypes: true })
+        .readdirSync(dir, { recursive, withFileTypes: true })
         .filter(dirent => dirent.isFile())
+        .sort(getFileSortFunc(dir, sortByTime))
         .map(dirent => dirent.name)
 }
 
-function readdirDirectories(path) {
-    if (!isValidDirectory(path)) {
+function readdirDirectories(dir, { recursive = false, sortByTime = 'desc' } = {}) {
+    if (!isValidDirectory(dir)) {
         return []
     }
     return fs
-        .readdirSync(path, { withFileTypes: true })
+        .readdirSync(dir, { recursive, withFileTypes: true })
         .filter(dirent => dirent.isDirectory())
+        .sort(getFileSortFunc(dir, sortByTime))
         .map(dirent => dirent.name)
+}
+
+function readdirSymbolicLink(dir, { recursive = false, sortByTime = 'desc' } = {}) {
+    if (!isValidDirectory(dir)) {
+        return []
+    }
+    return fs
+        .readdirSync(dir, { recursive, withFileTypes: true })
+        .filter(dirent => dirent.isSymbolicLink())
+        .sort(getFileSortFunc(dir, sortByTime))
+        .map(dirent => [
+            dirent.name,
+            fs.readlinkSync(path.join(dir, dirent.name)),
+        ])
 }
 
 function deleteFile(path, backup = true) {
@@ -134,6 +170,7 @@ function deleteFile(path, backup = true) {
 module.exports = {
     isValidFile,
     isValidDirectory,
+    isValidSymbolicLink,
     expandHome,
     readFile,
     readJsonFile,
@@ -143,5 +180,6 @@ module.exports = {
     moveDir,
     readdirFiles,
     readdirDirectories,
+    readdirSymbolicLink,
     deleteFile,
 };

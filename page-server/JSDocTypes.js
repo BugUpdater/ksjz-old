@@ -19,8 +19,9 @@
  * @property {string} userId
  * @property {number} createTime
  * @property {number} updateTime
+ * @property {string[]} domains
+ * @property {boolean} modified
  * @property {string} [title]
- * @property {string} [domain]
  */
 
 /**
@@ -33,10 +34,6 @@
 
 /**
  * @typedef {BasePageConfig & {data: RenderData}} PageConfig
- */
-
-/**
- * @typedef {PageConfig & {modified: boolean}} MergedPageConfig
  */
 
 /**
@@ -94,7 +91,7 @@
  * @property {PageType} pageType
  * @property {string} id tmplId or pageId
  * @property {RenderData} renderData 渲染数据增量配置
- * @property {TemplateConfig | MergedPageConfig} mergedConfig 合并后的配置，包含渲染所需的全部数据
+ * @property {TemplateConfig | PageConfig} mergedConfig 合并后的配置，包含渲染所需的全部数据
  */
 
 /**
@@ -102,7 +99,7 @@
  */
 
 /**
- * @typedef {RenderBaseOptions & {pageType: 'page', mergedConfig: MergedPageConfig}} RenderPageOptions
+ * @typedef {RenderBaseOptions & {pageType: 'page', mergedConfig: PageConfig}} RenderPageOptions
  */
 
 /**

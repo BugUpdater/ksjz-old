@@ -1,7 +1,9 @@
 const fs = require("fs");
-const { domainPathResolve, CERTBOT_WEBROOT_PATH, pagePathResolve } = require('./path');
-const { isValidFile, writeFile } = require('./file');
-const { execScript } = require('./shell');
+const path = require('path');
+const { domainPathResolve, CERTBOT_WEBROOT_PATH, pagePathResolve, DOMAIN_SITE_ROOT } = require('./path');
+const { isValidFile, writeFile, readdirSymbolicLink, isValidSymbolicLink } = require('./file');
+const { execScript, saveRemoveFile } = require('./shell');
+const { getPageConfig } = require('./page');
 
 function existDomainNginxConf(domain) {
     const { domainNginxConf } = domainPathResolve(domain);
@@ -79,12 +81,37 @@ async function linkDomainDirToPage(domain, pageId) {
 
     // 覆盖模式: 已存在文件先删掉
     if (fs.existsSync(domainSiteDir)) {
-        // rm -rf 危险操作，校验一下 domainSiteDir 长度避免bug直接删除了 系统根目录 。。。
-        domainSiteDir.length > 5 && (await execScript(`rm -rf ${domainSiteDir}`));
+        await saveRemoveFile(domainSiteDir);
     }
 
     const { sitePageDir } = pagePathResolve(pageId);
     return execScript(`ln -s ${sitePageDir} ${domainSiteDir}`);
+}
+
+function getBoundDomains(appendPageInfo = false) {
+    return readdirSymbolicLink(DOMAIN_SITE_ROOT)
+        .map(([domain, pageDir]) => {
+            const pageId = path.basename(pageDir);
+            return { domain, pageId, ...appendPageInfo && { pageInfo: getPageConfig(pageId, { isOmitData: true }) } };
+        })
+}
+
+function getPageByDomain(domain) {
+    if (!domain) {
+        return null;
+    }
+
+    const { domainSiteDir } = domainPathResolve(domain);
+    if (!isValidSymbolicLink(domainSiteDir)) {
+        return null;
+    }
+
+    const pageId = path.basename(fs.readlinkSync(domainSiteDir));
+    return getPageConfig(pageId, { isOmitData: true });
+}
+
+function getDomainsByPage(pageId) {
+    return getBoundDomains().filter(d => d.pageId === pageId).map(d => d.domain);
 }
 
 module.exports = {
@@ -92,4 +119,7 @@ module.exports = {
     createDomainNginxConf,
     createDomainCert,
     linkDomainDirToPage,
+    getBoundDomains,
+    getPageByDomain,
+    getDomainsByPage,
 };

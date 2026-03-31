@@ -1,5 +1,5 @@
 /**
- * @import { TemplateConfig, PageConfig, MergedPageConfig, PageModifys, RenderPageOptions } from '../JSDocTypes'
+ * @import { TemplateConfig, PageConfig, PageModifys, RenderPageOptions } from '../JSDocTypes'
  */
 
 const express = require('express');
@@ -74,7 +74,7 @@ function savePageConfig(id, modifys) {
     const config = getPageConfig(id) || {};
     const { tmplId, data = {} } = config;
 
-    /** @type {MergedPageConfig} 合并配置，前端拿到的配置，用于比较旧配置 */
+    /** @type {PageConfig} 合并配置，前端拿到的配置，用于比较旧配置 */
     const mergedConfig = getMergedPageConfig(id) || {};
     const { data: mergedData = {} } = mergedConfig;
 
@@ -203,7 +203,7 @@ function setUpPageServices(app) {
                 })
                 .map(file => {
                     const id = path.basename(file, path.extname(file));
-                    return getMergedPageConfig(id, true);
+                    return getPageConfig(id, { isOmitData: true });
                 })
                 .filter(config => {
                     return config && config.userId === TEST_USER_ID;
@@ -492,9 +492,6 @@ function setUpPageServices(app) {
                 });
             }
 
-            // 创建 域名 --> 站点页面 的软连接
-            await linkDomainDirToPage(domain, pageId);
-
             // 不存在对应的 NginxConf 文件 —— 申请证书 并 写入 NginxConf 文件
             if (!existDomainNginxConf(domain)) {
                 // 1. 申请证书
@@ -522,6 +519,9 @@ function setUpPageServices(app) {
                     return;
                 }
             }
+
+            // 创建 域名 --> 站点页面 的软连接
+            await linkDomainDirToPage(domain, pageId);
 
             res.status(200).json({
                 success: true,

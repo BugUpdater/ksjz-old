@@ -1,5 +1,5 @@
 /**
- * @import { PageConfig, MergedPageConfig, TemplateConfig } from '../JSDocTypes'
+ * @import { PageConfig, TemplateConfig } from '../JSDocTypes'
  */
 
 const fs = require("fs");
@@ -7,13 +7,14 @@ const { pagePathResolve } = require('./path');
 const { readJsonFile, writeJsonFile } = require('./file');
 const { getTmplConfig } = require('./template');
 const { getMergedRenderData } = require('./render');
+const { getDomainsByPage } = require('./domain');
 
 function isPageExists(id) {
     const { pageConfigPath } = pagePathResolve(id);
     return fs.existsSync(pageConfigPath);
 }
 
-function getPageConfig(id, isDeleted = false) {
+function getPageConfig(id, { isDeleted = false, isOmitData = false } = {}) {
     const {
         pageConfigPath,
         deletedPageConfigPath,
@@ -24,29 +25,24 @@ function getPageConfig(id, isDeleted = false) {
     /** @type {PageConfig | null} */
     const config = readJsonFile(configPath);
 
-    if (config && config.id === 'a9dw0') {
-        config.domain = 'fengyielec.com';
+    config.domains = getDomainsByPage(id);
+    config.modified = Object.keys(config.data || {}).length > 0;
+
+    if (isOmitData) {
+        config.data = {};
     }
 
     return config;
 }
 
-function getMergedPageConfig(id, isOmitData = false) {
-    /** @type {MergedPageConfig} */
+function getMergedPageConfig(id) {
+    /** @type {PageConfig} */
     const config = getPageConfig(id) || {};
 
-    config.modified = Object.keys(config.data || {}).length > 0;
+    /** @type {TemplateConfig} */
+    const tmplConfig = getTmplConfig(config.tmplId) || {};
 
-    if (isOmitData) {
-        config.data = {};
-    } else {
-        const tmplId = config.tmplId;
-
-        /** @type {TemplateConfig} */
-        const tmplConfig = getTmplConfig(tmplId) || {};
-
-        config.data = getMergedRenderData(tmplConfig.data, config.data);
-    }
+    config.data = getMergedRenderData(tmplConfig.data, config.data);
 
     return config;
 }
@@ -76,24 +72,10 @@ function deletePage(id) {
     }
 }
 
-/**
- * tmplId 可以从 pageConfig 中解析出来
- */
-function getTmplIdFromPageId(pageId) {
-    if (!pageId) {
-        return ''
-    }
-
-    const config = getPageConfig(pageId) || getPageConfig(pageId, true) || {};
-
-    return config.tmplId || ''
-}
-
 module.exports = {
     isPageExists,
     getPageConfig,
     getMergedPageConfig,
     writePageConfig,
     deletePage,
-    getTmplIdFromPageId,
 };

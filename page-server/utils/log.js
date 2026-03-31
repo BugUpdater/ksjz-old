@@ -1,5 +1,5 @@
 /**
- * @import { PageConfig, MergedPageConfig, TemplateConfig } from '../JSDocTypes'
+ * @import { PageConfig, TemplateConfig } from '../JSDocTypes'
  */
 
 const path = require('path');
