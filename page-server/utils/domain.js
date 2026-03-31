@@ -3,7 +3,6 @@ const path = require('path');
 const { domainPathResolve, CERTBOT_WEBROOT_PATH, pagePathResolve, DOMAIN_SITE_ROOT } = require('./path');
 const { isValidFile, writeFile, readdirSymbolicLink, isValidSymbolicLink } = require('./file');
 const { execScript, saveRemoveFile } = require('./shell');
-const { getPageConfig } = require('./page');
 
 function existDomainNginxConf(domain) {
     const { domainNginxConf } = domainPathResolve(domain);
@@ -89,6 +88,9 @@ async function linkDomainDirToPage(domain, pageId) {
 }
 
 function getBoundDomains(appendPageInfo = false) {
+    // page utils 里有循环依赖 domain，这里 require 放在函数里避免模块加载时就执行，导致死循环
+    const { getPageConfig } = require('./page');
+
     return readdirSymbolicLink(DOMAIN_SITE_ROOT)
         .map(([domain, pageDir]) => {
             const pageId = path.basename(pageDir);
@@ -97,6 +99,9 @@ function getBoundDomains(appendPageInfo = false) {
 }
 
 function getPageByDomain(domain) {
+    // page utils 里有循环依赖 domain，这里 require 放在函数里避免模块加载时就执行，导致死循环
+    const { getPageConfig } = require('./page');
+
     if (!domain) {
         return null;
     }
