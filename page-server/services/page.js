@@ -32,6 +32,7 @@ const {
     existDomainNginxConf,
     createDomainNginxConf,
     createDomainCert,
+    getPageByDomain,
 } = require('../utils');
 
 function checkPageExist(pageId) {
@@ -469,6 +470,35 @@ function setUpPageServices(app) {
             res.status(200).json({
                 success: false,
                 message: `检查域名调用出错: ${domain}`,
+                error: err.message
+            });
+        }
+    });
+
+    // curl http://localhost:8880/page-server/page/domain/relatedPage\?domain\=fengyielec.com
+    app.get(`${API_PREFIX}/page/domain/relatedPage`, async (req, res) => {
+        const domain = req.query.domain;
+
+        try {
+            if (!domain) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少domain',
+                });
+            }
+
+            const page = getPageByDomain(domain);
+
+            res.status(200).json({
+                success: true,
+                message: '查询域名关联页面调用成功',
+                data: page,
+            });
+        } catch (err) {
+            logRequestError(req, err);
+            res.status(200).json({
+                success: false,
+                message: `查询域名关联页面调用出错: ${domain}`,
                 error: err.message
             });
         }
