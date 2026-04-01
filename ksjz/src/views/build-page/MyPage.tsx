@@ -332,7 +332,13 @@ function MyPage() {
 
         if (success) {
           message.success('解绑域名成功');
-          closeDomainModal();
+          setPageToBind((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              domains: prev.domains.filter((d) => d !== domain),
+            };
+          });
         }
       },
     });
