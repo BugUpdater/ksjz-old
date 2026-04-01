@@ -3,10 +3,18 @@ const path = require('path');
 const { domainPathResolve, CERTBOT_WEBROOT_PATH, pagePathResolve, DOMAIN_SITE_ROOT } = require('./path');
 const { isValidFile, writeFile, readdirSymbolicLink, isValidSymbolicLink } = require('./file');
 const { execScript, safeRemoveFile } = require('./shell');
+const { I18N_LANG_KEYS } = require('./i18n');
 
 function existDomainNginxConf(domain) {
     const { domainNginxConf } = domainPathResolve(domain);
     return isValidFile(domainNginxConf)
+}
+
+/**
+ * @param {string} domain 
+ */
+function appendI18nDomains(domain) {
+    return [domain, ...I18N_LANG_KEYS.map(lang => `${lang}.${domain}`)];
 }
 
 /**
@@ -17,14 +25,14 @@ function createDomainNginxConf(domain) {
     const content = `
 server {
     listen 80;
-    server_name ${domain} *.${domain};
+    server_name ${appendI18nDomains(domain).join(' ')};
 
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl;
-    server_name ~^(www\\.)?((?<lang>.+)\\.)?${domain.replace(/\./g, '\\.')}$;
+    server_name ~^(www\\.)?((?<lang>${I18N_LANG_KEYS.join('|')})\\.)?${domain.replace(/\./g, '\\.')}$;
 
     ssl_certificate /etc/letsencrypt/live/${domain}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${domain}/privkey.pem;
@@ -126,6 +134,7 @@ function getDomainsByPage(pageId) {
 
 module.exports = {
     existDomainNginxConf,
+    appendI18nDomains,
     createDomainNginxConf,
     createDomainCert,
     unbindDomain,

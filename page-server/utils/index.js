@@ -13,4 +13,5 @@ module.exports = {
     ...require('./script'),
     ...require('./shell'),
     ...require('./domain'),
+    ...require('./i18n'),
 };

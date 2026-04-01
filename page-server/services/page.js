@@ -34,6 +34,7 @@ const {
     createDomainCert,
     getPageByDomain,
     unbindDomain,
+    appendI18nDomains,
 } = require('../utils');
 
 function checkPageExist(pageId) {
@@ -455,7 +456,7 @@ function setUpPageServices(app) {
             }
 
             const cnameRspList = await Promise.all(
-                [domain, `cn.${domain}`, `en.${domain}`].map(
+                appendI18nDomains(domain).map(
                     dm => execScript(`dig +short ${dm} CNAME @8.8.8.8`)
                 )
             );
@@ -526,7 +527,7 @@ function setUpPageServices(app) {
             // 不存在对应的 NginxConf 文件 —— 申请证书 并 写入 NginxConf 文件
             if (!existDomainNginxConf(domain)) {
                 // 1. 申请证书
-                const applySuccess = await createDomainCert(domain, `cn.${domain}`, `en.${domain}`);
+                const applySuccess = await createDomainCert(...appendI18nDomains(domain));
                 if (!applySuccess) {
                     res.status(200).json({
                         success: false,
