@@ -21,12 +21,15 @@ import {
   Divider,
   List,
   Table,
+  Space,
+  Button,
 } from 'antd';
 import { useBoolean, useMount } from 'ahooks';
 import {
   getPageList,
   deletePage,
   bindDomain,
+  unbindDomain,
   type BindDomainInfo,
   checkDomain,
   getDomainRelatedPage,
@@ -253,6 +256,7 @@ function MyPage() {
 
   const closeDomainModal = () => {
     _closeDomainModal();
+    fetchList();
     setTimeout(() => {
       form.resetFields();
     }, 200);
@@ -305,7 +309,6 @@ function MyPage() {
       if (success) {
         message.success('绑定域名成功');
         closeDomainModal();
-        fetchList();
       }
     } catch (error) {
       // 校验失败，error.errorFields 包含错误信息
@@ -313,6 +316,25 @@ function MyPage() {
     } finally {
       setBinding(false);
     }
+  };
+
+  const handleUnbindDomain = (domain: string) => {
+    confirm({
+      title: '确认解绑域名?',
+      icon: <ExclamationCircleFilled />,
+      content: `解绑域名: ${domain}`,
+      okText: '确认',
+      okType: 'danger',
+      cancelText: '取消',
+      onOk: async () => {
+        const { success } = await unbindDomain(domain);
+
+        if (success) {
+          message.success('解绑域名成功');
+          closeDomainModal();
+        }
+      },
+    });
   };
 
   useMount(fetchList);
@@ -393,9 +415,20 @@ function MyPage() {
                       <div>已绑定域名:</div>
                       <div className={styles.boundDomainsList}>
                         {pageToBind.domains.map((domain) => (
-                          <LinkWithCopy key={domain} link={`https://${domain}`}>
-                            {domain}
-                          </LinkWithCopy>
+                          <Space key={domain}>
+                            <LinkWithCopy link={`https://${domain}`}>
+                              {domain}
+                            </LinkWithCopy>
+
+                            <Button
+                              className={styles.actionButton}
+                              type='text'
+                              size='small'
+                              danger
+                              icon={<DeleteOutlined />}
+                              onClick={() => handleUnbindDomain(domain)}
+                            />
+                          </Space>
                         ))}
                       </div>
                     </div>

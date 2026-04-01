@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { CopyOutlined } from '@ant-design/icons';
-import { Space, Button, message } from 'antd';
+import { Space, Button, message, Tooltip } from 'antd';
 import { copyToClipboard } from '@build-page/utils/common';
 
 import styles from './LinkWithCopy.module.scss';
@@ -25,15 +25,20 @@ const LinkWithCopy: React.FC<PropsWithChildren<LinkWithCopyProps>> = ({
       {children || link}
     </Button>
 
-    <CopyOutlined
-      className={styles.copyBtn}
-      onClick={async () => {
-        await copyToClipboard(
-          children && typeof children === 'string' ? children : link,
-        );
-        message.success('复制成功');
-      }}
-    />
+    <Tooltip title='复制'>
+      <Button
+        className={styles.copyBtn}
+        type='text'
+        size='small'
+        icon={<CopyOutlined />}
+        onClick={async () => {
+          await copyToClipboard(
+            children && typeof children === 'string' ? children : link,
+          );
+          message.success('复制成功');
+        }}
+      />
+    </Tooltip>
   </Space>
 );
 
