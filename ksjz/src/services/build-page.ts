@@ -88,6 +88,7 @@ export async function bindDomain(data: BindDomainInfo) {
   const response = await apiClient.post<ApiResponse>(
     '/api/page-server/page/domain/bind',
     data,
+    { timeout: 30000 },
   );
   return response.data;
 }

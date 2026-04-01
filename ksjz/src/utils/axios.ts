@@ -1,5 +1,9 @@
 import { message } from 'antd';
-import axios, { type AxiosInstance, AxiosError, type AxiosResponse } from 'axios';
+import axios, {
+  type AxiosInstance,
+  AxiosError,
+  type AxiosResponse,
+} from 'axios';
 
 interface ApiResponse<T = undefined> {
   success: boolean;
@@ -9,10 +13,10 @@ interface ApiResponse<T = undefined> {
 
 // Create axios instance with default config
 const apiClient: AxiosInstance = axios.create({
-  timeout: 10000,
+  timeout: 20000,
   headers: {
     'Content-Type': 'application/json',
-  }
+  },
 });
 
 // Request interceptor - runs before request is sent
@@ -29,7 +33,7 @@ apiClient.interceptors.request.use(
   (error: AxiosError) => {
     console.error('Request error:', error);
     return Promise.reject(error);
-  }
+  },
 );
 
 // Response interceptor - runs after response is received
@@ -38,7 +42,7 @@ apiClient.interceptors.response.use(
     // console.log(`Response received:`, response.status);
     const { data } = response;
     if (!data.success) {
-      message.warning(data.message || '服务异常')
+      message.warning(data.message || '服务异常');
     }
     return response;
   },
@@ -54,14 +58,10 @@ apiClient.interceptors.response.use(
     message.warning(error.message || '服务异常');
     // 统一不抛出异常
     // return Promise.reject(error);
-    return { data: { success: false } } as AxiosResponse<ApiResponse>
-  }
+    return { data: { success: false } } as AxiosResponse<ApiResponse>;
+  },
 );
 
-export {
-  apiClient,
-};
+export { apiClient };
 
-export type {
-  ApiResponse
-};
+export type { ApiResponse };
