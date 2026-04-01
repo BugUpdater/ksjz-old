@@ -23,6 +23,7 @@ import {
   Table,
   Space,
   Button,
+  Tooltip,
 } from 'antd';
 import { useBoolean, useMount } from 'ahooks';
 import {
@@ -420,14 +421,16 @@ function MyPage() {
                               {domain}
                             </LinkWithCopy>
 
-                            <Button
-                              className={styles.actionButton}
-                              type='text'
-                              size='small'
-                              danger
-                              icon={<DeleteOutlined />}
-                              onClick={() => handleUnbindDomain(domain)}
-                            />
+                            <Tooltip title='解绑'>
+                              <Button
+                                className={styles.actionButton}
+                                type='text'
+                                size='small'
+                                danger
+                                icon={<DeleteOutlined />}
+                                onClick={() => handleUnbindDomain(domain)}
+                              />
+                            </Tooltip>
                           </Space>
                         ))}
                       </div>
