@@ -35,11 +35,11 @@ export function objectEntries<T extends Record<PropertyKey, unknown>>(
  * 阻止冒泡
  */
 export function makeStopPropagation<T = HTMLElement>(
-  handler: React.MouseEventHandler<T>,
+  handler?: React.MouseEventHandler<T>,
 ) {
   const wrappedHandler: React.MouseEventHandler<T> = (event) => {
     event.stopPropagation();
-    handler(event);
+    handler?.(event);
   };
   return wrappedHandler;
 }

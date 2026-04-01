@@ -1,24 +1,20 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  CopyOutlined,
   DeleteOutlined,
   EditOutlined,
   ExclamationCircleFilled,
-  EyeOutlined,
+  ExclamationCircleOutlined,
   HistoryOutlined,
   JavaScriptOutlined,
   NodeIndexOutlined,
 } from '@ant-design/icons';
 import {
-  Card,
   Empty,
   Flex,
   message,
   Modal,
-  Space,
   Spin,
-  Tooltip,
   Form,
   Input,
   Alert,
@@ -33,56 +29,52 @@ import {
   bindDomain,
   type BindDomainInfo,
   checkDomain,
+  getDomainRelatedPage,
 } from '@/services/build-page';
-import { getPageUrl, getDomainUrl } from '@build-page/utils/url';
-import {
-  makeStopPropagation,
-  copyToClipboard,
-  addDisplayName,
-  formatTimestamp,
-} from '@build-page/utils/common';
+import { getPageUrl } from '@build-page/utils/url';
+import { addDisplayName, formatTimestamp } from '@build-page/utils/common';
 import type { PageBaseConfig } from '@build-page/types';
+import PageCardUI, {
+  type PageCardUIAction,
+} from '@/views/build-page/components/PageCardUI';
+import LinkWithCopy from '@/views/build-page/components/LinkWithCopy';
 
 import styles from './MyPage.module.scss';
 
-const { Meta } = Card;
 const { confirm } = Modal;
 
 /** 是否显示自定义脚本 */
 const showCustomScript = !!localStorage.getItem('debug_show_custom_script');
 // localStorage.setItem('debug_show_custom_script', '1');
 
-interface PageCardProps extends PageBaseConfig {
+interface PageCardProps {
+  info: PageBaseConfig;
   onRefresh(): void;
-  onClickBindDomain(id: string, domain?: string): void;
+  onClickBindDomain(page: PageBaseConfig): void;
 }
 
 const PageCard: React.FC<PageCardProps> = ({
-  id,
-  name,
-  tmplId,
-  tmplName,
-  domain,
-  createTime,
-  updateTime,
+  info,
   onRefresh,
   onClickBindDomain,
 }) => {
-  const url = domain ? getDomainUrl(domain) : getPageUrl(id);
+  const { id, name, tmplId, tmplName, domains, createTime, updateTime } = info;
+
+  const pageUrl = getPageUrl(id);
   const navigate = useNavigate();
 
-  const navigateToPage = makeStopPropagation(() => {
-    window.open(url);
-  });
+  const navigateToPage = () => {
+    // 优先使用最新绑定的域名访问
+    if (domains.length) {
+      window.open(`https://${domains[0]}`);
+      return;
+    }
+    window.open(pageUrl);
+  };
 
-  const handleCopy = makeStopPropagation(async () => {
-    await copyToClipboard(url);
-    message.success('链接复制成功');
-  });
-
-  const handleEditPage = makeStopPropagation(() => {
+  const handleEditPage = () => {
     window.open(`/build-page/edit-page?id=${id}`);
-  });
+  };
 
   const confirmDelete = async () => {
     const { success } = await deletePage(id);
@@ -92,7 +84,7 @@ const PageCard: React.FC<PageCardProps> = ({
     }
   };
 
-  const handleDelete = makeStopPropagation(() => {
+  const handleDelete = () => {
     confirm({
       title: '确认删除页面?',
       icon: <ExclamationCircleFilled />,
@@ -102,77 +94,58 @@ const PageCard: React.FC<PageCardProps> = ({
       cancelText: '取消',
       onOk: confirmDelete,
     });
-  });
+  };
 
-  const handleScript = makeStopPropagation(() => {
+  const handleScript = () => {
     navigate(`/build-page/customScript?pageId=${id}`);
-  });
+  };
 
-  const handleBindDomain = makeStopPropagation(() => {
-    onClickBindDomain?.(id, domain);
-  });
+  const handleBindDomain = () => {
+    onClickBindDomain?.(info);
+  };
 
-  const handleLog = makeStopPropagation(() => {
+  const handleLog = () => {
     navigate(`/build-page/logs?pageId=${id}`);
-  });
+  };
 
   return (
-    <Card
-      className={styles.card}
-      hoverable
-      cover={
-        <img
-          draggable={false}
-          alt='example'
-          src='https://gw.alipayobjects.com/zos/rmsportal/JiqGstEfoWAOHiTxclqi.png'
-        />
+    <PageCardUI
+      cover='https://gw.alipayobjects.com/zos/rmsportal/JiqGstEfoWAOHiTxclqi.png'
+      title={`${name || id} (ID: ${id})`}
+      contents={[
+        { label: '页面链接', value: <LinkWithCopy link={pageUrl} /> },
+        ...domains.map((domain, index) => ({
+          label: index === 0 ? '域名链接' : '',
+          value: <LinkWithCopy link={`https://${domain}`} />,
+        })),
+        { label: '模板信息', value: `${tmplName} (ID: ${tmplId})` },
+        { label: '创建时间', value: formatTimestamp(createTime) },
+        { label: '更新时间', value: formatTimestamp(updateTime) },
+      ]}
+      actions={
+        [
+          { title: '编辑', icon: <EditOutlined />, onClick: handleEditPage },
+          { title: '修改历史', icon: <HistoryOutlined />, onClick: handleLog },
+          {
+            title: '绑定域名',
+            icon: <NodeIndexOutlined />,
+            onClick: handleBindDomain,
+          },
+          showCustomScript && {
+            title: '自定义脚本',
+            icon: <JavaScriptOutlined />,
+            onClick: handleScript,
+          },
+          {
+            title: '删除',
+            icon: <DeleteOutlined />,
+            danger: true,
+            onClick: handleDelete,
+          },
+        ].filter(Boolean) as PageCardUIAction[]
       }
-      actions={[
-        <Tooltip key='view' title='查看'>
-          <EyeOutlined onClick={navigateToPage} />
-        </Tooltip>,
-        <Tooltip key='edit' title='编辑'>
-          <EditOutlined onClick={handleEditPage} />
-        </Tooltip>,
-        <Tooltip key='delete' title='删除'>
-          <DeleteOutlined onClick={handleDelete} />
-        </Tooltip>,
-        <Tooltip key='log' title='修改历史'>
-          <HistoryOutlined onClick={handleLog} />
-        </Tooltip>,
-        <Tooltip key='bind' title='绑定域名'>
-          <NodeIndexOutlined onClick={handleBindDomain} />
-        </Tooltip>,
-        showCustomScript ? (
-          <Tooltip key='script' title='自定义脚本'>
-            <JavaScriptOutlined onClick={handleScript} />
-          </Tooltip>
-        ) : null,
-      ].filter(Boolean)}
-      onClick={navigateToPage}
-    >
-      <Meta
-        title={`${name || id} (ID: ${id})`}
-        description={
-          <Flex vertical>
-            <Flex>
-              <Space>
-                <a className={styles.link} onClick={navigateToPage}>
-                  {url}
-                </a>
-                <CopyOutlined className={styles.copyBtn} onClick={handleCopy} />
-              </Space>
-            </Flex>
-
-            <Flex>
-              模板: {tmplName} (ID: {tmplId})
-            </Flex>
-            <Flex>创建时间: {formatTimestamp(createTime)}</Flex>
-            <Flex>更新时间: {formatTimestamp(updateTime)}</Flex>
-          </Flex>
-        }
-      />
-    </Card>
+      onClickCard={navigateToPage}
+    />
   );
 };
 
@@ -247,6 +220,23 @@ function MyPage() {
   ] = useBoolean(false);
   const [binding, setBinding] = useState(false);
   const [form] = Form.useForm<BindDomainInfo>();
+  const [modal, contextHolder] = Modal.useModal();
+  const [pageToBind, setPageToBind] = useState<PageBaseConfig | null>(null);
+
+  const relatedConfirm = (page: PageBaseConfig) => {
+    return new Promise<boolean>((resolve) => {
+      modal.confirm({
+        title: '域名已关联提示',
+        icon: <ExclamationCircleOutlined />,
+        content: `该域名已关联到其他页面(页面ID: ${page.id})，是否确认修改绑定关系，关联到当前页面？`,
+        okText: '继续绑定',
+        cancelText: '取消',
+        onOk: () => resolve(true),
+        onCancel: () => resolve(false),
+      });
+      page;
+    });
+  };
 
   const fetchList = async () => {
     makeLoading();
@@ -255,8 +245,9 @@ function MyPage() {
     cancelLoading();
   };
 
-  const openDomainModal = (pageId: string, domain?: string) => {
-    form.setFieldsValue({ pageId, domain: domain || '' });
+  const openDomainModal = (page: PageBaseConfig) => {
+    form.setFieldsValue({ pageId: page.id });
+    setPageToBind(page);
     _openDomainModal();
   };
 
@@ -272,6 +263,8 @@ function MyPage() {
       const values = await form.validateFields();
 
       setBinding(true);
+
+      // ============================ 域名DNS检查 ============================
       const { success: checkReqSuccess, data: isValid } = await checkDomain(
         values.domain,
       );
@@ -287,11 +280,32 @@ function MyPage() {
         return;
       }
 
+      // ============================ 域名关联页面检查 ============================
+      const { success: relatedReqSuccess, data: page } =
+        await getDomainRelatedPage(values.domain);
+
+      // 接口报错
+      if (!relatedReqSuccess) {
+        return;
+      }
+
+      if (page && page.id !== values.pageId) {
+        const confirmed = await relatedConfirm(page);
+        if (!confirmed) {
+          message.warning(
+            `绑定域名已取消 (保持原有绑定关系 --> 页面ID: ${page.id})`,
+            5,
+          );
+          return;
+        }
+      }
+
       const { success } = await bindDomain(values);
 
       if (success) {
         message.success('绑定域名成功');
         closeDomainModal();
+        fetchList();
       }
     } catch (error) {
       // 校验失败，error.errorFields 包含错误信息
@@ -316,7 +330,7 @@ function MyPage() {
       {pageList.map((page) => (
         <PageCard
           key={page.id}
-          {...page}
+          info={page}
           onRefresh={fetchList}
           onClickBindDomain={openDomainModal}
         />
@@ -372,12 +386,28 @@ function MyPage() {
                 label='域名'
                 name='domain'
                 rules={[{ required: true, message: '请输入域名' }]}
+                extra={
+                  !!pageToBind?.domains?.length && (
+                    <div className={styles.boundDomains}>
+                      <div>已绑定域名:</div>
+                      <div className={styles.boundDomainsList}>
+                        {pageToBind.domains.map((domain) => (
+                          <LinkWithCopy key={domain} link={`https://${domain}`}>
+                            {domain}
+                          </LinkWithCopy>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                }
               >
                 <Input allowClear styles={{ input: { width: 240 } }} />
               </Form.Item>
             </Form>
           </Flex>
         </div>
+
+        {contextHolder}
       </Modal>
     </div>
   );

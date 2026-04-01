@@ -4,15 +4,13 @@
     flex-wrap: wrap;
 }
 
-.card {
-    width: 300px;
-    margin: 0 12px 12px;
-}
+.boundDomains {
+    margin-top: 8px;
+    display: flex;
 
-.copyBtn {
-    color: #69b1ff;
-}
-
-.link {
-    color: rgba(0, 0, 0, 0.45);
+    &List {
+        margin-left: 8px;
+        display: flex;
+        flex-direction: column;
+    }
 }

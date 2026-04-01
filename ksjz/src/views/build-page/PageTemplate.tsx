@@ -1,51 +1,36 @@
 import React, { useState } from 'react';
-import {
-  CopyOutlined,
-  EyeOutlined,
-  HeartOutlined,
-  PlusOutlined,
-} from '@ant-design/icons';
-import { Card, Empty, Flex, message, Modal, Space, Spin, Tooltip } from 'antd';
+import { EyeOutlined, HeartOutlined, PlusOutlined } from '@ant-design/icons';
+import { Empty, message, Modal, Spin } from 'antd';
 import { useBoolean, useMount } from 'ahooks';
 import { createPage, getTemplateList } from '@/services/build-page';
 import { getTemplateUrl } from '@build-page/utils/url';
 import {
-  copyToClipboard,
   delay,
-  makeStopPropagation,
   addDisplayName,
   formatTimestamp,
 } from '@build-page/utils/common';
 import type { TmplBaseConfig } from '@build-page/types';
+import PageCardUI from '@/views/build-page/components/PageCardUI';
+import LinkWithCopy from '@/views/build-page/components/LinkWithCopy';
 
 import styles from './PageTemplate.module.scss';
 
-const { Meta } = Card;
 const { confirm } = Modal;
 
-interface TemplateCardProps extends TmplBaseConfig {
+interface TemplateCardProps {
+  info: TmplBaseConfig;
   onRefresh(): void;
 }
 
-const TemplateCard: React.FC<TemplateCardProps> = ({
-  id,
-  name,
-  createTime,
-  updateTime,
-  onRefresh,
-}) => {
+const TemplateCard: React.FC<TemplateCardProps> = ({ info, onRefresh }) => {
+  const { id, name, createTime, updateTime } = info;
   const [createTips, setCreateTips] = useState('');
 
   const url = getTemplateUrl(id);
 
-  const navigateToTemplate = makeStopPropagation(() => {
+  const navigateToTemplate = () => {
     window.open(url);
-  });
-
-  const handleCopy = makeStopPropagation(async () => {
-    await copyToClipboard(url);
-    message.success('链接复制成功');
-  });
+  };
 
   const confirmCreatePage = async () => {
     setCreateTips('复制模板中...');
@@ -63,7 +48,7 @@ const TemplateCard: React.FC<TemplateCardProps> = ({
     setCreateTips('');
   };
 
-  const handleCreatePage = makeStopPropagation(() => {
+  const handleCreatePage = () => {
     confirm({
       title: `确认用该模板新建页面?`,
       content: `模板ID: ${id}`,
@@ -73,59 +58,42 @@ const TemplateCard: React.FC<TemplateCardProps> = ({
         confirmCreatePage();
       },
     });
-  });
+  };
 
-  const handleCollect = makeStopPropagation(() => {
+  const handleCollect = () => {
     message.info('开发中...');
     // onRefresh?.();
     onRefresh;
-  });
+  };
 
   return (
-    <Card
-      className={styles.card}
-      hoverable
-      cover={
-        <img
-          draggable={false}
-          alt='example'
-          src='https://gw.alipayobjects.com/zos/rmsportal/JiqGstEfoWAOHiTxclqi.png'
-        />
-      }
-      actions={[
-        <Tooltip key='view' title='查看'>
-          <EyeOutlined onClick={navigateToTemplate} />
-        </Tooltip>,
-        <Tooltip key='create' title='新建页面'>
-          <PlusOutlined onClick={handleCreatePage} />
-        </Tooltip>,
-        <Tooltip key='collect' title='收藏'>
-          <HeartOutlined onClick={handleCollect} />
-        </Tooltip>,
-      ]}
-      onClick={navigateToTemplate}
-    >
-      <Meta
+    <>
+      <PageCardUI
+        cover='https://gw.alipayobjects.com/zos/rmsportal/JiqGstEfoWAOHiTxclqi.png'
         title={`${name || id} (ID: ${id})`}
-        description={
-          <Flex vertical>
-            <Flex>
-              <Space>
-                <a className={styles.link} onClick={navigateToTemplate}>
-                  {url}
-                </a>
-                <CopyOutlined className={styles.copyBtn} onClick={handleCopy} />
-              </Space>
-            </Flex>
-
-            <Flex>创建时间: {formatTimestamp(createTime)}</Flex>
-            <Flex>更新时间: {formatTimestamp(updateTime)}</Flex>
-          </Flex>
-        }
+        contents={[
+          { label: '模板链接', value: <LinkWithCopy link={url} /> },
+          { label: '创建时间', value: formatTimestamp(createTime) },
+          { label: '更新时间', value: formatTimestamp(updateTime) },
+        ]}
+        actions={[
+          { title: '查看', icon: <EyeOutlined />, onClick: navigateToTemplate },
+          {
+            title: '新建页面',
+            icon: <PlusOutlined />,
+            onClick: handleCreatePage,
+          },
+          {
+            title: '收藏',
+            icon: <HeartOutlined />,
+            onClick: handleCollect,
+          },
+        ]}
+        onClickCard={navigateToTemplate}
       />
 
       <Spin spinning={!!createTips} tip={createTips} size='large' fullscreen />
-    </Card>
+    </>
   );
 };
 
@@ -154,7 +122,7 @@ function PageTemplate() {
   return (
     <div className={styles.listContainer}>
       {templateList.map((tmpl) => (
-        <TemplateCard key={tmpl.id} {...tmpl} onRefresh={fetchList} />
+        <TemplateCard key={tmpl.id} info={tmpl} onRefresh={fetchList} />
       ))}
     </div>
   );

@@ -294,6 +294,7 @@ const getDefaultPageConfig = (): PageConfig => ({
   createTime: 0,
   updateTime: 0,
   data: {},
+  domains: [],
   modified: false,
 });
 

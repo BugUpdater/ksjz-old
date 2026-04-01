@@ -100,6 +100,14 @@ export async function checkDomain(domain: string) {
   return response.data;
 }
 
+export async function getDomainRelatedPage(domain: string) {
+  const response = await apiClient.get<ApiResponse<PageBaseConfig | null>>(
+    '/api/page-server/page/domain/relatedPage',
+    { params: { domain } },
+  );
+  return response.data;
+}
+
 export interface LogChange {
   pageType: PageType;
   moduleKey: string;

@@ -45,9 +45,9 @@ export interface PageBaseConfig {
   userId: string;
   createTime: number;
   updateTime: number;
+  domains: string[];
+  modified: boolean;
   title?: string;
-  domain?: string;
-  modified?: boolean;
 }
 
 export interface PageConfig extends PageBaseConfig {

@@ -48,11 +48,10 @@ interface GetPageUrlOptions {
 }
 
 export function getPageUrl(id: string, options: GetPageUrlOptions = {}) {
-  const { isEditMode = false, isProd = false } = options;
-  const url =
-    isDev && !isProd
-      ? import.meta.env.VITE_LOCAL_TEST_PAGE
-      : `${window.location.protocol}//page-${id}.ksjz.store`;
+  const { isEditMode = false, isProd = !isDev } = options;
+  const url = isProd
+    ? `https://page-${id}.ksjz.store`
+    : import.meta.env.VITE_LOCAL_TEST_PAGE;
 
   // 编辑场景下添加时间戳参数，强制预览页面每次都能拿到最新的资源，避免浏览器缓存
   return addSearchParams(
@@ -61,12 +60,8 @@ export function getPageUrl(id: string, options: GetPageUrlOptions = {}) {
   );
 }
 
-export function getDomainUrl(domain: string) {
-  return `${window.location.protocol}//${domain}`;
-}
-
 export function getTemplateUrl(id: string) {
-  return `${window.location.protocol}//page-tmpl-${id}.ksjz.store`;
+  return `https://page-tmpl-${id}.ksjz.store`;
 }
 
 export function blobToFile(blob: Blob, fileName = 'file'): File {
