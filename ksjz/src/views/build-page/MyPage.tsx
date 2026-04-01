@@ -222,6 +222,7 @@ function MyPage() {
     isDomainModalOpen,
     { setTrue: _openDomainModal, setFalse: _closeDomainModal },
   ] = useBoolean(false);
+  const [hasModified, setHasModified] = useState(false);
   const [binding, setBinding] = useState(false);
   const [form] = Form.useForm<BindDomainInfo>();
   const [modal, contextHolder] = Modal.useModal();
@@ -253,12 +254,13 @@ function MyPage() {
     form.setFieldsValue({ pageId: page.id });
     setPageToBind(page);
     _openDomainModal();
+    setHasModified(false);
   };
 
-  const closeDomainModal = () => {
+  const closeDomainModal = (refresh = false) => {
     _closeDomainModal();
+    (refresh || hasModified) && fetchList();
     setTimeout(() => {
-      fetchList();
       form.resetFields();
     }, 200);
   };
@@ -309,7 +311,7 @@ function MyPage() {
 
       if (success) {
         message.success('绑定域名成功');
-        closeDomainModal();
+        closeDomainModal(true);
       }
     } catch (error) {
       // 校验失败，error.errorFields 包含错误信息
@@ -339,6 +341,7 @@ function MyPage() {
               domains: prev.domains.filter((d) => d !== domain),
             };
           });
+          setHasModified(true);
         }
       },
     });
@@ -370,7 +373,7 @@ function MyPage() {
         open={isDomainModalOpen}
         width={680}
         onOk={handleBindDomain}
-        onCancel={closeDomainModal}
+        onCancel={() => closeDomainModal()}
         okButtonProps={{
           loading: binding,
         }}
