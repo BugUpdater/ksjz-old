@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require('path');
 const { domainPathResolve, CERTBOT_WEBROOT_PATH, pagePathResolve, DOMAIN_SITE_ROOT } = require('./path');
 const { isValidFile, writeFile, readdirSymbolicLink, isValidSymbolicLink } = require('./file');
-const { execScript, saveRemoveFile } = require('./shell');
+const { execScript, safeRemoveFile } = require('./shell');
 
 function existDomainNginxConf(domain) {
     const { domainNginxConf } = domainPathResolve(domain);
@@ -75,12 +75,17 @@ async function createDomainCert(...domains) {
     }
 }
 
+async function unbindDomain(domain) {
+    const { domainSiteDir } = domainPathResolve(domain);
+    await safeRemoveFile(domainSiteDir);
+}
+
 async function linkDomainDirToPage(domain, pageId) {
     const { domainSiteDir } = domainPathResolve(domain);
 
     // 覆盖模式: 已存在文件先删掉
     if (fs.existsSync(domainSiteDir)) {
-        await saveRemoveFile(domainSiteDir);
+        await safeRemoveFile(domainSiteDir);
     }
 
     const { sitePageDir } = pagePathResolve(pageId);
@@ -123,6 +128,7 @@ module.exports = {
     existDomainNginxConf,
     createDomainNginxConf,
     createDomainCert,
+    unbindDomain,
     linkDomainDirToPage,
     getBoundDomains,
     getPageByDomain,

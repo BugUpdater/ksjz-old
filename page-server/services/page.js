@@ -33,6 +33,7 @@ const {
     createDomainNginxConf,
     createDomainCert,
     getPageByDomain,
+    unbindDomain,
 } = require('../utils');
 
 function checkPageExist(pageId) {
@@ -563,6 +564,34 @@ function setUpPageServices(app) {
             res.status(200).json({
                 success: false,
                 message: `绑定域名出错: ${domain} --> ${pageId}`,
+                error: err.message
+            });
+        }
+    });
+
+    // curl -X POST http://localhost:8880/page-server/page/domain/unbind -H "Content-Type: application/json" -d '{"domain": "ksjz.online"}'
+    app.post(`${API_PREFIX}/page/domain/unbind`, async (req, res) => {
+        const { domain } = req.body;
+
+        try {
+            if (!domain) {
+                return res.status(200).json({
+                    success: false,
+                    message: '入参校验失败: 缺少 domain',
+                });
+            }
+
+            await unbindDomain(domain)
+            res.status(200).json({
+                success: true,
+                message: '解绑域名成功',
+                data: domain,
+            });
+        } catch (err) {
+            logRequestError(req, err);
+            res.status(200).json({
+                success: false,
+                message: `解绑域名出错: ${domain}`,
                 error: err.message
             });
         }
