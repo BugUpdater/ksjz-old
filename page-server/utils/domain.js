@@ -57,12 +57,12 @@ server {
 async function getDomainCertNames() {
     try {
         const { stdout } = await execScript(`certbot certificates 2>/dev/null | grep 'Certificate Name' | awk '{print $3}'`);
-        console.log('[getDomainCertNames stdout]:', stdout)
-        return stdout.trim().split('\n');
+        const result = stdout.trim();
+        return result ? result.split('\n') : [];
     } catch ({ error, stderr }) {
         console.log(`[getDomainCertNames 执行失败 error.message]`, error.message)
         console.log(`[getDomainCertNames 执行失败 stderr]`, stderr)
-        return null;
+        return [];
     }
 }
 
