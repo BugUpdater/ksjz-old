@@ -345,6 +345,7 @@ function MyPage() {
         okButtonProps={{
           loading: binding,
         }}
+        maskClosable={false}
       >
         <div style={{ padding: '12px 24px' }}>
           <Flex vertical gap={24}>

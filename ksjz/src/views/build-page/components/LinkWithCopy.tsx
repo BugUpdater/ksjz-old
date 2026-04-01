@@ -31,7 +31,7 @@ const LinkWithCopy: React.FC<PropsWithChildren<LinkWithCopyProps>> = ({
         await copyToClipboard(
           children && typeof children === 'string' ? children : link,
         );
-        message.success('链接复制成功');
+        message.success('复制成功');
       }}
     />
   </Space>

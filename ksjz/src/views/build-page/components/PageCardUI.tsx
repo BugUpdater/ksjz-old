@@ -41,9 +41,11 @@ const PageCardUI: React.FC<PageCardUIProps> = ({
       actions={actions.map(({ title, icon, danger = false, onClick }) => (
         <Tooltip key={title} title={title}>
           <Button
+            className={styles.actionButton}
             type='text'
             danger={danger}
             icon={icon}
+            block
             onClick={makeStopPropagation(onClick)}
           />
         </Tooltip>
