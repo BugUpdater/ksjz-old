@@ -35,6 +35,7 @@ const {
     getPageByDomain,
     unbindDomain,
     appendI18nDomains,
+    getDomainCertNames,
 } = require('../utils');
 
 function checkPageExist(pageId) {
@@ -524,9 +525,15 @@ function setUpPageServices(app) {
                 });
             }
 
-            // 不存在对应的 NginxConf 文件 —— 申请证书 并 写入 NginxConf 文件
-            if (!existDomainNginxConf(domain)) {
-                // 1. 申请证书
+            // 需要申请证书 (certbot certificates 命令输出里没有对应域名)
+            const existCertNames = await getDomainCertNames();
+            const needApplyCert = !existCertNames.includes(domain);
+
+            // 需要创建 NginxConf 文件 (根据域名查找 NginxConf 文件是否存在)
+            const needCreateNginxConf = !existDomainNginxConf(domain);
+
+            // 1. 申请证书 (证书存在时也跳过申请，方便本地调试: 通过创建 域名的 NginxConf 文件 来模拟已存在证书的情况)
+            if (needApplyCert && needCreateNginxConf) {
                 const applySuccess = await createDomainCert(...appendI18nDomains(domain));
                 if (!applySuccess) {
                     res.status(200).json({
@@ -536,8 +543,10 @@ function setUpPageServices(app) {
                     });
                     return;
                 }
+            }
 
-                // 2. 写入 NginxConf 文件，重载 nginx
+            // 2. 不存在对应的 NginxConf 文件 —— 写入 NginxConf 文件，重载 nginx
+            if (needCreateNginxConf) {
                 createDomainNginxConf(domain);
                 try {
                     await execScript('systemctl reload nginx');

@@ -66,8 +66,6 @@ async function getDomainCertNames() {
     }
 }
 
-getDomainCertNames().then(names => console.log('[getDomainCertNames]:', names));
-
 /**
  * @param {string[]} domains
  */
