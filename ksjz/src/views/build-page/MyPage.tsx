@@ -257,8 +257,8 @@ function MyPage() {
 
   const closeDomainModal = () => {
     _closeDomainModal();
-    fetchList();
     setTimeout(() => {
+      fetchList();
       form.resetFields();
     }, 200);
   };
