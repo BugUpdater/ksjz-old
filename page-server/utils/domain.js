@@ -32,7 +32,7 @@ server {
 
 server {
     listen 443 ssl;
-    server_name ~^(www\\.)?((?<lang>${I18N_LANG_KEYS.join('|')})\\.)?${domain.replace(/\./g, '\\.')}$;
+    server_name ~^((?<lang>${I18N_LANG_KEYS.join('|')})\\.)?${domain.replace(/\./g, '\\.')}$;
 
     ssl_certificate /etc/letsencrypt/live/${domain}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${domain}/privkey.pem;
