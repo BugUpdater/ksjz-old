@@ -109,7 +109,9 @@ async function linkDomainDirToPage(domain, pageId) {
     }
 
     const { sitePageDir } = pagePathResolve(pageId);
-    return execScript(`ln -s ${sitePageDir} ${domainSiteDir}`);
+    // 用相对路径创建软链接，避免跨设备链接失败的问题
+    const relativeSitePageDir = path.relative(path.dirname(domainSiteDir), sitePageDir);
+    return execScript(`ln -s ${relativeSitePageDir} ${domainSiteDir}`);
 }
 
 function getBoundDomains(appendPageInfo = false) {
