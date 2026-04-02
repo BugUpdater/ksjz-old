@@ -25,15 +25,21 @@ export default defineConfig(({ mode }) => {
   const viteEnv = loadEnv(mode, process.cwd());
 
   const portMapPath = resolve(__dirname, './src/page-port-map.json');
-  const getPagePortMap = () => {
-    return isLocalDev && existsSync(portMapPath)
-      ? JSON.parse(readFileSync(portMapPath, 'utf-8'))
+  const tmplPortMapPath = resolve(__dirname, './src/tmpl-port-map.json');
+
+  const readPortMap = (filePath: string) =>
+    isLocalDev && existsSync(filePath)
+      ? JSON.parse(readFileSync(filePath, 'utf-8'))
       : {};
-  };
+
+  const getPagePortMap = () => readPortMap(portMapPath);
+  const getTmplPortMap = () => readPortMap(tmplPortMapPath);
 
   // 虚拟模块插件 (\0 是 Vite/Rollup 的约定前缀，用来标记"这是一个虚拟模块 ID，不要去文件系统里找它，直接交给 load 钩子处理")
-  const virtualModuleId = 'virtual:page-port-map';
-  const resolvedVirtualModuleId = '\0' + virtualModuleId;
+  const virtualPageId = 'virtual:page-port-map';
+  const resolvedVirtualPageId = '\0' + virtualPageId;
+  const virtualTmplId = 'virtual:tmpl-port-map';
+  const resolvedVirtualTmplId = '\0' + virtualTmplId;
 
   return {
     base: isBuild ? viteEnv.VITE_CDN_PATH : '/',
@@ -46,11 +52,15 @@ export default defineConfig(({ mode }) => {
       {
         name: 'virtual-page-port-map',
         resolveId(id) {
-          if (id === virtualModuleId) return resolvedVirtualModuleId;
+          if (id === virtualPageId) return resolvedVirtualPageId;
+          if (id === virtualTmplId) return resolvedVirtualTmplId;
         },
         load(id) {
-          if (id === resolvedVirtualModuleId) {
+          if (id === resolvedVirtualPageId) {
             return `export default ${JSON.stringify(getPagePortMap())}`;
+          }
+          if (id === resolvedVirtualTmplId) {
+            return `export default ${JSON.stringify(getTmplPortMap())}`;
           }
         },
       },

@@ -1,6 +1,7 @@
 import { isLocalDev } from './common';
 import { EDIT_MODE_FLAG } from './const';
 import pagePortMap from 'virtual:page-port-map';
+import tmplPortMap from 'virtual:tmpl-port-map';
 
 export function toAbsoluteUrl(url: string, baseUrl?: string): string {
   if (!url || typeof url !== 'string') {
@@ -63,7 +64,10 @@ export function getPageUrl(id: string, options: GetPageUrlOptions = {}) {
 }
 
 export function getTemplateUrl(id: string) {
-  return `https://page-tmpl-${id}.ksjz.store`;
+  const localPort = tmplPortMap[id] || 5480;
+  return isLocalDev
+    ? `http://localhost:${localPort}`
+    : `https://page-tmpl-${id}.ksjz.store`;
 }
 
 export function blobToFile(blob: Blob, fileName = 'file'): File {
