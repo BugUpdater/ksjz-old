@@ -42,14 +42,11 @@ import PageCardUI, {
   type PageCardUIAction,
 } from '@/views/build-page/components/PageCardUI';
 import LinkWithCopy from '@/views/build-page/components/LinkWithCopy';
+import { isAdmin } from '@/utils/dev';
 
 import styles from './MyPage.module.scss';
 
 const { confirm } = Modal;
-
-/** 是否显示自定义脚本 */
-const showCustomScript = !!localStorage.getItem('debug_show_custom_script');
-// localStorage.setItem('debug_show_custom_script', '1');
 
 interface PageCardProps {
   info: PageBaseConfig;
@@ -135,7 +132,7 @@ const PageCard: React.FC<PageCardProps> = ({
             icon: <NodeIndexOutlined />,
             onClick: handleBindDomain,
           },
-          showCustomScript && {
+          isAdmin && {
             title: '自定义脚本',
             icon: <JavaScriptOutlined />,
             onClick: handleScript,
