@@ -1,5 +1,6 @@
 import { isDev } from './common';
 import { EDIT_MODE_FLAG } from './const';
+import pagePortMap from 'virtual:page-port-map';
 
 export function toAbsoluteUrl(url: string, baseUrl?: string): string {
   if (!url || typeof url !== 'string') {
@@ -44,14 +45,15 @@ export function addSearchParams(
 
 interface GetPageUrlOptions {
   isEditMode?: boolean;
-  isProd?: boolean;
 }
 
 export function getPageUrl(id: string, options: GetPageUrlOptions = {}) {
-  const { isEditMode = false, isProd = !isDev } = options;
-  const url = isProd
-    ? `https://page-${id}.ksjz.store`
-    : import.meta.env.VITE_LOCAL_TEST_PAGE;
+  const { isEditMode = false } = options;
+  // const localPort = __PAGE_PORT_MAP__[id] || 5380;
+  const localPort = pagePortMap[id] || 5380;
+  const url = isDev
+    ? `http://localhost:${localPort}`
+    : `https://page-${id}.ksjz.store`;
 
   // 编辑场景下添加时间戳参数，强制预览页面每次都能拿到最新的资源，避免浏览器缓存
   return addSearchParams(

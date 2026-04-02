@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -20,9 +21,37 @@ export default defineConfig(({ mode }) => {
   // 参考: https://www.dreamlove.top/eb7b141c.html
   const viteEnv = loadEnv(mode, process.cwd());
 
+  const portMapPath = resolve(__dirname, './src/page-port-map.json');
+  const getPagePortMap = () => {
+    return existsSync(portMapPath)
+      ? JSON.parse(readFileSync(portMapPath, 'utf-8'))
+      : {};
+  };
+
+  // 虚拟模块插件 (\0 是 Vite/Rollup 的约定前缀，用来标记"这是一个虚拟模块 ID，不要去文件系统里找它，直接交给 load 钩子处理")
+  const virtualModuleId = 'virtual:page-port-map';
+  const resolvedVirtualModuleId = '\0' + virtualModuleId;
+
   return {
     base: process.env.NODE_ENV === 'production' ? viteEnv.VITE_CDN_PATH : '/',
-    plugins: [react()],
+    define: {
+      // [define 方案] 在 Vite 启动时读取映射文件注入为全局常量，有启动顺序问题（page-server.js 和 vite 并行启动时文件可能还未生成）
+      // __PAGE_PORT_MAP__: JSON.stringify(getPagePortMap()),
+    },
+    plugins: [
+      react(),
+      {
+        name: 'virtual-page-port-map',
+        resolveId(id) {
+          if (id === virtualModuleId) return resolvedVirtualModuleId;
+        },
+        load(id) {
+          if (id === resolvedVirtualModuleId) {
+            return `export default ${JSON.stringify(getPagePortMap())}`;
+          }
+        },
+      },
+    ],
     resolve: {
       alias: {
         '@': resolve(__dirname, './src'),

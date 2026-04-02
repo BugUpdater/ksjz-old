@@ -150,7 +150,7 @@ const renderContent = (
 ) => {
   const { moduleKey } = record;
   if (moduleKey.startsWith('img-')) {
-    const pageUrl = getPageUrl(pageId, { isProd: true });
+    const pageUrl = getPageUrl(pageId);
 
     const url = toAbsoluteUrl(String(value), pageUrl);
     return (

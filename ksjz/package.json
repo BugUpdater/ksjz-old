@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "live-page": "live-server --port=5257 --no-browser ../page.ksjz.store/f7jbd",
+    "live-page": "node scripts/page-server.js",
     "live-tmpl": "live-server --port=5256 --no-browser ../page-tmpl.ksjz.store/rsw5x",
     "dev": "concurrently -n \"page,vite\" -c \"green,blue\" \"pnpm live-page\" \"vite --mode dev\"",
     "dev:tmpl": "concurrently -n \"page,vite\" -c \"green,blue\" \"pnpm live-tmpl\" \"vite --mode dev\"",
