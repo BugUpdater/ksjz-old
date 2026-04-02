@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { EyeOutlined, HeartOutlined, PlusOutlined } from '@ant-design/icons';
+import { EditOutlined, HeartOutlined, PlusOutlined } from '@ant-design/icons';
 import { Empty, message, Modal, Spin } from 'antd';
 import { useBoolean, useMount } from 'ahooks';
 import { createPage, getTemplateList } from '@/services/build-page';
@@ -10,8 +10,11 @@ import {
   formatTimestamp,
 } from '@build-page/utils/common';
 import type { TmplBaseConfig } from '@build-page/types';
-import PageCardUI from '@/views/build-page/components/PageCardUI';
+import PageCardUI, {
+  type PageCardUIAction,
+} from '@/views/build-page/components/PageCardUI';
 import LinkWithCopy from '@/views/build-page/components/LinkWithCopy';
+import { isAdmin } from '@/utils/dev';
 
 import styles from './PageTemplate.module.scss';
 
@@ -26,10 +29,14 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ info, onRefresh }) => {
   const { id, name, createTime, updateTime } = info;
   const [createTips, setCreateTips] = useState('');
 
-  const url = getTemplateUrl(id);
+  const tmplUrl = getTemplateUrl(id);
 
   const navigateToTemplate = () => {
-    window.open(url);
+    window.open(tmplUrl);
+  };
+
+  const handleEditTmpl = () => {
+    // window.open(`/build-page/edit-page?tmplId=${id}`);
   };
 
   const confirmCreatePage = async () => {
@@ -72,23 +79,29 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ info, onRefresh }) => {
         cover='https://gw.alipayobjects.com/zos/rmsportal/JiqGstEfoWAOHiTxclqi.png'
         title={`${name || id} (ID: ${id})`}
         contents={[
-          { label: '模板链接', value: <LinkWithCopy link={url} /> },
+          { label: '模板链接', value: <LinkWithCopy link={tmplUrl} /> },
           { label: '创建时间', value: formatTimestamp(createTime) },
           { label: '更新时间', value: formatTimestamp(updateTime) },
         ]}
-        actions={[
-          { title: '查看', icon: <EyeOutlined />, onClick: navigateToTemplate },
-          {
-            title: '新建页面',
-            icon: <PlusOutlined />,
-            onClick: handleCreatePage,
-          },
-          {
-            title: '收藏',
-            icon: <HeartOutlined />,
-            onClick: handleCollect,
-          },
-        ]}
+        actions={
+          [
+            {
+              title: '新建页面',
+              icon: <PlusOutlined />,
+              onClick: handleCreatePage,
+            },
+            {
+              title: '收藏',
+              icon: <HeartOutlined />,
+              onClick: handleCollect,
+            },
+            isAdmin && {
+              title: '编辑',
+              icon: <EditOutlined />,
+              onClick: handleEditTmpl,
+            },
+          ].filter(Boolean) as PageCardUIAction[]
+        }
         onClickCard={navigateToTemplate}
       />
 
