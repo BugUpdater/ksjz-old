@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router';
 import { useMount } from 'ahooks';
-import { isDev } from '@build-page/utils/common';
 import SiteBackgroud from '@/views/home/SiteBackgroud';
 import { Button } from 'antd';
 
@@ -20,11 +19,9 @@ function Home() {
       <SiteBackgroud />
 
       <div className={styles.homeContainer}>
-        {isDev && (
-          <Button size='large' onClick={jumpToBuildPage}>
-            快速建站
-          </Button>
-        )}
+        <Button size='large' onClick={jumpToBuildPage}>
+          快速建站
+        </Button>
       </div>
     </div>
   );

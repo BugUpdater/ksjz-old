@@ -6,6 +6,9 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+const isLocalDev = process.env.NODE_ENV === 'development';
+const isBuild = process.env.NODE_ENV === 'production';
+
 const apiBackends = {
   local: {
     target: 'http://localhost:8880',
@@ -23,7 +26,7 @@ export default defineConfig(({ mode }) => {
 
   const portMapPath = resolve(__dirname, './src/page-port-map.json');
   const getPagePortMap = () => {
-    return existsSync(portMapPath)
+    return isLocalDev && existsSync(portMapPath)
       ? JSON.parse(readFileSync(portMapPath, 'utf-8'))
       : {};
   };
@@ -33,7 +36,7 @@ export default defineConfig(({ mode }) => {
   const resolvedVirtualModuleId = '\0' + virtualModuleId;
 
   return {
-    base: process.env.NODE_ENV === 'production' ? viteEnv.VITE_CDN_PATH : '/',
+    base: isBuild ? viteEnv.VITE_CDN_PATH : '/',
     define: {
       // [define 方案] 在 Vite 启动时读取映射文件注入为全局常量，有启动顺序问题（page-server.js 和 vite 并行启动时文件可能还未生成）
       // __PAGE_PORT_MAP__: JSON.stringify(getPagePortMap()),

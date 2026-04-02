@@ -1,4 +1,4 @@
-import { isDev } from './common';
+import { isLocalDev } from './common';
 import { EDIT_MODE_FLAG } from './const';
 import pagePortMap from 'virtual:page-port-map';
 
@@ -51,7 +51,7 @@ export function getPageUrl(id: string, options: GetPageUrlOptions = {}) {
   const { isEditMode = false } = options;
   // const localPort = __PAGE_PORT_MAP__[id] || 5380;
   const localPort = pagePortMap[id] || 5380;
-  const url = isDev
+  const url = isLocalDev
     ? `http://localhost:${localPort}`
     : `https://page-${id}.ksjz.store`;
 

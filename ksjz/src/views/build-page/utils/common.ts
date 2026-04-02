@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import type { PageType, TmplConfig, PageConfig } from '@build-page/types';
 
-export const isDev = process.env.NODE_ENV === 'development';
+export const isLocalDev = process.env.NODE_ENV === 'development';
 
 export function getPageId(url: string = window.location.href) {
   const urlObj = new URL(url || '', window.location.href);

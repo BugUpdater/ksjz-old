@@ -13,7 +13,11 @@ import {
   Flex,
   Tooltip,
 } from 'antd';
-import { isDev, isPageModule, addDisplayName } from '@build-page/utils/common';
+import {
+  isLocalDev,
+  isPageModule,
+  addDisplayName,
+} from '@build-page/utils/common';
 import { isBlobUrl, toAbsoluteUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
@@ -556,7 +560,7 @@ function EditPanel(props: EditPanelProps) {
 
       <Tabs items={items} defaultActiveKey={'visible'} />
 
-      {isDev && (
+      {isLocalDev && (
         <Button onClick={test} className={styles.testBtn}>
           visibleModules.length: {visibleModules.length}
         </Button>
