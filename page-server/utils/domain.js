@@ -27,7 +27,18 @@ server {
     listen 80;
     server_name ${appendI18nDomains(domain).join(' ')};
 
-    return 301 https://$host$request_uri;
+    # certbot challenge 路径
+    location ^~ /.well-known/acme-challenge/ {
+        root ${CERTBOT_WEBROOT_PATH};
+        allow all;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+
+    # 其余全部请求301跳HTTPS
+    location / {
+        return 301 https://$host$request_uri;
+    }
 }
 
 server {
