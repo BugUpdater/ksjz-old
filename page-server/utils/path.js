@@ -5,14 +5,20 @@
 const fs = require("fs");
 const path = require('path');
 
+/** 对外网站根目录 */
+const PUBLIC_SITES_ROOT  = path.resolve(__dirname, '../../../sites');
+
 /** 模板导入站点根目录 (源模板) */
-const TMPL_IMPORT_SITE_ROOT = path.resolve(__dirname, '../../../sites/page-tmpl-import.ksjz.store');
+const TMPL_IMPORT_SITE_ROOT = path.join(PUBLIC_SITES_ROOT, 'page-tmpl-import.ksjz.store');
 /** 模板站点根目录 (已解析的模板) */
-const TMPL_SITE_ROOT = path.resolve(__dirname, '../../../sites/page-tmpl.ksjz.store');
+const TMPL_SITE_ROOT = path.join(PUBLIC_SITES_ROOT, 'page-tmpl.ksjz.store');
 /** 页面站点根目录 */
-const PAGE_SITE_ROOT = path.resolve(__dirname, '../../../sites/page.ksjz.store');
+const PAGE_SITE_ROOT = path.join(PUBLIC_SITES_ROOT, 'page.ksjz.store');
 /** 域名站点根目录 */
-const DOMAIN_SITE_ROOT = path.resolve(__dirname, '../../../sites/bound-domains');
+const DOMAIN_SITE_ROOT = path.join(PUBLIC_SITES_ROOT, 'bound-domains');
+/** 文件上传根目录(子目录以用户id分类存放) */
+const UPLOAD_ROOT = path.join(PUBLIC_SITES_ROOT, 'uploads');
+
 /** 服务器数据根目录 */
 const SERVER_DATA_ROOT = path.resolve(__dirname, '../../page-server-data');
 
@@ -24,9 +30,6 @@ const DELETED_PAGE_CONFIG_ROOT = path.join(SERVER_DATA_ROOT, 'deleted-page');
 const CUSTOM_SCRIPT_ROOT = path.join(SERVER_DATA_ROOT, 'custom-script');
 /** 修改日志根目录 */
 const MODIFY_LOG_ROOT = path.join(SERVER_DATA_ROOT, 'modify-log');
-
-/** 文件上传根目录(子目录以用户id分类存放) */
-const UPLOAD_ROOT = path.resolve(__dirname, '../../uploads');
 
 /** nginx 配置根目录 */
 const NGINX_CONF_ROOT = '/etc/nginx/conf.d';
