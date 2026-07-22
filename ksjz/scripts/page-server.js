@@ -42,7 +42,7 @@ function startServers(root, startPort, label) {
     const child = spawn(
       'npx',
       ['live-server', `--port=${port}`, '--no-browser', path.join(root, page)],
-      { stdio: 'inherit', shell: true },
+      { stdio: 'inherit' },
     );
     console.log(`  http://localhost:${port}  →  ${page}`);
     return child;
