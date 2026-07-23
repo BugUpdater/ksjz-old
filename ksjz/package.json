@@ -7,7 +7,7 @@
     "live-page": "node scripts/page-server.js",
     "dev": "concurrently -n \"page,vite\" -c \"green,blue\" \"pnpm live-page\" \"vite --mode dev\"",
     "dev:server": "vite --mode dev.server",
-    "build": "tsc -b && vite build --mode prod",
+    "build": "NODE_OPTIONS=\"--max-old-space-size=8144\" tsc -b && vite build --mode prod",
     "lint": "eslint .",
     "preview": "vite preview"
   },
