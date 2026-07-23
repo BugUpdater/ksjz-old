@@ -24,7 +24,11 @@ const MIN_REMOVE_FILE_PATH_LENGTH = 5;
  * rm -rf 危险操作，校验一下 filePath 长度避免bug直接删除了 系统根目录 。。。
  */
 async function safeRemoveFile(filePath) {
-    filePath.length > MIN_REMOVE_FILE_PATH_LENGTH && (await execScript(`rm -rf ${filePath}`));
+    if (filePath.length >= MIN_REMOVE_FILE_PATH_LENGTH) {
+        await execScript(`rm -rf ${filePath}`);
+    } else {
+        console.error(`执行脚本 rm -rf 的 filePath 路径长度小于 ${MIN_REMOVE_FILE_PATH_LENGTH}，请检查入参: filePath = ${filePath}`);
+    }
 }
 
 module.exports = {
