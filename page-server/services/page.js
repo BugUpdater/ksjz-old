@@ -532,7 +532,7 @@ function setUpPageServices(app) {
             // 需要创建 NginxConf 文件 (根据域名查找 NginxConf 文件是否存在)
             const needCreateNginxConf = !existDomainNginxConf(domain);
 
-            // 1. 申请证书 (证书存在时也跳过申请，方便本地调试: 通过创建 域名的 NginxConf 文件 来模拟已存在证书的情况)
+            // 1. 申请证书 (域名的 NginxConf 文件存在时也跳过申请，方便本地调试: 通过创建 域名的 NginxConf 文件 来模拟已存在证书的情况)
             if (needApplyCert && needCreateNginxConf) {
                 const applySuccess = await createDomainCert(...appendI18nDomains(domain));
                 if (!applySuccess) {
