@@ -5,6 +5,8 @@
 const fs = require("fs");
 const path = require('path');
 
+const { readFile } = require('./file');
+
 /** 对外网站根目录 */
 const PUBLIC_SITES_ROOT  = path.resolve(__dirname, '../../../sites');
 
@@ -18,6 +20,8 @@ const PAGE_SITE_ROOT = path.join(PUBLIC_SITES_ROOT, 'page.ksjz.store');
 const DOMAIN_SITE_ROOT = path.join(PUBLIC_SITES_ROOT, 'bound-domains');
 /** 文件上传根目录(子目录以用户id分类存放) */
 const UPLOAD_ROOT = path.join(PUBLIC_SITES_ROOT, 'uploads');
+/** certbot --webroot-path */
+const CERTBOT_WEBROOT_PATH = path.join(PUBLIC_SITES_ROOT, 'certbot');
 
 /** 服务器数据根目录 */
 const SERVER_DATA_ROOT = path.resolve(__dirname, '../../page-server-data');
@@ -32,11 +36,19 @@ const CUSTOM_SCRIPT_ROOT = path.join(SERVER_DATA_ROOT, 'custom-script');
 const MODIFY_LOG_ROOT = path.join(SERVER_DATA_ROOT, 'modify-log');
 
 /** nginx 配置根目录 */
-const NGINX_CONF_ROOT = '/etc/nginx';
+const NGINX_CONF_ROOT = (() => {
+    try {
+            // nodejs 通过 exec 执行 shell 命令是异步调用，为了能同步获取，在 npm script 那边预先跑 markNginxRoot 脚本生成标记文件
+            const markedFile = path.resolve(__dirname, '../__LocalNginxRoot');
+            return readFile(markedFile).trim();
+        } catch (e) {
+            console.log(`[读取 nginx 配置根目录 标记文件失败]`, e);
+            return '/etc/nginx';
+        }
+})();
+
 /** 域名 nginx 配置根目录 */
 const DOMAIN_NGINX_CONF_ROOT = path.join(NGINX_CONF_ROOT, 'conf.d', 'bound-domains');
-/** certbot --webroot-path */
-const CERTBOT_WEBROOT_PATH = path.resolve(__dirname, '../../../sites/certbot');
 
 /**
  * 目录不存在时创建目录

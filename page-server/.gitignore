@@ -9,3 +9,6 @@ lerna-debug.log*
 
 # Dependency directories
 node_modules/
+
+# 本机nginx配置根目录
+__LocalNginxRoot
