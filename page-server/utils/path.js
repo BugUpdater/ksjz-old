@@ -32,9 +32,9 @@ const CUSTOM_SCRIPT_ROOT = path.join(SERVER_DATA_ROOT, 'custom-script');
 const MODIFY_LOG_ROOT = path.join(SERVER_DATA_ROOT, 'modify-log');
 
 /** nginx 配置根目录 */
-const NGINX_CONF_ROOT = '/etc/nginx/conf.d';
+const NGINX_CONF_ROOT = '/etc/nginx';
 /** 域名 nginx 配置根目录 */
-const DOMAIN_NGINX_CONF_ROOT = path.join(NGINX_CONF_ROOT, 'bound-domains');
+const DOMAIN_NGINX_CONF_ROOT = path.join(NGINX_CONF_ROOT, 'conf.d', 'bound-domains');
 /** certbot --webroot-path */
 const CERTBOT_WEBROOT_PATH = path.resolve(__dirname, '../../../sites/certbot');
 
