@@ -50,11 +50,23 @@ server {
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
-    # root 目录设置: 确保多语言目录存在时才指向多语言子目录，否则保持主目录
+    # root 目录设置:
     set $root ${domainSiteDir};
+
+    set $flag 0;
+    # 1. 确保 lang 变量 有值
+    if ($lang ~ .) {
+        set $flag "\${flag}1";
+    }
+    # 2. 确保多语言目录存在
     if (-d ${domainSiteDir}/$lang) {
+        set $flag "\${flag}2";
+    }
+    # 条件都成立时才指向多语言子目录，否则保持主目录
+    if ($flag = "012") {
         set $root ${domainSiteDir}/$lang;
     }
+
     root $root;
 
     # common conf
