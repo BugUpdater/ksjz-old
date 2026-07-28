@@ -17,7 +17,7 @@ const { checkTmplExist, renderTmpl } = require('./template');
  */
 function setUpScriptServices(app) {
     // curl -X POST http://localhost:8880/page-server/script/save -H "Content-Type: application/json" -d '{"id": "f7jbd", "script": "console.log('\''Custom script executed'\'');"}'
-    app.post(`${API_PREFIX}/script/save`, (req, res) => {
+    app.post(`${API_PREFIX}/script/save`, async (req, res) => {
         try {
             const { id, script, pageType = 'page' } = req.body;
             if (!id) {
@@ -49,9 +49,9 @@ function setUpScriptServices(app) {
 
             // 重新生成页面或模板
             if (pageType === 'tmpl') {
-                renderTmpl(id, {});
+                await renderTmpl(id, {});
             } else {
-                renderPage(id);
+                await renderPage(id);
             }
 
             res.status(200).json({

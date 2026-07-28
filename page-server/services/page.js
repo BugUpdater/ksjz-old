@@ -157,7 +157,7 @@ function savePageConfig(id, modifys) {
     return changes.length > 0;
 }
 
-function renderPage(id) {
+async function renderPage(id) {
     /** @type {PageConfig} */
     const pageConfig = getPageConfig(id);
 
@@ -192,6 +192,9 @@ function renderPage(id) {
     // 移至公共目录
     moveDir(pageDir, sitePageDir, false);
     console.log(`Moved rendered page to site directory: ${sitePageDir}`);
+
+    // 刷新 selinux
+    await execScript('restorecon -R /sites');
 }
 
 /**
@@ -266,7 +269,7 @@ function setUpPageServices(app) {
     })
 
     // curl -X POST http://localhost:8880/page-server/page/new -H "Content-Type: application/json" -d '{"templateId": "rsw5x"}'
-    app.post(`${API_PREFIX}/page/new`, (req, res) => {
+    app.post(`${API_PREFIX}/page/new`, async (req, res) => {
         try {
             const { templateId: tmplId, name, id } = req.body;
             if (!tmplId) {
@@ -280,7 +283,7 @@ function setUpPageServices(app) {
             const newId = id || getRandomString();
             initPageConfig(tmplId, newId, name || newId, TEST_USER_ID);
 
-            renderPage(newId);
+            await renderPage(newId);
 
             res.status(200).json({
                 success: true,
@@ -299,7 +302,7 @@ function setUpPageServices(app) {
 
 
     // curl -X POST http://localhost:8880/page-server/page/save -H "Content-Type: application/json" -d '{"id": "f7jbd", "modifys": {"img-1u8k5": {"src": {"type": "set", "value": "https://img.freepik.com/free-vector/colorful-bird-illustration-gradient_343694-1741.jpg"}}}}'
-    app.post(`${API_PREFIX}/page/save`, (req, res) => {
+    app.post(`${API_PREFIX}/page/save`, async (req, res) => {
         try {
             const { id, modifys } = req.body;
             if (!id) {
@@ -324,7 +327,7 @@ function setUpPageServices(app) {
             const isChanged = savePageConfig(id, modifys);
 
             // 重新生成页面
-            isChanged && renderPage(id);
+            isChanged && (await renderPage(id));
 
             res.status(200).json({
                 success: true,
@@ -342,7 +345,7 @@ function setUpPageServices(app) {
     });
 
     // curl -X POST http://localhost:8880/page-server/page/recreate -H "Content-Type: application/json" -d '{"id": "f7jbd"}'
-    app.post(`${API_PREFIX}/page/recreate`, (req, res) => {
+    app.post(`${API_PREFIX}/page/recreate`, async (req, res) => {
         try {
             const { id } = req.body;
             if (!id) {
@@ -358,7 +361,7 @@ function setUpPageServices(app) {
             }
 
             // 重新生成页面
-            renderPage(id);
+            await renderPage(id);
 
             res.status(200).json({
                 success: true,

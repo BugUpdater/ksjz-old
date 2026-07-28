@@ -27,6 +27,7 @@ const {
     getRenderDataDiff,
     renderPageDir,
     getBackupPath,
+    execScript,
 } = require('../utils');
 
 /**
@@ -501,7 +502,7 @@ function saveTmplConfig(id, modifys) {
  * @param {string} id
  * @param {RenderData} [tmplDataDiff] 渲染数据增量，修改模板配置时传入diff可更高效更新模板。不传默认全量配置扫描
  */
-function renderTmpl(id, tmplDataDiff) {
+async function renderTmpl(id, tmplDataDiff) {
     /** @type {TemplateConfig} 模板配置 */
     const tmplConfig = getTmplConfig(id);
 
@@ -528,6 +529,9 @@ function renderTmpl(id, tmplDataDiff) {
     // 移至公共目录
     moveDir(tmplDir, siteTmplDir, false);
     console.log(`Moved rendered page to site directory: ${siteTmplDir}`);
+
+    // 刷新 selinux
+    await execScript('restorecon -R /sites');
 }
 
 /**
@@ -651,7 +655,7 @@ function setUpTemplateServices(app) {
     })
 
     // curl -X POST http://localhost:8880/page-server/template/save -H "Content-Type: application/json" -d '{"id": "rsw5x", "modifys": {"img-1u8k5": {"src": {"type": "set", "value": "https://img.freepik.com/free-vector/colorful-bird-illustration-gradient_343694-1741.jpg"}}}}'
-    app.post(`${API_PREFIX}/template/save`, (req, res) => {
+    app.post(`${API_PREFIX}/template/save`, async (req, res) => {
         try {
             const { id, modifys } = req.body;
             if (!id) {
@@ -676,7 +680,7 @@ function setUpTemplateServices(app) {
             const { isChanged, tmplDataDiff } = saveTmplConfig(id, modifys);
 
             // 重新生成模板
-            isChanged && renderTmpl(id, tmplDataDiff);
+            isChanged && (await renderTmpl(id, tmplDataDiff));
 
             res.status(200).json({
                 success: true,
@@ -694,7 +698,7 @@ function setUpTemplateServices(app) {
     });
 
     // curl -X POST http://localhost:8880/page-server/template/recreate -H "Content-Type: application/json" -d '{"id": "rsw5x"}'
-    app.post(`${API_PREFIX}/template/recreate`, (req, res) => {
+    app.post(`${API_PREFIX}/template/recreate`, async (req, res) => {
         try {
             const { id } = req.body;
             if (!id) {
@@ -713,7 +717,7 @@ function setUpTemplateServices(app) {
 
             // 重新生成模板
             // (重新生成时，不传 tmplDataDiff 按全量配置生成，因为配置文件可能跟模板不匹配，比如 手动修改配置未经过save接口渲染 或 save接口异常未渲染成功)
-            renderTmpl(id);
+            await renderTmpl(id);
 
             res.status(200).json({
                 success: true,
