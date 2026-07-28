@@ -27,7 +27,7 @@ const {
     getRenderDataDiff,
     renderPageDir,
     getBackupPath,
-    execScript,
+    reloadSELinux,
 } = require('../utils');
 
 /**
@@ -531,7 +531,7 @@ async function renderTmpl(id, tmplDataDiff) {
     console.log(`Moved rendered page to site directory: ${siteTmplDir}`);
 
     // 刷新 selinux
-    await execScript('restorecon -R /sites');
+    await reloadSELinux();
 }
 
 /**

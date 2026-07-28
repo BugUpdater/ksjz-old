@@ -2,6 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const { exec } = require('child_process');
 
+const { readFile } = require('./file');
+
 function execScript(script) {
     return new Promise((resolve, reject) => {
         exec(script, (error, stdout, stderr) => {
@@ -31,8 +33,19 @@ async function safeRemoveFile(filePath) {
     }
 }
 
+/**
+ * 刷新 selinux
+ */
+async function reloadSELinux(params) {
+    const hasSELinux = !!readFile('/etc/selinux/config');
+    if (hasSELinux) {
+        await execScript('restorecon -R /sites');
+    }
+}
+
 module.exports = {
     execScript,
     execShellDirScript,
     safeRemoveFile,
+    reloadSELinux,
 };

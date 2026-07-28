@@ -36,6 +36,7 @@ const {
     unbindDomain,
     appendI18nDomains,
     getDomainCertNames,
+    reloadSELinux,
 } = require('../utils');
 
 function checkPageExist(pageId) {
@@ -194,7 +195,7 @@ async function renderPage(id) {
     console.log(`Moved rendered page to site directory: ${sitePageDir}`);
 
     // 刷新 selinux
-    await execScript('restorecon -R /sites');
+    await reloadSELinux();
 }
 
 /**
