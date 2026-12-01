@@ -1,4 +1,4 @@
-import { isLocalDev } from './common';
+import { isLocalBackend } from './common';
 import { EDIT_MODE_FLAG } from './const';
 import pagePortMap from 'virtual:page-port-map';
 import tmplPortMap from 'virtual:tmpl-port-map';
@@ -52,7 +52,7 @@ export function getPageUrl(id: string, options: GetPageUrlOptions = {}) {
   const { isEditMode = false } = options;
   // const localPort = __PAGE_PORT_MAP__[id] || 5380;
   const localPort = pagePortMap[id] || 5380;
-  const url = isLocalDev
+  const url = isLocalBackend
     ? `http://localhost:${localPort}`
     : `https://page-${id}.ksjz.store`;
 
@@ -65,7 +65,7 @@ export function getPageUrl(id: string, options: GetPageUrlOptions = {}) {
 
 export function getTemplateUrl(id: string) {
   const localPort = tmplPortMap[id] || 5480;
-  return isLocalDev
+  return isLocalBackend
     ? `http://localhost:${localPort}`
     : `https://page-tmpl-${id}.ksjz.store`;
 }
