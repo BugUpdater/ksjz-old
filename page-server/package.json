@@ -4,10 +4,9 @@
   "description": "",
   "main": "app.js",
   "scripts": {
-    "start": "pnpm markNginxRoot && node app.js",
-    "dev": "pnpm markNginxRoot && nodemon --ignore node_modules/ --ignore .git/ app.js",
-    "serve": "pnpm markNginxRoot && pm2 start ecosystem.config.js",
-    "markNginxRoot": "nginx -V 2>&1 | grep -Eo '\\-\\-conf\\-path=[^ ]+' | awk -F '=' '{print $2}' | xargs dirname > __LocalNginxRoot",
+    "start": "node app.js",
+    "dev": "nodemon --ignore node_modules/ --ignore .git/ app.js",
+    "serve": "pm2 start ecosystem.config.js",
     "list": "pm2 list",
     "stop": "pm2 stop page-server",
     "log": "pm2 logs page-server",

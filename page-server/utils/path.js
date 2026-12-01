@@ -4,8 +4,7 @@
 
 const fs = require("fs");
 const path = require('path');
-
-const { readFile } = require('./file');
+const { execSync } = require('child_process');
 
 /** 对外网站根目录 */
 const PUBLIC_SITES_ROOT  = path.resolve(__dirname, '../../../sites');
@@ -38,13 +37,14 @@ const MODIFY_LOG_ROOT = path.join(SERVER_DATA_ROOT, 'modify-log');
 /** nginx 配置根目录 */
 const NGINX_CONF_ROOT = (() => {
     try {
-            // nodejs 通过 exec 执行 shell 命令是异步调用，为了能同步获取，在 npm script 那边预先跑 markNginxRoot 脚本生成标记文件
-            const markedFile = path.resolve(__dirname, '../__LocalNginxRoot');
-            return readFile(markedFile).trim();
-        } catch (e) {
-            console.log(`[读取 nginx 配置根目录 标记文件失败]`, e);
-            return '/etc/nginx';
-        }
+        // nginx -V 输出到 stderr，需要 2>&1 重定向后解析 --conf-path
+        const nginxVersionInfo = execSync('nginx -V 2>&1').toString();
+        const confPath = /--conf-path=(\S+)/.exec(nginxVersionInfo)?.[1];
+        return confPath ? path.dirname(confPath) : '/etc/nginx';
+    } catch (e) {
+        console.log(`[获取 nginx 配置根目录失败，使用默认值 /etc/nginx]`, e);
+        return '/etc/nginx';
+    }
 })();
 
 /** 域名 nginx 配置根目录 */
