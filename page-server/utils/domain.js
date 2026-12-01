@@ -1,8 +1,8 @@
 const fs = require("fs");
 const path = require('path');
-const { domainPathResolve, CERTBOT_WEBROOT_PATH, pagePathResolve, DOMAIN_SITE_ROOT } = require('./path');
+const { domainPathResolve, CERTBOT_WEBROOT_PATH, pagePathResolve, DOMAIN_SITE_ROOT, DOMAIN_NGINX_CONF_ROOT, ensureDomainNginxConfRoot } = require('./path');
 const { isValidFile, writeFile, readdirSymbolicLink, isValidSymbolicLink } = require('./file');
-const { execScript, safeRemoveFile } = require('./shell');
+const { execScript, execRootScript, execRootFileSync, safeRemoveFile } = require('./shell');
 const { I18N_LANG_KEYS } = require('./i18n');
 
 function existDomainNginxConf(domain) {
@@ -15,6 +15,42 @@ function existDomainNginxConf(domain) {
  */
 function appendI18nDomains(domain) {
     return [domain, ...I18N_LANG_KEYS.map(lang => `${lang}.${domain}`)];
+}
+
+/**
+ * 写入域名 nginx conf
+ * - 配置目录已归属当前用户时直接写入
+ * - 否则（未做目录授权）降级为 sudo -n tee 写入
+ */
+function writeDomainNginxConf(domainNginxConf, content) {
+    ensureDomainNginxConfRoot();
+
+    try {
+        fs.accessSync(DOMAIN_NGINX_CONF_ROOT, fs.constants.W_OK);
+        writeFile(domainNginxConf, content);
+        return;
+    } catch (e) {
+        // 目录不可写，降级到 sudo tee
+    }
+
+    execRootFileSync('tee', [domainNginxConf], { input: content, stdio: ['pipe', 'ignore', 'pipe'] });
+}
+
+/**
+ * 删除域名 nginx conf（nginx 配置校验失败时回滚用）
+ * @param {string} domain
+ */
+function deleteDomainNginxConf(domain) {
+    const { domainNginxConf } = domainPathResolve(domain);
+    if (!fs.existsSync(domainNginxConf)) {
+        return;
+    }
+
+    try {
+        fs.unlinkSync(domainNginxConf);
+    } catch (e) {
+        execRootFileSync('rm', ['-f', domainNginxConf]);
+    }
 }
 
 /**
@@ -74,12 +110,12 @@ server {
 }
 `;
 
-    writeFile(domainNginxConf, content);
+    writeDomainNginxConf(domainNginxConf, content);
 }
 
 async function getDomainCertNames() {
     try {
-        const { stdout } = await execScript(`certbot certificates 2>/dev/null | grep 'Certificate Name' | awk '{print $3}'`);
+        const { stdout } = await execRootScript(`certbot certificates 2>/dev/null | grep 'Certificate Name' | awk '{print $3}'`);
         const result = stdout.trim();
         return result ? result.split('\n') : [];
     } catch ({ error, stderr }) {
@@ -100,7 +136,7 @@ async function createDomainCert(...domains) {
         )
         console.log(`[createDomainCert(${domains}) 证书申请中...]`, script);
 
-        const { stdout, stderr } = await execScript(script);
+        const { stdout, stderr } = await execRootScript(script);
         const output = stdout + stderr; // certbot 部分输出在 stderr
 
         if (output.includes('Successfully received certificate')) {
@@ -173,6 +209,7 @@ module.exports = {
     existDomainNginxConf,
     appendI18nDomains,
     createDomainNginxConf,
+    deleteDomainNginxConf,
     getDomainCertNames,
     createDomainCert,
     unbindDomain,

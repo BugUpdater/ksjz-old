@@ -3,8 +3,11 @@
  */
 
 const fs = require("fs");
+const os = require('os');
 const path = require('path');
 const { execSync } = require('child_process');
+
+const { execRootFileSync } = require('./shell');
 
 /** 对外网站根目录 */
 const PUBLIC_SITES_ROOT  = path.resolve(__dirname, '../../../sites');
@@ -51,6 +54,53 @@ const NGINX_CONF_ROOT = (() => {
 const DOMAIN_NGINX_CONF_ROOT = path.join(NGINX_CONF_ROOT, 'conf.d', 'bound-domains');
 
 /**
+ * 目录是否存在且当前用户可写
+ * @param {string} dir
+ */
+function isWritableDir(dir) {
+    try {
+        fs.accessSync(dir, fs.constants.W_OK);
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+/**
+ * 确保 nginx 域名配置目录存在且当前用户可写
+ * - 目录不存在或无写权限时通过 sudo -n 创建，并把目录归属改为当前用户，之后写 conf 无需 sudo
+ * - root 运行时 fs.mkdirSync 直接成功，不会走 sudo 分支
+ * - 需要 sudoers 配置 NOPASSWD 免密授权（见 README 部署步骤）
+ * @returns {boolean} 目录是否可用
+ */
+function ensureDomainNginxConfRoot() {
+    if (isWritableDir(DOMAIN_NGINX_CONF_ROOT)) {
+        return true;
+    }
+
+    try {
+        fs.mkdirSync(DOMAIN_NGINX_CONF_ROOT, { recursive: true });
+        if (isWritableDir(DOMAIN_NGINX_CONF_ROOT)) {
+            return true;
+        }
+    } catch (e) {
+        // 系统目录无写权限，降级到 sudo 创建
+    }
+
+    try {
+        execRootFileSync('mkdir', ['-p', DOMAIN_NGINX_CONF_ROOT], { stdio: 'pipe' });
+        const { uid, gid } = os.userInfo();
+        execRootFileSync('chown', [`${uid}:${gid}`, DOMAIN_NGINX_CONF_ROOT], { stdio: 'pipe' });
+        console.log(`[创建 nginx 配置目录成功] ${DOMAIN_NGINX_CONF_ROOT}`);
+        return true;
+    } catch (e) {
+        const reason = e.stderr ? String(e.stderr).trim().split('\n').pop() : e.message;
+        console.warn(`[创建 nginx 配置目录失败，域名绑定功能将不可用] ${DOMAIN_NGINX_CONF_ROOT}: ${reason}`);
+        return false;
+    }
+}
+
+/**
  * 目录不存在时创建目录
  */
 function mkdirIfNotExist(...dirs) {
@@ -67,7 +117,6 @@ mkdirIfNotExist(
     TMPL_SITE_ROOT,
     PAGE_SITE_ROOT,
     DOMAIN_SITE_ROOT,
-    DOMAIN_NGINX_CONF_ROOT,
     SERVER_DATA_ROOT,
     PAGE_CONFIG_ROOT,
     DELETED_PAGE_CONFIG_ROOT,
@@ -76,6 +125,9 @@ mkdirIfNotExist(
     UPLOAD_ROOT,
     CERTBOT_WEBROOT_PATH,
 )
+
+// nginx 配置目录位于系统目录 (如 /etc/nginx) 下，非 root 用户需要通过 sudo 创建，失败仅告警不阻塞启动
+ensureDomainNginxConfRoot();
 
 const tmplCachedPaths = new Map();
 const MAX_TMPL_CACHED = 100;
@@ -149,6 +201,20 @@ function pagePathResolve(pageId) {
 const domainCachedPaths = new Map();
 const MAX_DOMAIN_CACHED = 100;
 
+/** 域名格式校验（同时避免路径穿越与命令注入） */
+const DOMAIN_REGEXP = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/i;
+
+/**
+ * 校验域名格式，非法时抛出异常
+ * @param {string} domain
+ */
+function assertValidDomain(domain) {
+    if (!DOMAIN_REGEXP.test(domain)) {
+        throw new Error(`非法的域名: ${domain}`);
+    }
+    return domain;
+}
+
 /**
  * 域名路径解析
  * @param {string} domain 
@@ -158,6 +224,7 @@ function domainPathResolve(domain) {
     if (!domain) {
         throw new Error('Missing domain when domainPathResolve');
     }
+    assertValidDomain(domain);
 
     if (domainCachedPaths.has(domain)) {
         return domainCachedPaths.get(domain);
@@ -187,7 +254,11 @@ module.exports = {
     MODIFY_LOG_ROOT,
     UPLOAD_ROOT,
     NGINX_CONF_ROOT,
+    DOMAIN_NGINX_CONF_ROOT,
     CERTBOT_WEBROOT_PATH,
+    ensureDomainNginxConfRoot,
+    isWritableDir,
+    assertValidDomain,
     mkdirIfNotExist,
     tmplPathResolve,
     pagePathResolve,

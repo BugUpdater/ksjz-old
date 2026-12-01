@@ -28,9 +28,11 @@ const {
     writeModifyLog,
     readdirFiles,
     execScript,
+    execRootScript,
     linkDomainDirToPage,
     existDomainNginxConf,
     createDomainNginxConf,
+    deleteDomainNginxConf,
     createDomainCert,
     getPageByDomain,
     unbindDomain,
@@ -553,13 +555,17 @@ function setUpPageServices(app) {
             if (needCreateNginxConf) {
                 createDomainNginxConf(domain);
                 try {
-                    await execScript('systemctl reload nginx');
+                    // 先校验配置，避免坏配置导致 reload 后 nginx 异常
+                    await execRootScript('nginx -t');
+                    await execRootScript('systemctl reload nginx');
                 } catch (error) {
-                    console.log('page/domain/bind --> systemctl reload nginx --> error:', error)
+                    // 校验/重载失败，回滚刚生成的 conf 文件
+                    deleteDomainNginxConf(domain);
+                    console.log('page/domain/bind --> nginx -t / systemctl reload nginx --> error:', error)
                     res.status(200).json({
                         success: false,
                         message: `绑定域名出错: ${domain} --> ${pageId}`,
-                        error: 'nginx 重载失败'
+                        error: 'nginx 配置校验或重载失败'
                     });
                     return;
                 }
