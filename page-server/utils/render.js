@@ -55,6 +55,153 @@ function getRenderDataDiff(mergedValue, base) {
 }
 
 /**
+ * 移动端图片配置属性
+ * 页面运行时根据该属性在移动端视口下切换图片，未配置时移动端与 PC 端使用同一张图片
+ */
+const MOBILE_IMG_SRC_ATTR = 'data-ksjz-mobile-src';
+/** 移动端图片运行时脚本 id */
+const MOBILE_IMG_RUNTIME_SCRIPT_ID = 'ksjz-mobile-img-runtime';
+
+/**
+ * 移动端图片运行时脚本
+ * - 移动端视口（宽度 <= 768px）时，使用 img[data-ksjz-mobile-src] 的值替换图片地址
+ * - 未配置移动端图片时，保持 PC 端图片
+ * - 监听属性变化，支持编辑页通过 postMessage 实时预览
+ */
+function getMobileImgRuntimeScript() {
+    return `
+(function () {
+    var MOBILE_SRC_ATTR = '${MOBILE_IMG_SRC_ATTR}';
+    var mql = window.matchMedia ? window.matchMedia('(max-width: 768px)') : null;
+    // 图片的 PC 端地址，移动端切换后用于恢复
+    var pcSrcMap = new WeakMap();
+    // 脚本自身设置的图片地址，用于区分外部（如编辑页）修改
+    var selfSrcMap = new WeakMap();
+
+    function isMobile() {
+        return !!(mql && mql.matches);
+    }
+
+    function getMobileSrc(img) {
+        return img.getAttribute(MOBILE_SRC_ATTR) || '';
+    }
+
+    function setSrc(img, src) {
+        if (!src || img.getAttribute('src') === src) {
+            return;
+        }
+        selfSrcMap.set(img, src);
+        img.setAttribute('src', src);
+    }
+
+    function restorePcSrc(img) {
+        var pcSrc = pcSrcMap.get(img);
+        if (pcSrc) {
+            setSrc(img, pcSrc);
+        }
+        pcSrcMap.delete(img);
+    }
+
+    function apply(img) {
+        var mobileSrc = getMobileSrc(img);
+        if (!mobileSrc) {
+            restorePcSrc(img);
+            return;
+        }
+        if (isMobile()) {
+            if (!pcSrcMap.has(img)) {
+                pcSrcMap.set(img, img.getAttribute('src') || '');
+            }
+            setSrc(img, mobileSrc);
+        } else {
+            restorePcSrc(img);
+        }
+    }
+
+    function applyAll(root) {
+        var scope = root && root.querySelectorAll ? root : document;
+        if (scope.nodeType === 1 && scope.tagName === 'IMG' && scope.hasAttribute(MOBILE_SRC_ATTR)) {
+            apply(scope);
+        }
+        var imgs = scope.querySelectorAll('img[' + MOBILE_SRC_ATTR + ']');
+        Array.prototype.forEach.call(imgs, apply);
+    }
+
+    function handleViewportChange() {
+        applyAll(document);
+    }
+
+    function observe() {
+        if (!window.MutationObserver) {
+            return;
+        }
+        var observer = new MutationObserver(function (mutations) {
+            mutations.forEach(function (mutation) {
+                if (mutation.type === 'childList') {
+                    Array.prototype.forEach.call(mutation.addedNodes, function (node) {
+                        node.nodeType === 1 && applyAll(node);
+                    });
+                    return;
+                }
+
+                var target = mutation.target;
+                if (target.nodeType !== 1 || target.tagName !== 'IMG') {
+                    return;
+                }
+
+                // 移动端图片属性被移除时，恢复 PC 端图片
+                if (!target.hasAttribute(MOBILE_SRC_ATTR)) {
+                    restorePcSrc(target);
+                    return;
+                }
+
+                if (mutation.attributeName === 'src') {
+                    var currentSrc = target.getAttribute('src') || '';
+                    if (selfSrcMap.get(target) === currentSrc) {
+                        selfSrcMap.delete(target);
+                    } else {
+                        var mobileSrc = getMobileSrc(target);
+                        // 外部更新了 PC 端图片（如编辑页实时预览），记录新的 PC 端地址
+                        if (currentSrc && mobileSrc && currentSrc !== mobileSrc) {
+                            pcSrcMap.set(target, currentSrc);
+                        }
+                    }
+                }
+
+                apply(target);
+            });
+        });
+        observer.observe(document.documentElement, {
+            subtree: true,
+            childList: true,
+            attributes: true,
+            attributeFilter: ['src', MOBILE_SRC_ATTR],
+        });
+    }
+
+    if (mql) {
+        if (mql.addEventListener) {
+            mql.addEventListener('change', handleViewportChange);
+        } else if (mql.addListener) {
+            mql.addListener(handleViewportChange);
+        }
+    }
+    window.addEventListener('resize', handleViewportChange);
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+            applyAll(document);
+            observe();
+        });
+    } else {
+        applyAll(document);
+        observe();
+    }
+})();
+`;
+}
+
+/**
  * @param {string} script
  */
 function wrapCustomScript(script) {
@@ -117,6 +264,26 @@ const pageInjectors = [
         },
     ],
 
+    // 注入移动端图片运行时
+    [
+        // 以 html 节点为条件，保证只执行一次
+        node => node.nodeType === 1 && node.nodeName.toLowerCase() === 'html',
+        (options) => {
+            const { document } = options;
+
+            /** @type {HTMLScriptElement} */
+            const existScript = document.querySelector(`#${MOBILE_IMG_RUNTIME_SCRIPT_ID}`);
+            const scriptEl = existScript || document.createElement('script');
+
+            if (!existScript) {
+                scriptEl.setAttribute('id', MOBILE_IMG_RUNTIME_SCRIPT_ID);
+                document.head.appendChild(scriptEl);
+            }
+
+            scriptEl.text = getMobileImgRuntimeScript();
+        },
+    ],
+
     // script 节点
     [
         node => node.nodeType === 1 && node.nodeName.toLowerCase() === 'script',
@@ -161,10 +328,17 @@ const pageConfigRenders = {
             return;
         }
 
-        const { src } = config;
+        const { src, mobileSrc } = config;
         if (src) {
             const isLazy = !!imgEl.getAttribute('lazy');
             imgEl.setAttribute(isLazy ? 'lazy' : 'src', src);
+        }
+
+        // 移动端图片：未配置时移除属性，移动端与 PC 端使用同一张图片
+        if (mobileSrc) {
+            imgEl.setAttribute(MOBILE_IMG_SRC_ATTR, mobileSrc);
+        } else {
+            imgEl.removeAttribute(MOBILE_IMG_SRC_ATTR);
         }
     },
 
