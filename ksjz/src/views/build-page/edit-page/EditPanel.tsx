@@ -21,6 +21,7 @@ import {
 import { isBlobUrl, toAbsoluteUrl } from '@build-page/utils/url';
 import { DEFAULT_IMG, getImageDimensions } from '@build-page/utils/image';
 import { simplifyRatio } from '@build-page/utils/math';
+import { MOBILE_IMG_SRC_ATTR } from '@build-page/utils/const';
 import { useEditPageContext } from '@build-page/edit-page/EditPageContext';
 import { createBlobUrlData } from '@/utils/messageHandler';
 import type {
@@ -33,6 +34,7 @@ import {
   ArrowRightOutlined,
   ExclamationCircleOutlined,
   FileSyncOutlined,
+  QuestionCircleOutlined,
   ToolTwoTone,
 } from '@ant-design/icons';
 import FileUploader, {
@@ -70,15 +72,21 @@ const ImgCard = (props: CardProps) => {
   } = props;
   const { pageUrl } = useEditPageContext();
 
-  const { src: tmplImgSrc = '' } = tmplConfig || { src: '' };
-  const tmplImgUrl = toAbsoluteUrl(String(tmplImgSrc), pageUrl);
+  const { src: tmplImgSrc = '', mobileSrc: tmplMobileSrc = '' } = tmplConfig || {
+    src: '',
+    mobileSrc: '',
+  };
+  const tmplImgUrl = toAbsoluteUrl(String(tmplImgSrc || ''), pageUrl);
+  const tmplMobileImgUrl = toAbsoluteUrl(String(tmplMobileSrc || ''), pageUrl);
 
-  const { src: pageImgSrc = '' } = config;
-  const pageImgUrl = toAbsoluteUrl(String(pageImgSrc), pageUrl);
+  const { src: pageImgSrc = '', mobileSrc: pageMobileSrc = '' } = config;
+  const pageImgUrl = toAbsoluteUrl(String(pageImgSrc || ''), pageUrl);
+  const pageMobileImgUrl = toAbsoluteUrl(String(pageMobileSrc || ''), pageUrl);
 
   const isCustomImg = pageImgUrl && pageImgUrl !== tmplImgUrl;
 
   const fileUploaderRef = useRef<FileUploaderHandle>(null);
+  const mobileFileUploaderRef = useRef<FileUploaderHandle>(null);
   const [saving, setSaving] = useState(false);
 
   // 宽高尺寸
@@ -88,19 +96,42 @@ const ImgCard = (props: CardProps) => {
     width: 0,
     height: 0,
   });
+  const [
+    { width: mobileImgWidth, height: mobileImgHeight },
+    setMobileImgDimensions,
+  ] = useState({ width: 0, height: 0 });
 
   // 宽高比例
   const tmplRatio = simplifyRatio(tmplWidth, tmplHeight);
   const imgRatio = simplifyRatio(imgWidth, imgHeight);
+  const mobileImgRatio = simplifyRatio(mobileImgWidth, mobileImgHeight);
 
-  const setImageUrl = async (url: string, mimeType?: string) => {
+  const setImageUrl = async (
+    url: string,
+    mimeType?: string,
+    baseConfig: ModuleConfig = config,
+  ) => {
     await setElAttribute('src', url, mimeType);
 
     const srcConfig =
       isBlobUrl(url) && mimeType
         ? createBlobUrlData('src', url, mimeType)
         : { src: url };
-    return updateConfig(srcConfig);
+    return updateConfig(srcConfig, baseConfig);
+  };
+
+  const setMobileImageUrl = async (
+    url: string,
+    mimeType?: string,
+    baseConfig: ModuleConfig = config,
+  ) => {
+    await setElAttribute(MOBILE_IMG_SRC_ATTR, url, mimeType);
+
+    const srcConfig =
+      isBlobUrl(url) && mimeType
+        ? createBlobUrlData('mobileSrc', url, mimeType)
+        : { mobileSrc: url };
+    return updateConfig(srcConfig, baseConfig);
   };
 
   useMount(async () => {
@@ -108,31 +139,49 @@ const ImgCard = (props: CardProps) => {
       const dimensions = await getImageDimensions(pageImgUrl);
       setImgDimensions(dimensions);
     }
+
+    if (pageMobileImgUrl) {
+      const dimensions = await getImageDimensions(pageMobileImgUrl);
+      setMobileImgDimensions(dimensions);
+    }
   });
 
   const handleSave = async () => {
     setSaving(true);
 
-    const { src: srcModify } = modifys;
-
     let modifyToSave = modifys;
     let configToSave = config;
 
-    // 上传图片
-    if (srcModify && srcModify.type === 'set') {
-      const imgUrl = srcModify.value || '';
-      if (fileUploaderRef.current?.isLocalFile(imgUrl)) {
-        const result = await fileUploaderRef.current.uploadToServer(
-          imgUrl,
-          async (serverUrl) => {
-            [modifyToSave, configToSave] = await setImageUrl(serverUrl);
-          },
-        );
-        if (result?.error) {
-          message.warning(result.error);
-          setSaving(false);
-          return;
-        }
+    // 上传图片 (PC 端 / 移动端)
+    const uploads = [
+      { key: 'src', ref: fileUploaderRef },
+      { key: 'mobileSrc', ref: mobileFileUploaderRef },
+    ] as const;
+
+    for (const { key, ref } of uploads) {
+      const modify = modifyToSave[key];
+      if (modify?.type !== 'set') {
+        continue;
+      }
+
+      const imgUrl = modify.value || '';
+      if (!ref.current?.isLocalFile(imgUrl)) {
+        continue;
+      }
+
+      const result = await ref.current.uploadToServer(
+        imgUrl,
+        async (serverUrl) => {
+          [modifyToSave, configToSave] =
+            key === 'src'
+              ? await setImageUrl(serverUrl, undefined, configToSave)
+              : await setMobileImageUrl(serverUrl, undefined, configToSave);
+        },
+      );
+      if (result?.error) {
+        message.warning(result.error);
+        setSaving(false);
+        return;
       }
     }
 
@@ -219,24 +268,56 @@ const ImgCard = (props: CardProps) => {
           </>
         )}
 
-        <div className={styles.pageImgInfo}>
-          <FileUploader
-            ref={fileUploaderRef}
-            initialUrl={isCustomImg ? pageImgUrl : undefined}
-            onFileSelect={async (blobUrl, file) => {
-              const dimensions = await getImageDimensions(blobUrl);
-              setImgDimensions(dimensions);
-              await setImageUrl(blobUrl, file.type);
-            }}
-            onFileRemove={async () => {
-              setImgDimensions({ width: 0, height: 0 });
-              if (tmplImgSrc) {
-                await setImageUrl(tmplImgSrc);
-              }
-            }}
-          />
+        <div className={styles.customImgGroup}>
+          <div className={styles.customImgItem}>
+            <div className={styles.uploaderLabel}>PC 端</div>
+            <FileUploader
+              ref={fileUploaderRef}
+              initialUrl={isCustomImg ? pageImgUrl : undefined}
+              onFileSelect={async (blobUrl, file) => {
+                const dimensions = await getImageDimensions(blobUrl);
+                setImgDimensions(dimensions);
+                await setImageUrl(blobUrl, file.type);
+              }}
+              onFileRemove={async () => {
+                setImgDimensions({ width: 0, height: 0 });
+                if (tmplImgSrc) {
+                  await setImageUrl(tmplImgSrc);
+                }
+              }}
+            />
 
-          {renderDesc(imgWidth, imgHeight, imgRatio)}
+            {renderDesc(imgWidth, imgHeight, imgRatio)}
+          </div>
+
+          <div className={styles.customImgItem}>
+            <div className={styles.uploaderLabel}>
+              移动端
+              <Tooltip title='未配置时，移动端与 PC 端使用同一张图片'>
+                <QuestionCircleOutlined className={styles.uploaderTip} />
+              </Tooltip>
+            </div>
+            <FileUploader
+              ref={mobileFileUploaderRef}
+              initialUrl={pageMobileImgUrl || undefined}
+              onFileSelect={async (blobUrl, file) => {
+                const dimensions = await getImageDimensions(blobUrl);
+                setMobileImgDimensions(dimensions);
+                await setMobileImageUrl(blobUrl, file.type);
+              }}
+              onFileRemove={async () => {
+                setMobileImgDimensions({ width: 0, height: 0 });
+                await setElAttribute(MOBILE_IMG_SRC_ATTR, tmplMobileImgUrl || '');
+                await updateConfig({ mobileSrc: tmplMobileSrc || undefined });
+              }}
+            />
+
+            {renderDesc(mobileImgWidth, mobileImgHeight, mobileImgRatio)}
+
+            {!pageMobileImgUrl && (
+              <div className={styles.desc}>未配置，使用 PC 端图片</div>
+            )}
+          </div>
         </div>
       </div>
     </Card>
