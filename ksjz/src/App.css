@@ -1,0 +1,21 @@
+#root {
+  width: 100%;
+}
+
+/* hover-clear-input hover 状态才显示 清除图片 的 按钮样式 -------- start */
+.hover-clear-input .ant-input-clear-icon {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.hover-clear-input:hover .ant-input-clear-icon {
+  opacity: 1;
+}
+
+/* Keep it visible when focused */
+.hover-clear-input:focus .ant-input-clear-icon,
+.hover-clear-input.ant-input-affix-wrapper-focused .ant-input-clear-icon {
+  opacity: 1;
+}
+
+/* hover-clear-input hover 状态才显示 清除图片 的 按钮样式 -------- end */

@@ -1,0 +1,16 @@
+.card {
+    width: 360px;
+    margin: 0 12px 12px;
+
+    :global(.ant-card-actions)>li {
+        margin: 0;
+    }
+}
+
+.label {
+    width: 68px;
+}
+
+.actionButton {
+    height: 56px;
+}
