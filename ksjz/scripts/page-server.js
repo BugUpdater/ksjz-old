@@ -1,4 +1,5 @@
 import { readdirSync, writeFileSync } from 'fs';
+import { homedir } from 'os';
 import { spawn } from 'child_process';
 import path from 'path';
 import readline from 'readline';
@@ -6,8 +7,9 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const PAGE_ROOT = path.resolve(__dirname, '../../page.ksjz.store');
-const TMPL_ROOT = path.resolve(__dirname, '../../page-tmpl.ksjz.store');
+const SITES_ROOT = path.resolve(homedir(), 'files/codes/sites');
+const PAGE_ROOT = path.resolve(SITES_ROOT, 'page.ksjz.store');
+const TMPL_ROOT = path.resolve(SITES_ROOT, 'page-tmpl.ksjz.store');
 
 const PAGE_START_PORT = 5380;
 const TMPL_START_PORT = 5480;
