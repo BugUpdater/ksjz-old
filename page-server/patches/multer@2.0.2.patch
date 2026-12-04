@@ -1,0 +1,13 @@
+diff --git a/lib/make-middleware.js b/lib/make-middleware.js
+index 260dcb404b384505e584cd6148308bcaa527bf11..fe010a15f7e97b807cefcfd2dba02b5d8bbd7056 100644
+--- a/lib/make-middleware.js
++++ b/lib/make-middleware.js
+@@ -35,7 +35,7 @@ function makeMiddleware (setup) {
+     var busboy
+ 
+     try {
+-      busboy = Busboy({ headers: req.headers, limits: limits, preservePath: preservePath })
++      busboy = Busboy({ headers: req.headers, limits: limits, preservePath: preservePath, defParamCharset: 'utf8' })
+     } catch (err) {
+       return next(err)
+     }

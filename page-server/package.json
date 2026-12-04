@@ -1,0 +1,24 @@
+{
+  "name": "page-server",
+  "version": "1.0.0",
+  "description": "",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon --ignore node_modules/ --ignore .git/ app.js",
+    "serve": "pm2 start ecosystem.config.js",
+    "list": "pm2 list",
+    "stop": "pm2 stop page-server",
+    "log": "pm2 logs page-server",
+    "delete": "pm2 delete page-server"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.1.0",
+    "jsdom": "^27.2.0",
+    "lodash": "^4.17.21",
+    "multer": "^2.0.2"
+  }
+}
